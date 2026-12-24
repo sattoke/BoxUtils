@@ -9,7 +9,7 @@ function background(resource, info) {
   const context = vm.createContext({
     URL,
     chrome: {
-      runtime: { onInstalled: listener, onMessage: listener },
+      runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
       tabs: { query: async () => [{ id: 1, url }] },
     },
   });
@@ -60,4 +60,39 @@ test("URLの展開、エスケープと置換はAPI不要", async () => {
   const url = "https://example.app.box.com/notes/123";
   assert.equal(await bg.constructOutput("${url_simple}\\n${url} $${file_name}", "part", "p"),
     url + "\n" + url + "?x=1#p ${file_name}");
+});
+
+test("対話認証の中断時に元のエラーを公開しない", async () => {
+  const bg = background("");
+  bg.getRandomString = () => "state";
+  const steps = [];
+  bg.chrome.identity = {
+    async launchWebAuthFlow() {
+      assert.match(steps.at(-1), /認証と許可/);
+      throw new Error("PRIVATE_ERROR");
+    },
+  };
+  await assert.rejects(
+    bg.getTokensFromAuthorization("", "", (label) => steps.push(label)),
+    { message: "Box の認証が中断されたか、失敗しました。" },
+  );
+  assert.match(steps.at(-1), /認証と許可/);
+});
+
+test("トークン交換の HTTP エラーは応答本文を含めない", async () => {
+  const bg = background("");
+  bg.getRandomString = () => "state";
+  bg.URLSearchParams = URLSearchParams;
+  bg.chrome.identity = {
+    async launchWebAuthFlow() {
+      return "https://example.invalid/?state=state&code=test";
+    },
+  };
+  const steps = [];
+  bg.fetch = async () => new Response("PRIVATE_BODY", { status: 400 });
+  await assert.rejects(
+    bg.getTokensFromAuthorization("", "", (label) => steps.push(label)),
+    { status: 400, message: "Box からエラーが返されました。" },
+  );
+  assert.match(steps.at(-1), /トークンに交換/);
 });

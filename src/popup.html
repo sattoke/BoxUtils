@@ -1,6 +1,7 @@
 <!doctype html>
-<html>
+<html lang="ja">
   <head>
+    <meta charset="utf-8" />
     <title>BoxUtils</title>
     <link rel="stylesheet" type="text/css" href="popup.css" />
     <link
@@ -9,59 +10,72 @@
     />
   </head>
   <body>
-    <div id="message" class="message"></div>
-    <div title="Open this location on Box Drive">
-      <span class="material-symbols-rounded"> language </span>
-      <span class="material-symbols-rounded"> arrow_forward </span>
-      <span class="material-symbols-rounded"> window </span>
-    </div>
-    <div class="button-group">
-      <div id="open_folder" class="open_type">
-        <img
-          src="../icons/baseline_folder_open_white_48dp.png"
-          alt="Open folder"
-          title="Open folder"
-        />
+    <section id="progress" hidden>
+      <div id="status" role="status"></div>
+      <div id="failure" role="alert"></div>
+      <div class="times">
+        合計 <span id="total"></span> ／ ステップ <span id="elapsed"></span>
       </div>
-      <div id="open_file" class="open_type">
-        <img
-          src="../icons/baseline_file_open_white_48dp.png"
-          alt="Open file in the associated local app."
-          title="Open file in the associated local app."
-        />
+      <details>
+        <summary>処理履歴</summary>
+        <ol id="history"></ol>
+      </details>
+    </section>
+    <main id="actions">
+      <div id="message" class="message"></div>
+      <div title="Open this location on Box Drive">
+        <span class="material-symbols-rounded"> language </span>
+        <span class="material-symbols-rounded"> arrow_forward </span>
+        <span class="material-symbols-rounded"> window </span>
       </div>
-    </div>
-    <div title="Open path contained in the clipboard on Box Drive">
-      <span class="material-symbols-rounded"> content_paste </span>
-      <span class="material-symbols-rounded"> arrow_forward </span>
-      <span class="material-symbols-rounded"> window </span>
-    </div>
-    <div class="button-group">
-      <div id="open_folder_from_clipboard" class="open_type">
-        <img
-          src="../icons/baseline_folder_open_white_48dp.png"
-          alt="Open folder"
-          title="Open folder"
-        />
+      <div class="button-group">
+        <div id="open_folder" class="open_type">
+          <img
+            src="../icons/baseline_folder_open_white_48dp.png"
+            alt="Open folder"
+            title="Open folder"
+          />
+        </div>
+        <div id="open_file" class="open_type">
+          <img
+            src="../icons/baseline_file_open_white_48dp.png"
+            alt="Open file in the associated local app."
+            title="Open file in the associated local app."
+          />
+        </div>
       </div>
-      <div id="open_file_from_clipboard" class="open_type">
-        <img
-          src="../icons/baseline_file_open_white_48dp.png"
-          alt="Open file in the associated local app."
-          title="Open file in the associated local app."
-        />
+      <div title="Open path contained in the clipboard on Box Drive">
+        <span class="material-symbols-rounded"> content_paste </span>
+        <span class="material-symbols-rounded"> arrow_forward </span>
+        <span class="material-symbols-rounded"> window </span>
       </div>
-    </div>
-    <div title="Copy this location to the clipboard">
-      <span class="material-symbols-rounded"> language </span>
-      <span class="material-symbols-rounded"> arrow_forward </span>
-      <span class="material-symbols-rounded"> content_paste </span>
-    </div>
-    <div id="copy-settings-buttons">
-      <template id="copy-setting-button-template">
-        <div class="copy-type"></div>
-      </template>
-    </div>
+      <div class="button-group">
+        <div id="open_folder_from_clipboard" class="open_type">
+          <img
+            src="../icons/baseline_folder_open_white_48dp.png"
+            alt="Open folder"
+            title="Open folder"
+          />
+        </div>
+        <div id="open_file_from_clipboard" class="open_type">
+          <img
+            src="../icons/baseline_file_open_white_48dp.png"
+            alt="Open file in the associated local app."
+            title="Open file in the associated local app."
+          />
+        </div>
+      </div>
+      <div title="Copy this location to the clipboard">
+        <span class="material-symbols-rounded"> language </span>
+        <span class="material-symbols-rounded"> arrow_forward </span>
+        <span class="material-symbols-rounded"> content_paste </span>
+      </div>
+      <div id="copy-settings-buttons">
+        <template id="copy-setting-button-template">
+          <div class="copy-type"></div>
+        </template>
+      </div>
+    </main>
     <script src="popup.js"></script>
   </body>
 </html>

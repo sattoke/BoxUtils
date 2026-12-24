@@ -56,3 +56,76 @@ a {
 .path-conversion-input {
   width: 100%;
 }
+
+#progress {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px;
+  background: #152434;
+  border-bottom: 2px solid #64baff;
+  line-height: 1.5;
+}
+
+#status {
+  font-weight: bold;
+}
+
+.running #status::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #64baff;
+  border-right-color: transparent;
+  border-radius: 50%;
+  margin-right: 6px;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#progress.failed {
+  background: #361e24;
+  border-color: #ff9c99;
+}
+
+#failure {
+  white-space: pre-line;
+  color: #ffc2bd;
+}
+
+.times,
+#history span {
+  display: block;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #ccd9e6;
+}
+
+.times {
+  margin: 6px 0;
+}
+
+summary {
+  cursor: pointer;
+}
+
+#history {
+  max-height: 145px;
+  overflow-y: auto;
+  padding-left: 22px;
+  margin: 4px 0;
+}
+
+#history li {
+  margin-bottom: 6px;
+}
+
+#actions[inert] {
+  opacity: 0.55;
+}

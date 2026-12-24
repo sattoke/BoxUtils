@@ -1,7 +1,7 @@
 const { test, expect, chromium } = require("@playwright/test");
 const path = require("node:path");
 
-test("ポップアップからBoxのパスをコピーする", async () => {
+async function withExtension(run) {
   const root = path.resolve(__dirname, "..");
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
@@ -14,12 +14,37 @@ test("ポップアップからBoxのパスをコピーする", async () => {
   });
   context.on("weberror", (event) => errors.push(event.error().stack));
   try {
-    const worker = context.serviceWorkers()[0] ||
-      await context.waitForEvent("serviceworker");
-    await expect.poll(() => worker.evaluate(async () =>
-      (await chrome.storage.sync.get("initialized")).initialized
-    )).toBe(true);
+    const worker =
+      context.serviceWorkers()[0] ||
+      (await context.waitForEvent("serviceworker"));
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.sync.get("initialized")).initialized,
+        ),
+      )
+      .toBe(true);
 
+    await context.route("https://app.box.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<body>Box</body>" }),
+    );
+    const page = await context.newPage();
+    async function openPopup() {
+      const popup = await context.newPage();
+      await popup.goto(new URL("popup.html", worker.url()).href);
+      await page.bringToFront();
+      return popup;
+    }
+    await run({ worker, page, openPopup });
+  } finally {
+    await context.close();
+    expect(errors).toEqual([]);
+  }
+}
+
+test("ポップアップからBoxのパスをコピーする", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
     await worker.evaluate(async () => {
       globalThis.calls = [];
       globalThis.getAccessToken = async () => "";
@@ -28,17 +53,17 @@ test("ポップアップからBoxのパスをコピーする", async () => {
         const id = url.split("/").pop();
         const name = { 11: "議事録.boxnote", 22: "表.csv", 33: "資料" }[id];
         return Response.json({
-          id, name, path_collection: { entries: [{ name: "All Files" }, { name: "共有" }] },
+          id,
+          name,
+          path_collection: {
+            entries: [{ name: "All Files" }, { name: "共有" }],
+          },
         });
       };
       await chrome.storage.sync.set({
         copySettings: [{ name: "Path", output: "${boxdrive_win}" }],
       });
     });
-    await context.route("https://app.box.com/**", (route) =>
-      route.fulfill({ contentType: "text/html", body: "<body>Box</body>" })
-    );
-    const page = await context.newPage();
     for (const [resource, endpoint, name] of [
       ["notes/11", "files/11", "議事録.boxnote"],
       ["file/22", "files/22", "表.csv"],
@@ -50,18 +75,171 @@ test("ポップアップからBoxのパスをコピーする", async () => {
           window.copied = document.activeElement.value;
         });
       });
-      const popup = await context.newPage();
-      await popup.goto(new URL("popup.html", worker.url()).href);
-      await page.bringToFront();
+      const popup = await openPopup();
       await popup.getByText("Path", { exact: true }).dispatchEvent("click");
-      await expect.poll(() => page.evaluate(() => window.copied))
+      await expect
+        .poll(() => page.evaluate(() => window.copied))
         .toBe("%USERPROFILE%\\Box\\共有\\" + name);
+      await expect.poll(() => popup.isClosed()).toBe(true);
       expect(await worker.evaluate(() => calls.splice(0))).toEqual([
         "https://api.box.com/2.0/" + endpoint,
       ]);
     }
-  } finally {
-    await context.close();
-    expect(errors).toEqual([]);
-  }
+  });
+});
+
+test("低速な認証と API 通信、401 後の更新、連打と経過時間", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/notes/11");
+    await worker.evaluate(async () => {
+      globalThis.requests = 0;
+      const wait = () =>
+        new Promise((resolve) => {
+          globalThis.resume = resolve;
+        });
+      globalThis.getAccessToken = wait;
+      globalThis.fetch = async () => {
+        requests++;
+        if (requests === 1) return new Response(null, { status: 401 });
+        await wait();
+        return {
+          ok: true,
+          json: async () => {
+            await wait();
+            return { name: "会議.boxnote" };
+          },
+        };
+      };
+      await chrome.storage.sync.set({
+        copySettings: [{ name: "Name", output: "${file_name} ${file_name}" }],
+      });
+    });
+    const popup = await openPopup();
+    const button = popup.locator(".copy-type");
+    await button.dispatchEvent("click");
+    await expect(popup.locator("#status")).toContainText("トークンを取得");
+    await button.dispatchEvent("click");
+    await popup.locator("#open_file").dispatchEvent("click");
+    await expect(popup.locator("#actions")).toHaveAttribute("inert", "");
+    await popup.locator("summary").dispatchEvent("click");
+    await expect(popup.locator("#history")).toBeVisible();
+    for (const stage of [
+      "トークンを取得",
+      "トークンを更新",
+      "API の応答を待",
+      "応答を読み込",
+    ]) {
+      await expect(popup.locator("#status")).toContainText(stage);
+      await expect(popup.locator("#history li").last()).toContainText("実行中");
+      for (const id of ["#elapsed", "#total"]) {
+        const clock = popup.locator(id);
+        await expect(clock).not.toHaveText(await clock.textContent());
+      }
+      if (stage === "トークンを更新")
+        await expect(popup.locator("#history")).toContainText("失敗 HTTP 401");
+      await worker.evaluate(() => resume());
+    }
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    expect(await worker.evaluate(() => requests)).toBe(2);
+  });
+});
+
+test("認証失敗、HTTP エラー、通信断の表示と同じ画面での再実行", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/22");
+    const popup = await openPopup();
+    const run = () => popup.locator("#open_file").dispatchEvent("click");
+    await run();
+    await expect(popup.locator("#failure")).toContainText("認証設定");
+    await worker.evaluate(() => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async () =>
+        new Response("PRIVATE_BODY", { status: 503 });
+    });
+    await run();
+    await expect(popup.locator("#failure")).toContainText("HTTP 503");
+    await expect(popup.locator("#failure")).toContainText("API の応答");
+    await expect(popup.locator("#progress")).not.toContainText("PRIVATE_BODY");
+    await worker.evaluate(() => {
+      globalThis.fetch = async () => {
+        throw new Error("PRIVATE_ERROR");
+      };
+    });
+    await run();
+    await expect(popup.locator("#failure")).toContainText("通信環境");
+    await expect(popup.locator("#progress")).not.toContainText("PRIVATE_ERROR");
+    await expect(popup.locator("#history li").last()).toContainText("失敗");
+    await expect(popup.locator("#actions")).not.toHaveAttribute("inert", "");
+    await worker.evaluate(() => {
+      globalThis.fetch = async () =>
+        Response.json({
+          name: "表.csv",
+          path_collection: { entries: [] },
+        });
+      chrome.runtime.sendNativeMessage = async () => ({ success: true });
+    });
+    await run();
+    await expect.poll(() => popup.isClosed()).toBe(true);
+  });
+});
+
+test("ファイルとフォルダを開く各操作とヘルパーの失敗", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/22");
+    await worker.evaluate(() => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async () =>
+        Response.json({
+          name: "表.csv",
+          path_collection: { entries: [] },
+        });
+      globalThis.sent = [];
+      chrome.runtime.sendNativeMessage = async (_, message) => {
+        sent.push(message);
+        return { success: false };
+      };
+    });
+    const popup = await openPopup();
+    await popup.evaluate(() => {
+      document.execCommand = () => {
+        document.activeElement.value = "test.txt";
+        return true;
+      };
+    });
+    for (const suffix of ["", "_from_clipboard"]) {
+      for (const type of ["folder", "file"]) {
+        await popup.locator("#open_" + type + suffix).dispatchEvent("click");
+        await expect(popup.locator("#failure")).toContainText("ヘルパーでパス");
+        expect(await worker.evaluate(() => sent.shift())).toEqual({
+          method: type === "file" ? "openFile" : "openFolder",
+          path: suffix ? "test.txt" : "%USERPROFILE%\\Box\\表.csv",
+        });
+      }
+    }
+  });
+});
+
+test("コピー先との通信失敗と貼り付け失敗で閉じずに再操作できる", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/22");
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        copySettings: [{ name: "URL", output: "${url_simple}" }],
+      });
+      chrome.tabs.sendMessage = async () => {
+        throw new Error("PRIVATE_ERROR");
+      };
+    });
+    const popup = await openPopup();
+    await popup.locator(".copy-type").dispatchEvent("click");
+    await expect(popup.locator("#failure")).toContainText("コピー先のタブ");
+    await expect(popup.locator("#progress")).not.toContainText("PRIVATE_ERROR");
+    await popup.evaluate(() => {
+      document.execCommand = () => false;
+    });
+    await popup.locator("#open_file_from_clipboard").dispatchEvent("click");
+    await expect(popup.locator("#failure")).toContainText("パスをコピー");
+    await expect(popup.locator("#history li").last()).toContainText("失敗");
+    await expect(popup.locator("#history")).not.toContainText("コピー設定");
+  });
 });

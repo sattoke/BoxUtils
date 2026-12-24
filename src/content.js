@@ -11,8 +11,11 @@ function copyText(text) {
   body.appendChild(copyFrom);
 
   copyFrom.select();
-  document.execCommand("copy");
-  body.removeChild(copyFrom);
+  try {
+    return document.execCommand("copy");
+  } finally {
+    copyFrom.remove();
+  }
 }
 
 function getInfo(taburl) {
@@ -247,11 +250,10 @@ async function searchBadgeInfo(url, versionNo) {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.method === "copyToClipboard") {
     try {
-      copyText(request.message);
-    } catch (error) {
-      console.log(error);
+      sendResponse({ ok: copyText(request.message) });
+    } catch {
+      sendResponse({ ok: false });
     }
-    sendResponse({});
   }
 });
 

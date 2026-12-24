@@ -11,7 +11,6 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   const options = await chrome.storage.sync.get();
 
   console.log("initialized");
-  console.log(options);
 
   const copySettings = [];
 
@@ -45,7 +44,6 @@ chrome.runtime.onInstalled.addListener(async (details) => {
       await chrome.storage.sync.set(options);
 
       console.log("converted");
-      console.log(options);
     }
     return;
   }
@@ -134,22 +132,40 @@ function getVersionsApiEndpoint(taburl) {
   return `https://api.box.com/2.0/${type}s/${id}/versions`;
 }
 
-async function getInfo(url) {
-  let accessToken;
-  let info;
-  try {
-    accessToken = await getAccessToken();
-    info = await getFileDirInfo(url, accessToken);
-  } catch (error) {
-    console.log(error);
-    console.log(
-      "Refresh the access token since the file information acquisition failed for some reason.",
-    );
-    accessToken = await getAccessToken(true);
-    info = await getFileDirInfo(url, accessToken);
+// ポップアップに渡せるエラーは固定文と HTTP ステータスだけに限定する。
+class OperationError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
   }
+}
 
-  return info;
+async function boxRequest(endpoint, options) {
+  let response;
+  try {
+    response = await fetch(endpoint, options);
+  } catch {
+    throw new OperationError(
+      "Box に接続できません。通信環境を確認してください。",
+    );
+  }
+  if (!response.ok) {
+    throw new OperationError("Box からエラーが返されました。", response.status);
+  }
+  return response;
+}
+
+async function getInfo(url, step) {
+  step?.("アクセストークンを取得しています");
+  let token = await getAccessToken(false, step);
+  try {
+    return await getFileDirInfo(url, token, step);
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    step?.("アクセストークンを更新しています", "HTTP 401");
+    token = await getAccessToken(true, step);
+    return getFileDirInfo(url, token, step);
+  }
 }
 
 /**
@@ -324,7 +340,7 @@ function makeVersionList(file, versions) {
  *            そのあとアクセストークンを取得することを考えるとやはりこの関数でやった方がいい？
  * @return {string} アクセストークン
  */
-async function getAccessToken(doRefresh = false) {
+async function getAccessToken(doRefresh = false, step) {
   // アクセストークンの有効期限は
   // https://ja.developer.box.com/guides/api-calls/permissions-and-errors/expiration/
   // によると60分(3600秒)。
@@ -347,14 +363,15 @@ async function getAccessToken(doRefresh = false) {
     }
   }
 
-  return refreshAccessToken();
+  if (!doRefresh) step?.("アクセストークンを更新しています");
+  return refreshAccessToken(step);
 }
 
 /**
  * アクセストークンのリフレッシュを行う。
  * @return {string} アクセストークン
  */
-async function refreshAccessToken() {
+async function refreshAccessToken(step) {
   // 有効期限の切れたアクセストークンを利用して
   // 複数のAPIアクセスが同時に行われた場合などは、
   // そのAPIアクセス一つ一つ毎にリフレッシュの要求が発生して、
@@ -392,8 +409,8 @@ async function refreshAccessToken() {
     const clientId = options["clientId"];
     const clientSecret = options["clientSecret"];
     if (!clientId || !clientSecret) {
-      throw new Error(
-        "clientId or clientSecret is missing. Set the Client ID and Client Secret in the options of this extension.",
+      throw new OperationError(
+        "オプションで Box の認証設定を確認してください。",
       );
     }
     const result = await chrome.storage.local.get([
@@ -415,7 +432,11 @@ async function refreshAccessToken() {
       !refreshToken ||
       Date.now() - refreshDateTime > REFRESH_TOKEN_EXPIRATION_TIME
     ) {
-      tokenResponse = await getTokensFromAuthorization(clientId, clientSecret);
+      tokenResponse = await getTokensFromAuthorization(
+        clientId,
+        clientSecret,
+        step,
+      );
     } else {
       const params = new URLSearchParams();
       params.append("grant_type", "refresh_token");
@@ -425,7 +446,8 @@ async function refreshAccessToken() {
 
       const endpoint = "https://api.box.com/oauth2/token";
       console.info("call: " + endpoint);
-      const res = await fetch(endpoint, {
+      step?.("トークン更新の応答を待っています");
+      const res = await boxRequest(endpoint, {
         method: "post",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
@@ -435,6 +457,10 @@ async function refreshAccessToken() {
       tokenResponse = await res.json();
     }
 
+    if (!tokenResponse?.access_token || !tokenResponse.refresh_token) {
+      throw new OperationError("認証応答に必要な情報がありません。");
+    }
+    step?.("認証結果を保存しています");
     accessToken = tokenResponse["access_token"];
     refreshToken = tokenResponse["refresh_token"];
     refreshDateTime = Date.now();
@@ -461,24 +487,29 @@ function getRandomString() {
     .replace(/=+$/, "");
 }
 
-async function getTokensFromAuthorization(clientId, clientSecret) {
+async function getTokensFromAuthorization(clientId, clientSecret, step) {
   const state = getRandomString();
 
-  const responseUrl = await chrome.identity.launchWebAuthFlow({
-    url: `https://account.box.com/api/oauth2/authorize?client_id=${clientId}&response_type=code&state=${state}`,
-    interactive: true,
-  });
+  step?.("Box の認証と許可を待っています");
+  const responseUrl = await chrome.identity
+    .launchWebAuthFlow({
+      url: `https://account.box.com/api/oauth2/authorize?client_id=${clientId}&response_type=code&state=${state}`,
+      interactive: true,
+    })
+    .catch(() => {
+      throw new OperationError("Box の認証が中断されたか、失敗しました。");
+    });
 
   const returnedState = new URL(responseUrl).searchParams.get("state");
 
   if (returnedState !== state) {
-    throw new Error(
-      "Authorization request and response state values did not match.",
-    );
+    throw new OperationError("認証要求と応答が一致しません。");
   }
 
   const code = new URL(responseUrl).searchParams.get("code");
 
+  if (!code) throw new OperationError("Box の認証が許可されませんでした。");
+  step?.("認証コードをトークンに交換しています");
   const params = new URLSearchParams();
   params.append("grant_type", "authorization_code");
   params.append("code", code);
@@ -487,7 +518,7 @@ async function getTokensFromAuthorization(clientId, clientSecret) {
 
   const endpoint = "https://api.box.com/oauth2/token";
   console.info("call: " + endpoint);
-  const res = await fetch(endpoint, {
+  const res = await boxRequest(endpoint, {
     method: "post",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -498,23 +529,29 @@ async function getTokensFromAuthorization(clientId, clientSecret) {
   return await res.json();
 }
 
-async function getFileDirInfo(url, accessToken) {
-  const endpoint = getApiEndpoint(url);
-  console.info("call: " + endpoint);
-  const res = await fetch(endpoint, {
+async function getFileDirInfo(url, accessToken, step) {
+  step?.("Box の URL を確認しています");
+  let endpoint;
+  try {
+    endpoint = getApiEndpoint(url);
+  } catch {
+    throw new OperationError(
+      "Box のファイル、ノート、フォルダを開いてください。",
+    );
+  }
+  step?.("Box API の応答を待っています");
+  const res = await boxRequest(endpoint, {
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
     },
   });
-
-  if (!res.ok) {
-    console.log(res);
-    console.log(...res.headers);
-    throw new Error("Fetch error");
+  step?.("Box API の応答を読み込んでいます");
+  try {
+    return await res.json();
+  } catch {
+    throw new OperationError("Box の応答を読み取れませんでした。");
   }
-
-  return await res.json();
 }
 
 /**
@@ -578,8 +615,8 @@ async function getVersions(accessToken, url) {
   return await res.json();
 }
 
-async function resolveVariable(name) {
-  const [, taburl] = await getCurrentTabInfo();
+async function resolveVariable(name, taburl, loadInfo) {
+  if (!taburl) [, taburl] = await getCurrentTabInfo();
 
   if (name === "url") {
     return taburl;
@@ -588,7 +625,7 @@ async function resolveVariable(name) {
     return urlobj.origin + urlobj.pathname;
   }
 
-  const info = await getInfo(taburl);
+  const info = await (loadInfo ? loadInfo() : getInfo(taburl));
   if (name == "file_name") {
     return info.name;
   }
@@ -633,7 +670,15 @@ async function replaceAsync(str, regex, asyncFn) {
   return str.replace(regex, () => data.shift());
 }
 
-async function constructOutput(format, search, replace) {
+async function constructOutput(format, search, replace, step, taburl) {
+  // 一つの書式に変数が複数あっても、同じタブと同じ API 応答を使う。
+  if (!taburl) [, taburl] = await getCurrentTabInfo();
+  let info;
+  const loadInfo = () =>
+    (info ??= getInfo(taburl, step).then((data) => {
+      step?.("ファイル名とパスを処理しています");
+      return data;
+    }));
   let output;
 
   // エスケープシーケンスの置換
@@ -647,11 +692,12 @@ async function constructOutput(format, search, replace) {
     output,
     /(?<!\$)\${(.*?)}/g,
     async (_match, p1) => {
-      const ret = await resolveVariable(p1);
+      const ret = await resolveVariable(p1, taburl, loadInfo);
       return ret;
     },
   );
 
+  step?.("出力文字列を整形しています");
   // $$は$に置換
   output = output.replace(/\$\$/g, "$");
 
@@ -686,64 +732,110 @@ async function convertPath(path) {
   return path;
 }
 
+async function runPopupAction({ method, index, text }, step) {
+  let path;
+  if (method === "openFolderFromText" || method === "openFileFromText") {
+    step("クリップボードのパスを変換しています");
+    path = await convertPath(text);
+    method = method.replace("FromText", "");
+  } else {
+    step("アクティブタブの情報を取得しています");
+    const [tabId, url] = await getCurrentTabInfo();
+    if (method === "sendCopyRequest") {
+      step("コピー設定を読み込んでいます");
+      const { copySettings } = await chrome.storage.sync.get("copySettings");
+      const { output, search, replace } = copySettings[index];
+      const message = await constructOutput(output, search, replace, step, url);
+      step("クリップボードにコピーしています");
+      const result = await chrome.tabs
+        .sendMessage(
+          tabId,
+          { method: "copyToClipboard", message },
+          { frameId: 0 },
+        )
+        .catch(() => {
+          throw new OperationError(
+            "コピー先のタブと通信できません。Box のページを再読み込みしてください。",
+          );
+        });
+      if (!result?.ok) throw new OperationError("コピーできませんでした。");
+      return;
+    }
+    if (method !== "openFile" && method !== "openFolder") {
+      throw new OperationError("未対応の操作です。");
+    }
+    path = await constructOutput("${boxdrive_win}", "", "", step, url);
+  }
+
+  step(
+    method === "openFile"
+      ? "ヘルパーでファイルを開いています"
+      : "ヘルパーでフォルダを開いています",
+  );
+  const result = await chrome.runtime
+    .sendNativeMessage("jp.toke.boxutils_helper", { method, path })
+    .catch(() => {
+      throw new OperationError(
+        "ヘルパーと通信できません。インストールと設定を確認してください。",
+      );
+    });
+  if (
+    !result ||
+    result.error ||
+    result?.success === false ||
+    result?.ok === false
+  ) {
+    throw new OperationError("ヘルパーでパスを開けませんでした。");
+  }
+}
+
+// 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
+chrome.runtime.onConnect.addListener((port) => {
+  if (
+    port.name !== "popup" ||
+    port.sender.url !== chrome.runtime.getURL("src/popup.html")
+  )
+    return;
+  let connected = true;
+  port.onDisconnect.addListener(() => {
+    connected = false;
+  });
+  const send = (data) => {
+    if (!connected) return;
+    try {
+      port.postMessage(data);
+    } catch {
+      // 認証画面などへのフォーカス移動でポップアップが閉じても操作は続ける。
+      connected = false;
+    }
+  };
+  async function start(request) {
+    port.onMessage.removeListener(start);
+    const step = (label, previousError) => send({ label, previousError });
+    try {
+      await runPopupAction(request, step);
+      send({ done: true });
+    } catch (error) {
+      send({
+        error:
+          error instanceof OperationError
+            ? error.message
+            : error instanceof SyntaxError
+            ? "設定の正規表現または応答の形式が不正です。"
+            : "操作を完了できませんでした。",
+        status: error instanceof OperationError ? error.status : undefined,
+      });
+    }
+  }
+  port.onMessage.addListener(start);
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // addListenerで登録するイベントリスナ自体をasyncにしてしまうと
   // returnがPromiseになってしまい、
   // return trueができず非同期処理を待たなくなることに注意
   (async () => {
-    if (message["method"] === "sendCopyRequest") {
-      const index = message["args"][0];
-      const options = await chrome.storage.sync.get();
-      const copySetting = options["copySettings"][index];
-      const output = copySetting["output"];
-      const search = copySetting["search"];
-      const replace = copySetting["replace"];
-      const res = await constructOutput(output, search, replace);
-      const [tabid] = await getCurrentTabInfo();
-
-      chrome.tabs.sendMessage(tabid, {
-        method: "copyToClipboard",
-        message: res,
-      });
-
-      sendResponse({});
-    } else if (
-      message["method"] === "openFolder" ||
-      message["method"] === "openFile"
-    ) {
-      const path = await constructOutput("${boxdrive_win}");
-
-      try {
-        const response = await chrome.runtime.sendNativeMessage(
-          "jp.toke.boxutils_helper",
-          { method: message["method"], path: path },
-        );
-        console.log("Response", response);
-      } catch (err) {
-        console.log("Error", err);
-      }
-
-      sendResponse({});
-    } else if (
-      message["method"] === "openFolderFromText" ||
-      message["method"] === "openFileFromText"
-    ) {
-      const clipboardText = message["args"][0];
-      const path = await convertPath(clipboardText);
-      console.log(path);
-
-      try {
-        const response = await chrome.runtime.sendNativeMessage(
-          "jp.toke.boxutils_helper",
-          { method: message["method"].replace("FromText", ""), path: path },
-        );
-        console.log("Response", response);
-      } catch (err) {
-        console.log("Error", err);
-      }
-
-      sendResponse({});
-    } else if (message["method"] === "getInfo") {
+    if (message["method"] === "getInfo") {
       const info = await getInfo(message["url"]);
       sendResponse({
         body: info,
