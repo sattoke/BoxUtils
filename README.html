@@ -180,7 +180,10 @@ color: #008dcb;
 <li><a href="https://www.box.com/">Box</a> へアクセスし通常通りファイルやフォルダのページを表示した状態で、Chromeのアドレスバーの右の拡張機能のアイコン一覧にあるBoxUtilsのアイコン(青いフォルダマーク)をクリックして開くポップアップメニューで、設定したボタンから所望のコピー方式をクリックするとクリップボードにパス等がコピーされる。</li>
 <li>オプション画面の [Path Copy] タブで、ボタンごとにコピー内容を設定できる。プレーンテキストだけをコピーする場合は [HTML Output] を空欄にする。</li>
 <li>Box Driveのパスをリンクとして共有するには、[Plain text output] に <code>${boxdrive_win}</code> を入力し、[Use Box Drive link] で [HTML Output] に <code>&lt;a href="${url_simple}"&gt;${boxdrive_win}&lt;/a&gt;</code> を挿入する。サンプルのプレビューを確認して [Save] を押す。コピーすると、貼り付け先に応じてリンクまたはパスが挿入される。</li>
-<li>HTMLのリンク先にはHTTPSのURLを使う。検索と置換はタグで区切られた表示文字列ごとに適用され、リンク先は変わらない。</li>
+<li>オプションの [Path Copy] → [Box Drive root folders] で、Windows、macOS、旧macOSのルートを端末別に指定できる。空欄では従来の既定値を使う。ルートはこの端末だけに保存し、設定の同期やエクスポートには含めない。</li>
+<li>[Windows] は <code>${boxdrive_win}</code> と、現在のページからファイルやフォルダを開く操作に使う。共有用に <code>%USERPROFILE%\Box</code> を維持しつつ、このPCのリンクを作るには [Windows absolute] に <code>C:\Users\ユーザー名\Box</code> などを指定する。[Windows] が <code>D:\Box</code> などの絶対パスなら [Windows absolute] は省略できる。</li>
+<li>このPC用のコピー設定では、[Plain text output] に <code>${boxdrive_win_absolute}</code>、[HTML Output] に <code>&lt;a href="${boxdrive_win_file_url}"&gt;${file_name}&lt;/a&gt;</code> を入力する。絶対パスにはユーザー名などが含まれる場合があり、他の端末では同じ場所を開けるとは限らない。</li>
+<li>HTMLのリンク先にはHTTPSまたは <code>file://</code> を使える。貼り付け先によってはファイルリンクが削除されたり、開けなかったりする。検索と置換はタグで区切られた表示文字列ごとに適用され、リンク先は変わらない。</li>
 </ul></li>
 <li>BoxのWebサイト上で見ているファイルやフォルダについて、更新日時を常に秒単位まで表示し、更新日時からの経過時間に応じて色付けをする機能
 <ul>

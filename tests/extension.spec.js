@@ -421,3 +421,94 @@ test("HTML設定の保存、プレビュー、両形式の貼り付けとAPIの�
     });
   });
 });
+
+test("端末のルートを保存し、Windows の絶対パスと file リンクをコピーする", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(async () => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async () =>
+        Response.json({
+          id: "45",
+          name: "表 #100%.xlsx",
+          path_collection: { entries: [{ name: "All" }] },
+        });
+      globalThis.opened = "";
+      chrome.runtime.sendNativeMessage = async (_, { path }) => {
+        opened = path;
+        return { ok: true };
+      };
+      await chrome.storage.sync.set({
+        copySettings: [
+          {
+            name: "Local",
+            output: "${boxdrive_win_absolute}",
+            htmlOutput: '<a href="${boxdrive_win_file_url}">${file_name}</a>',
+            search: "",
+            replace: "",
+          },
+        ],
+      });
+    });
+    await page.goto("https://app.box.com/file/45");
+    const initial = await openPopup();
+    await initial.locator("#name0").dispatchEvent("click");
+    await expect(initial.locator("#failure")).toContainText("Windows の絶対パスの確認");
+    await expect(initial.locator("#failure")).toContainText("Windows absolute");
+    await initial.close();
+
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.getByText("Path Copy", { exact: true }).click();
+    await expect(options.locator(".preview-body")).toContainText(
+      "absolute Windows root",
+    );
+    await options.locator("#boxdrive_win").fill("%USERPROFILE%\\Shared");
+    const absolute = options.locator("#boxdrive_win_absolute");
+    await absolute.fill("relative");
+    await options.locator("#save").click();
+    await expect(absolute).toHaveJSProperty(
+      "validationMessage",
+      "Enter a Windows root such as D:\\Box.",
+    );
+    await absolute.fill("D:\\Box Drive");
+    await expect(options.locator(".preview-body a")).toHaveAttribute(
+      "href",
+      /^file:\/\/\/D:\/Box%20Drive\//,
+    );
+    await options.locator("#save").click();
+    await expect(options.locator("#status")).toContainText("Options saved");
+    expect(
+      await worker.evaluate(
+        async () => (await chrome.storage.sync.get("driveRoots")).driveRoots,
+      ),
+    ).toBeUndefined();
+    await options.reload();
+    await expect(absolute).toHaveValue("D:\\Box Drive");
+    await options.close();
+    const open = await openPopup();
+    await open.locator("#open_file").dispatchEvent("click");
+    await expect
+      .poll(() => worker.evaluate(() => opened))
+      .toBe("%USERPROFILE%\\Shared\\表 #100%.xlsx");
+    await expect.poll(() => open.isClosed()).toBe(true);
+    await page.evaluate(() => {
+      const field = document.createElement("textarea");
+      document.body.append(field);
+      field.onpaste = (event) => {
+        window.pasted = [
+          event.clipboardData.getData("text/plain"),
+          event.clipboardData.getData("text/html"),
+        ];
+        event.preventDefault();
+      };
+    });
+    const popup = await openPopup();
+    await popup.locator("#name0").dispatchEvent("click");
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    await page.locator("textarea").focus();
+    await page.keyboard.press("Control+v");
+    const [plain, html] = await page.evaluate(() => window.pasted);
+    expect(plain).toBe("D:\\Box Drive\\表 #100%.xlsx");
+    expect(html).toContain("file:///D:/Box%20Drive/%E8%A1%A8%20%23100%25.xlsx");
+  });
+});

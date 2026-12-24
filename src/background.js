@@ -1,5 +1,7 @@
 "use strict";
 
+importScripts("drive-path.js");
+
 const STORAGE_VERSION = 2;
 
 chrome.runtime.onInstalled.addListener(async (details) => {
@@ -670,7 +672,7 @@ async function getVersions(accessToken, url) {
   return await res.json();
 }
 
-async function resolveVariable(name, taburl, loadInfo) {
+async function resolveVariable(name, taburl, context) {
   if (!taburl) [, taburl] = await getCurrentTabInfo();
 
   if (name === "url") {
@@ -680,39 +682,25 @@ async function resolveVariable(name, taburl, loadInfo) {
     return urlobj.origin + urlobj.pathname;
   }
 
-  const info = await (loadInfo ? loadInfo() : getInfo(taburl));
-  if (name == "file_name") {
-    return info.name;
-  }
-
-  let separator;
-  let prefix;
-
-  if (name === "boxdrive_mac") {
-    separator = "/";
-    prefix = "~/Library/CloudStorage/Box-Box";
-  } else if (name === "boxdrive_mac_old") {
-    separator = "/";
-    prefix = "~/Box";
-  } else if (name === "boxdrive_win") {
-    separator = "\\";
-    prefix = "%USERPROFILE%\\Box";
-  } else {
+  context ??= createOutputContext(taburl);
+  if (name === "file_name") return (await context.info()).name;
+  if (!Object.hasOwn(DRIVE_DEFAULTS, name) && name !== "boxdrive_win_file_url")
     return "";
+
+  const roots = await context.roots();
+  if (!driveRoot(name, roots)) {
+    context.reportMissingRoot();
+    throw new OperationError(
+      "Path Copy の「Windows absolute」に、このPCのBox Driveの絶対ルート（例 D:\\Box）を入力し、Save を押してください。%USERPROFILE% は使えません。",
+    );
   }
-
-  let path = info.path_collection.entries.slice(1).reduce((acc, cur) => {
-    acc += separator + cur.name;
-    return acc;
-  }, prefix);
-
-  // ルートフォルダ(info.id === "0")のときは
-  // 「すべてのファイル」というダミーの名前が info.name に入っているので無視
-  if (info.id !== "0") {
-    path += separator + info.name;
-  }
-
-  return path;
+  const info = await context.info();
+  const parts = info.path_collection.entries
+    .slice(1)
+    .map((entry) => entry.name);
+  // Box のルート自身の表示名はパスに含めない。
+  if (info.id !== "0") parts.push(info.name);
+  return drivePath(name, roots, parts);
 }
 
 async function replaceAsync(str, regex, asyncFn) {
@@ -725,25 +713,31 @@ async function replaceAsync(str, regex, asyncFn) {
   return str.replace(regex, () => data.shift());
 }
 
-function createInfoLoader(taburl, step) {
-  let info;
-  return () =>
-    (info ??= getInfo(taburl, step).then((data) => {
-      step?.("ファイル名とパスを処理しています");
-      return data;
-    }));
+// プレーンテキストと HTML の両方で、同じ操作中の読み込み結果を共有する。
+function createOutputContext(taburl, step) {
+  let info, roots;
+  return {
+    info() {
+      return (info ??= getInfo(taburl, step).then((data) => {
+        step?.("ファイル名とパスを処理しています");
+        return data;
+      }));
+    },
+    reportMissingRoot() {
+      step?.("Windows の絶対パスの確認");
+    },
+    roots() {
+      if (!roots && !info) step?.("Box Drive のルート設定を読み込んでいます");
+      return (roots ??= chrome.storage.local
+        .get("driveRoots")
+        .then((data) => data.driveRoots ?? {}));
+    },
+  };
 }
 
-async function constructOutput(
-  format,
-  search,
-  replace,
-  step,
-  taburl,
-  loadInfo,
-) {
+async function constructOutput(format, search, replace, step, taburl, context) {
   if (!taburl) [, taburl] = await getCurrentTabInfo();
-  loadInfo ??= createInfoLoader(taburl, step);
+  context ??= createOutputContext(taburl, step);
   let output;
 
   // エスケープシーケンスの置換
@@ -754,7 +748,7 @@ async function constructOutput(
 
   // 組み込み変数 ${xxx} を置換する。ただし $${xxx} の場合は置換しない。
   output = await replaceAsync(output, VARIABLE_PATTERN, async (_match, p1) => {
-    const ret = await resolveVariable(p1, taburl, loadInfo);
+    const ret = await resolveVariable(p1, taburl, context);
     return ret;
   });
 
@@ -808,14 +802,14 @@ async function runPopupAction({ method, index, text }, step) {
       const { output, htmlOutput, search, replace } = copySettings[index];
       const reason = unavailableReason(url, output, htmlOutput);
       if (reason) throw new OperationError(reason);
-      const loadInfo = createInfoLoader(url, step);
+      const context = createOutputContext(url, step);
       const message = await constructOutput(
         output,
         search,
         replace,
         step,
         url,
-        loadInfo,
+        context,
       );
       let rich;
       if (htmlOutput?.trim()) {
@@ -828,7 +822,7 @@ async function runPopupAction({ method, index, text }, step) {
         );
         const values = Object.create(null);
         for (const name of names) {
-          values[name] = await resolveVariable(name, url, loadInfo);
+          values[name] = await resolveVariable(name, url, context);
         }
         rich = { format: htmlOutput, values, search, replace };
       }

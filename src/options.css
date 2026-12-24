@@ -185,3 +185,26 @@ code {
   margin-top: 4px;
   border-radius: 3px;
 }
+
+#drive-roots {
+  margin: 1em;
+  border: 1px solid #888;
+  padding: 0.8em 1em;
+}
+
+#drive-roots legend {
+  font-weight: bold;
+}
+
+#drive-roots label {
+  display: grid;
+  grid-template-columns: 12em 1fr;
+  align-items: center;
+  margin: 0.5em 0;
+}
+
+#drive-roots small {
+  display: block;
+  margin-left: 14.4em;
+  color: #ccc;
+}

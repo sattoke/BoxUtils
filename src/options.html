@@ -40,6 +40,24 @@
           <div class="panel-description">
             These options are for "Copy this location to the clipboard" feature.
           </div>
+          <fieldset id="drive-roots">
+            <legend>Box Drive root folders · This device only</legend>
+            <p>
+              Leave blank to use the defaults. These paths are not synced or
+              exported.
+            </p>
+            <label>Windows <input id="boxdrive_win" /></label>
+            <label
+              >Windows absolute
+              <input id="boxdrive_win_absolute" placeholder="D:\Box"
+            /></label>
+            <small
+              >For local links, enter an absolute path here or in Windows. Local
+              links can reveal your user name.</small
+            >
+            <label>macOS <input id="boxdrive_mac" /></label>
+            <label>macOS (legacy) <input id="boxdrive_mac_old" /></label>
+          </fieldset>
           <div id="copy-settings-container">
             <template id="copy-setting-template">
               <div class="copy-setting">
@@ -113,9 +131,9 @@
 
           <div class="panel-description">
             HTML Output adds formatted text to the clipboard alongside plain
-            text. Use HTTPS links, bold (b, strong), italics (i, em), underline
-            (u), br, p, code or lists (ul, ol, li). Search and replace applies
-            to each text node, leaving link addresses unchanged.
+            text. Use HTTPS or file:// links, bold (b, strong), italics (i, em),
+            underline (u), br, p, code or lists (ul, ol, li). Search and replace
+            applies to each text node, leaving link addresses unchanged.
           </div>
           <h2 class="panel-h2">[Appendix] Output format</h2>
           In addition to arbitrary characters, the following several built-in
@@ -144,7 +162,7 @@
               File path used by Box Drive for macOS with File Provider Extension
               mode.
               <code>/</code> is used as a path separator.
-              <code>~/Library/CloudStorage/Box-Box</code> is used as the mount
+              <code>~/Library/CloudStorage/Box-Box</code> is the default mount
               directory.
             </dd>
 
@@ -152,14 +170,28 @@
             <dd>
               File path used by Box Drive for macOS with kernel-based mode.
               <code>/</code> is used as a path separator. <code>~/Box</code> is
-              used as the mount directory.
+              the default mount directory.
             </dd>
 
             <dt><code>${boxdrive_win}</code></dt>
             <dd>
               File path used by Box Drive for Windows. <code>\</code> is used as
-              a path separator. <code>%USERPROFILE%\Box</code> is used as the
+              a path separator. <code>%USERPROFILE%\Box</code> is the default
               mount directory.
+            </dd>
+            <dt><code>${boxdrive_win_absolute}</code></dt>
+            <dd>
+              Absolute Windows path on this device. Uses Windows absolute first,
+              then Windows if already absolute.
+            </dd>
+            <dt><code>${boxdrive_win_file_url}</code></dt>
+            <dd>
+              File or folder URL for local links. Example:
+              <code
+                >&lt;a
+                href="${boxdrive_win_file_url}"&gt;${file_name}&lt;/a&gt;</code
+              >
+              Some apps block file links.
             </dd>
           </dl>
 
@@ -319,6 +351,7 @@
       <div id="save" class="button save">Save</div>
     </div>
 
+    <script src="drive-path.js"></script>
     <script src="rich-text.js"></script>
     <script src="options.js"></script>
   </body>

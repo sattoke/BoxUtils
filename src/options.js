@@ -2,10 +2,56 @@
 
 const STORAGE_VERSION = 2;
 
+function readDriveRoots() {
+  const roots = {};
+  for (const name of Object.keys(DRIVE_DEFAULTS)) {
+    const value = document.getElementById(name).value.trim();
+    if (value) roots[name] = value;
+  }
+  return roots;
+}
+
+function validateDriveRoots(roots) {
+  for (const [name, value] of Object.entries(roots)) {
+    const windows = name.startsWith("boxdrive_win");
+    const valid = windows
+      ? isAbsoluteWindowsRoot(
+          name === "boxdrive_win"
+            ? value.replace(/^%USERPROFILE%(?=[\\/]|$)/i, "C:\\User")
+            : value,
+        )
+      : /^(?:~?\/|~$)/.test(value);
+    if (!valid) {
+      document.querySelectorAll(".tab")[1].click();
+      const field = document.getElementById(name);
+      field.setCustomValidity(
+        windows
+          ? "Enter a Windows root such as D:\\Box."
+          : "Use / or ~/ at the start of the path.",
+      );
+      field.reportValidity();
+      field.addEventListener("input", () => field.setCustomValidity(""), {
+        once: true,
+      });
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
  * オプション設定の画面の値をchrome.storageに保存する。
  */
 async function saveOptions() {
+  const driveRoots = readDriveRoots();
+  if (!validateDriveRoots(driveRoots)) return;
+  try {
+    await chrome.storage.local.set({ driveRoots });
+  } catch {
+    document.getElementById("status").textContent =
+      "Could not save the Box Drive root folders.";
+    return;
+  }
   // Box設定
   const clientId = document.getElementById("clientId").value;
   const clientSecret = document.getElementById("clientSecret").value;
@@ -185,6 +231,12 @@ async function removeBadgeInfoCache(badgeSettingIds) {
  * chrome.storageの保存値を元にオプション設定を画面に表示する。
  */
 async function restoreOptions() {
+  const { driveRoots = {} } = await chrome.storage.local.get("driveRoots");
+  for (const [name, fallback] of Object.entries(DRIVE_DEFAULTS)) {
+    const field = document.getElementById(name);
+    field.value = driveRoots[name] ?? "";
+    if (fallback) field.placeholder = fallback;
+  }
   const options = await chrome.storage.sync.get();
 
   // Box設定
@@ -557,15 +609,29 @@ function setupRichPreview(setting) {
     url: "https://app.box.com/file/123?example=1",
     url_simple: "https://app.box.com/file/123",
     file_name: "設計仕様書.xlsx",
-    boxdrive_win: "%USERPROFILE%\\Box\\資料\\設計仕様書.xlsx",
-    boxdrive_mac: "~/Library/CloudStorage/Box-Box/資料/設計仕様書.xlsx",
-    boxdrive_mac_old: "~/Box/資料/設計仕様書.xlsx",
   };
   function update() {
     insert.disabled = Boolean(input.value.trim());
     preview.hidden = !insert.disabled;
     if (preview.hidden) return;
     try {
+      const roots = readDriveRoots();
+      const variables = new Set(
+        Array.from(
+          input.value.matchAll(/(?<!\$)\${(.*?)}/g),
+          (match) => match[1],
+        ),
+      );
+      for (const name of [
+        ...Object.keys(DRIVE_DEFAULTS),
+        "boxdrive_win_file_url",
+      ]) {
+        values[name] = drivePath(name, roots, ["資料", values.file_name]);
+        if (!values[name] && variables.has(name)) {
+          body.textContent = "Set an absolute Windows root for this preview.";
+          return;
+        }
+      }
       const result = renderRichText({
         format: input.value,
         values,
@@ -582,5 +648,12 @@ function setupRichPreview(setting) {
     update();
   });
   setting.addEventListener("input", update);
+  setting.addEventListener("rootsChanged", update);
   update();
 }
+
+document.getElementById("drive-roots").addEventListener("input", () => {
+  for (const setting of document.querySelectorAll(".copy-setting")) {
+    setting.dispatchEvent(new Event("rootsChanged"));
+  }
+});

@@ -53,9 +53,19 @@ function renderRichText({ format, values, search, replace }) {
       }
       const element = document.createElement(tag);
       if (tag === "a") {
-        const href = expand(node.getAttribute("href") ?? "");
-        const url = URL.parse(href);
-        if (!url || url.protocol !== "https:" || url.username || url.password) {
+        const sourceHref = node.getAttribute("href") ?? "";
+        const url = URL.parse(expand(sourceHref));
+        // ファイル名などの値が意図せず file リンクになるのを防ぐ。
+        const fileLink =
+          url?.protocol === "file:" &&
+          (sourceHref === "${boxdrive_win_file_url}" ||
+            /^file:\/\//i.test(sourceHref));
+        if (
+          !url ||
+          (url.protocol !== "https:" && !fileLink) ||
+          url.username ||
+          url.password
+        ) {
           appendChildren(node, target);
           continue;
         }

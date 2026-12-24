@@ -3,13 +3,15 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 
-function background(resource, info) {
+function background(resource, info, driveRoots = {}) {
   const url = "https://example.app.box.com/" + resource;
   const listener = { addListener() {} };
   const context = vm.createContext({
     URL,
+    importScripts: file => vm.runInContext(fs.readFileSync("src/" + file, "utf8"), context),
     chrome: {
       runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
+      storage: { local: { get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
     },
   });
@@ -123,5 +125,38 @@ test("Boxのホストとパスを判定し、クエリ中のURLや類似ドメ�
     assert.ok(bg.unavailableReason(url));
     assert.equal(bg.unavailableReason(url, "${url} ${url_simple} $${file_name}"), "");
     assert.ok(bg.unavailableReason(url, "${url} ${file_name}"));
+  }
+});
+
+test("共有パスと絶対パスの分離、URLエンコード、macOSのルート", async () => {
+  const bg = background("file/1", {
+    id: "1", name: "表 #100%.xlsx",
+    path_collection: {entries: [{name:"All"}, {name:"A&B"}]},
+  }, {
+    boxdrive_win: "%USERPROFILE%\\Share\\",
+    boxdrive_win_absolute: "D:\\Box Drive\\",
+    boxdrive_mac: "/Volumes/Drive/",
+    boxdrive_mac_old: "~/Share",
+  });
+  assert.equal(await bg.resolveVariable("boxdrive_win"), "%USERPROFILE%\\Share\\A&B\\表 #100%.xlsx");
+  assert.equal(await bg.resolveVariable("boxdrive_win_absolute"), "D:\\Box Drive\\A&B\\表 #100%.xlsx");
+  assert.equal(await bg.resolveVariable("boxdrive_win_file_url"), "file:///D:/Box%20Drive/A%26B/%E8%A1%A8%20%23100%25.xlsx");
+  assert.equal(await bg.resolveVariable("boxdrive_mac"), "/Volumes/Drive/A&B/表 #100%.xlsx");
+  assert.equal(await bg.resolveVariable("boxdrive_mac_old"), "~/Share/A&B/表 #100%.xlsx");
+});
+
+test("未設定時は絶対パスの利用だけを拒否し、通常ルートが絶対パスなら流用する", async () => {
+  const root = {id:"0", path_collection:{entries:[]}};
+  const bg = background("folder/0", root);
+  for (const name of ["boxdrive_win_absolute", "boxdrive_win_file_url"]) {
+    await assert.rejects(bg.resolveVariable(name), /絶対ルート/);
+  }
+  for (const [path, url] of [["D:\\","file:///D:/"], ["D:\\Box","file:///D:/Box"], ["\\\\server\\Share A","file://server/Share%20A"]]) {
+    const local = background("folder/0", root, {boxdrive_win:path});
+    assert.equal(await local.resolveVariable("boxdrive_win_absolute"), path);
+    assert.equal(await local.resolveVariable("boxdrive_win_file_url"), url);
+  }
+  for (const path of ["D:Box","%USERPROFILE%\\Box","\\\\server","D:\\Box\\..","D:\\%TEMP%"]) {
+    assert.equal(bg.isAbsoluteWindowsRoot(path), false);
   }
 });
