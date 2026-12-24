@@ -107,3 +107,20 @@ BoxUtilsは利用する前に下記に従いBox側とBoxUtils拡張機能側の�
   - [Folder Open](https://fonts.google.com/icons?icon.query=folder+open&icon.style=Rounded)
   - [File Open](https://fonts.google.com/icons?icon.query=file+open&icon.style=Rounded)
   - [Content Copy](https://fonts.google.com/icons?icon.query=content+copy&icon.style=Rounded)
+
+# 開発者向けテスト
+
+Node.js 24 と npm を用意し、リポジトリのルートで次を実行する。
+
+```
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Linux でブラウザの依存ライブラリも必要な場合は、インストールに `npx playwright install --with-deps chromium` を使う。個別に実行する場合は `npm run test:unit` または `npm run test:browser` を使う。
+
+- ユニットテストでは API の選択、Windows・macOS のパス、ルートフォルダ、ファイル名、URL と置換処理を検証する。
+- Playwright は専用の Chromium を一時プロファイルで起動し、通常利用の Chrome の設定やログイン状態を使わない。Box のページ、認証処理、API 応答はテストで置き換える。認証情報は不要で、テストコードや Git に保存しないこと。
+- ブラウザでは拡張機能のポップアップを別タブで開き、Box Notes、通常ファイル、フォルダのコピー操作で API の呼び出し先と copy イベント時の文字列を検証する。コンソールエラーや未処理例外を検出すると失敗する。
+- 実際の Box へのログイン、API 通信、実サイトの画面、OS のクリップボードへの反映、Box Drive とネイティブヘルパーによるファイル・フォルダの起動や差分表示、バッジや更新日時の表示は自動テストの対象外のため、実環境で別途確認する。

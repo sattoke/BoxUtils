@@ -103,11 +103,15 @@ function getURLTypeAndIdentifier(url) {
 function getApiEndpoint(taburl) {
   const [type, id] = getURLTypeAndIdentifier(taburl);
 
-  if (type !== "file" && type !== "folder") {
-    throw new Error("Invalid URL");
+  switch (type) {
+    case "file":
+    case "notes":
+      return `https://api.box.com/2.0/files/${id}`;
+    case "folder":
+      return `https://api.box.com/2.0/folders/${id}`;
+    default:
+      throw new Error("Invalid URL");
   }
-
-  return `https://api.box.com/2.0/${type}s/${id}`;
 }
 
 function getContentApiEndpoint(taburl) {
@@ -574,39 +578,8 @@ async function getVersions(accessToken, url) {
   return await res.json();
 }
 
-function getNotesParentFolderURL(tabid) {
-  return new Promise((resolve) => {
-    chrome.tabs.sendMessage(
-      tabid,
-      { method: "getNotesParentFolderURLInTab" },
-      (response) => {
-        // スクレイピングで得られるboxnoteのフォルダー名は
-        // トップフレームでフォルダーを開いた時と形式が異なるため変換する
-        resolve(
-          response["body"].replace(
-            /(https:\/\/.*\.?app.box.com\/)files\/0\/f/,
-            "$1folder",
-          ),
-        );
-      },
-    );
-  });
-}
-
-function getNotesFileName(tabid) {
-  return new Promise((resolve) => {
-    chrome.tabs.sendMessage(
-      tabid,
-      { method: "getNotesFileNameInTab" },
-      (response) => {
-        resolve(response["body"]);
-      },
-    );
-  });
-}
-
 async function resolveVariable(name) {
-  const [tabid, taburl] = await getCurrentTabInfo();
+  const [, taburl] = await getCurrentTabInfo();
 
   if (name === "url") {
     return taburl;
@@ -615,18 +588,7 @@ async function resolveVariable(name) {
     return urlobj.origin + urlobj.pathname;
   }
 
-  const [type] = getURLTypeAndIdentifier(taburl);
-
-  let url;
-  if (type === "notes") {
-    // boxnoteはAPIが対応していないため、
-    // まずはスクレイピングで取得した上位フォルダのurlの情報を取得する
-    url = await getNotesParentFolderURL(tabid);
-  } else {
-    url = taburl;
-  }
-
-  const info = await getInfo(url);
+  const info = await getInfo(taburl);
   if (name == "file_name") {
     return info.name;
   }
@@ -656,12 +618,6 @@ async function resolveVariable(name) {
   // 「すべてのファイル」というダミーの名前が info.name に入っているので無視
   if (info.id !== "0") {
     path += separator + info.name;
-  }
-
-  // boxnoteの場合はAPIで取得したフォルダ情報に
-  // さらにスクレイピングで取得したファイル名と拡張子を結合
-  if (type === "notes") {
-    path += separator + (await getNotesFileName(tabid)) + ".boxnote";
   }
 
   return path;

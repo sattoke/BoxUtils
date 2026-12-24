@@ -15,16 +15,6 @@ function copyText(text) {
   body.removeChild(copyFrom);
 }
 
-function getNotesParentFolderURLInTab() {
-  return document
-    .querySelector(".infinite-list-item.selected")
-    .querySelector(".note-list-item-parent-folder-container > a")["href"];
-}
-
-function getNotesFileNameInTab() {
-  return document.querySelector(".document-title").textContent;
-}
-
 function getInfo(taburl) {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage(
@@ -262,20 +252,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       console.log(error);
     }
     sendResponse({});
-  } else if (request.method === "getNotesParentFolderURLInTab") {
-    if (window != parent) {
-      sendResponse({
-        method: "getNotesParentFolderURLInTab",
-        body: getNotesParentFolderURLInTab(),
-      });
-    }
-  } else if (request.method === "getNotesFileNameInTab") {
-    if (window != parent) {
-      sendResponse({
-        method: "getNotesFileNameInTab",
-        body: getNotesFileNameInTab(),
-      });
-    }
   }
 });
 
@@ -309,7 +285,7 @@ async function modifyFolderView() {
   // 列書換は時刻詳細表示機能かバッチ追加機能が有効なときのみ処理する
   const options = await chrome.storage.sync.get();
   const detailedDateTimeEnabled = options.detailedDateTime;
-  const badgeEnabled = Object.keys(options.badgeSettings).length > 0;
+  const badgeEnabled = Object.keys(options.badgeSettings ?? {}).length > 0;
   if (!detailedDateTimeEnabled && !badgeEnabled) {
     return;
   }

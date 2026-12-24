@@ -66,6 +66,7 @@ color: #008dcb;
 </ul></li>
 <li><a href="#使用方法"><span class="toc-section-number">5</span> 使用方法</a></li>
 <li><a href="#リソース"><span class="toc-section-number">6</span> リソース</a></li>
+<li><a href="#開発者向けテスト"><span class="toc-section-number">7</span> 開発者向けテスト</a></li>
 </ul>
 </nav>
 <h1 data-number="1" id="注意"><span class="header-section-number">1</span> 注意</h1>
@@ -205,6 +206,29 @@ color: #008dcb;
 <li><a href="https://fonts.google.com/icons?icon.query=file+open&amp;icon.style=Rounded">File Open</a></li>
 <li><a href="https://fonts.google.com/icons?icon.query=content+copy&amp;icon.style=Rounded">Content Copy</a></li>
 </ul></li>
+</ul>
+<h1 data-number="7" id="開発者向けテスト"><span class="header-section-number">7</span> 開発者向けテスト</h1>
+<p>Node.js 24 と npm を用意し、リポジトリのルートで次を実行する。</p>
+<pre><code>npm ci
+npx playwright install chromium
+npm test</code></pre>
+<p>Linux でブラウザの依存ライブラリも必要な場合は、インストールに
+<code>npx playwright install --with-deps chromium</code>
+を使う。個別に実行する場合は <code>npm run test:unit</code> または
+<code>npm run test:browser</code> を使う。</p>
+<ul>
+<li>ユニットテストでは API の選択、Windows・macOS
+のパス、ルートフォルダ、ファイル名、URL と置換処理を検証する。</li>
+<li>Playwright は専用の Chromium を一時プロファイルで起動し、通常利用の
+Chrome の設定やログイン状態を使わない。Box のページ、認証処理、API
+応答はテストで置き換える。認証情報は不要で、テストコードや Git
+に保存しないこと。</li>
+<li>ブラウザでは拡張機能のポップアップを別タブで開き、Box
+Notes、通常ファイル、フォルダのコピー操作で API の呼び出し先と copy
+イベント時の文字列を検証する。コンソールエラーや未処理例外を検出すると失敗する。</li>
+<li>実際の Box へのログイン、API 通信、実サイトの画面、OS
+のクリップボードへの反映、Box Drive
+とネイティブヘルパーによるファイル・フォルダの起動や差分表示、バッジや更新日時の表示は自動テストの対象外のため、実環境で別途確認する。</li>
 </ul>
 </body>
 </html>
