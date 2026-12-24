@@ -21,6 +21,9 @@ async function saveOptions() {
       name: copySettingElement.querySelector(".copy-setting-input-name").value,
       output: copySettingElement.querySelector(".copy-setting-input-output")
         .value,
+      htmlOutput:
+        copySettingElement.querySelector(".copy-setting-input-html").value ||
+        undefined,
       search: copySettingElement.querySelector(".copy-setting-input-search")
         .value,
       replace: copySettingElement.querySelector(".copy-setting-input-replace")
@@ -95,6 +98,11 @@ async function saveOptions() {
     },
     () => {
       const status = document.getElementById("status");
+      if (chrome.runtime.lastError) {
+        status.textContent =
+          "Could not save options. Check the size of your copy settings.";
+        return;
+      }
       status.textContent = "Options saved.";
       setTimeout(() => {
         status.textContent = "";
@@ -201,6 +209,8 @@ async function restoreOptions() {
         copySettings[i]["name"];
       setting.querySelector(".copy-setting-input-output").value =
         copySettings[i]["output"];
+      setting.querySelector(".copy-setting-input-html").value =
+        copySettings[i].htmlOutput ?? "";
       setting.querySelector(".copy-setting-input-search").value =
         copySettings[i]["search"];
       setting.querySelector(".copy-setting-input-replace").value =
@@ -209,6 +219,7 @@ async function restoreOptions() {
         console.log(setting);
         copySettingsContainer.removeChild(event.target.parentNode.parentNode);
       };
+      setupRichPreview(setting.querySelector(".copy-setting"));
       copySettingsContainer.appendChild(setting);
     }
   }
@@ -350,6 +361,7 @@ function addCopySetting() {
       ).textContent = `Copy Setting ${i + 1}`;
     }
   };
+  setupRichPreview(copySettingContainer);
   copySettingsContainer.appendChild(copySettingContainer);
 }
 
@@ -535,3 +547,40 @@ document
   .addEventListener("click", addBadgeSetting);
 document.getElementById("export").addEventListener("click", exportOptions);
 document.getElementById("import").addEventListener("click", importOptions);
+
+function setupRichPreview(setting) {
+  const input = setting.querySelector(".copy-setting-input-html");
+  const preview = setting.querySelector(".rich-preview");
+  const body = setting.querySelector(".preview-body");
+  const insert = setting.querySelector(".insert-link");
+  const values = {
+    url: "https://app.box.com/file/123?example=1",
+    url_simple: "https://app.box.com/file/123",
+    file_name: "設計仕様書.xlsx",
+    boxdrive_win: "%USERPROFILE%\\Box\\資料\\設計仕様書.xlsx",
+    boxdrive_mac: "~/Library/CloudStorage/Box-Box/資料/設計仕様書.xlsx",
+    boxdrive_mac_old: "~/Box/資料/設計仕様書.xlsx",
+  };
+  function update() {
+    insert.disabled = Boolean(input.value.trim());
+    preview.hidden = !insert.disabled;
+    if (preview.hidden) return;
+    try {
+      const result = renderRichText({
+        format: input.value,
+        values,
+        search: setting.querySelector(".copy-setting-input-search").value,
+        replace: setting.querySelector(".copy-setting-input-replace").value,
+      });
+      body.replaceChildren(result);
+    } catch {
+      body.textContent = "Check the HTML output and search pattern.";
+    }
+  }
+  insert.addEventListener("click", () => {
+    input.value = '<a href="${url_simple}">${boxdrive_win}</a>';
+    update();
+  });
+  setting.addEventListener("input", update);
+  update();
+}

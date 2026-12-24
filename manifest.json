@@ -28,7 +28,7 @@
     "content_scripts": [
       {
         "matches": ["https://*.box.com/*"],
-        "js": ["src/content.js"],
+        "js": ["src/rich-text.js", "src/content.js"],
         "all_frames": true
       }
     ],

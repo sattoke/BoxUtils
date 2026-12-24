@@ -160,3 +160,28 @@ code {
 .badge-setting-remove {
   width: 100%;
 }
+
+.rich-setting {
+  margin: 6px 0;
+}
+
+.copy-setting-input-html {
+  vertical-align: top;
+  max-width: calc(100% - 16em);
+  resize: vertical;
+}
+
+.rich-help,
+.rich-preview {
+  margin: 5px 12px 5px 15.4em;
+  color: #ccc;
+}
+
+.preview-body {
+  overflow-wrap: anywhere;
+  background: white;
+  color: #222;
+  padding: 10px;
+  margin-top: 4px;
+  border-radius: 3px;
+}

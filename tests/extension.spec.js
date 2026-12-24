@@ -262,6 +262,7 @@ test("Box以外ではクリップボード操作のみ、検索結果ではURL�
         copySettings: [
           { name: "URL", output: "${url_simple}" },
           { name: "Path", output: "${url} ${boxdrive_win}" },
+          { name: "Rich", output: "${url}", htmlOutput: "<b>${file_name}</b>" },
         ],
       });
     });
@@ -302,6 +303,7 @@ test("Box以外ではクリップボード操作のみ、検索結果ではURL�
     await expect(search.locator("#notice")).toContainText("一部の機能");
     await expect(search.locator("#open_file")).toBeDisabled();
     await expect(search.locator("#name1")).toBeDisabled();
+    await expect(search.locator("#name2")).toBeDisabled();
     await expect(search.locator("#name0")).toBeEnabled();
     await search.locator("#name0").dispatchEvent("click");
     await expect
@@ -322,5 +324,100 @@ test("Box以外ではクリップボード操作のみ、検索結果ではURL�
       "Boxのページではありません",
     );
     expect(await worker.evaluate(() => authCalls)).toBe(0);
+  });
+});
+
+test("HTML設定の保存、プレビュー、両形式の貼り付けとAPIの共有", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(async () => {
+      globalThis.requests = 0;
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async () => {
+        requests++;
+        return Response.json({
+          name: 'A&B <img src=x> "123".xlsx',
+          path_collection: {
+            entries: [{ name: "All Files" }, { name: "資料" }],
+          },
+        });
+      };
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "Link", output: "${boxdrive_win}", search: "", replace: "" },
+        ],
+      });
+    });
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.getByText("Path Copy", { exact: true }).click();
+    const input = options.locator(".copy-setting-input-html");
+    await expect(input).toHaveValue("");
+    await options.locator(".insert-link").click();
+    const preview = options.locator(".preview-body");
+    await expect(preview.locator("a")).toHaveAttribute(
+      "href",
+      "https://app.box.com/file/123",
+    );
+    await expect(preview).toContainText("設計仕様書.xlsx");
+    const format =
+      '<b><a href="${url_simple}" onclick="bad()">${boxdrive_win}</a></b><br><i><u>${file_name}</u></i><img src="https://example.invalid/test"><script>bad()</script><a href="javascript:bad()">text</a>';
+    await input.fill(format);
+    await options.locator(".copy-setting-input-search").fill("123");
+    await options.locator(".copy-setting-input-replace").fill("456");
+    await expect(preview.locator("script,img,[onclick]")).toHaveCount(0);
+    await expect(preview.locator("a")).toHaveCount(1);
+    await options.locator("#save").click();
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.sync.get("copySettings")).copySettings[0]
+              .htmlOutput,
+        ),
+      )
+      .toBe(format);
+    await options.reload();
+    await expect(input).toHaveValue(format);
+    await options.close();
+
+    await page.goto("https://app.box.com/file/123?test=1");
+    await page.evaluate(() => {
+      const field = document.createElement("textarea");
+      document.body.append(field);
+      field.onpaste = (event) => {
+        window.pasted = {
+          plain: event.clipboardData.getData("text/plain"),
+          html: event.clipboardData.getData("text/html"),
+        };
+        event.preventDefault();
+      };
+    });
+    const popup = await openPopup();
+    await popup.locator("#name0").dispatchEvent("click");
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    expect(await worker.evaluate(() => requests)).toBe(1);
+    await page.locator("textarea").focus();
+    await page.keyboard.press("Control+v");
+    const pasted = await page.evaluate(() => window.pasted);
+    const name = 'A&B <img src=x> "456".xlsx';
+    expect(pasted.plain).toBe("%USERPROFILE%\\Box\\資料\\" + name);
+    const html = await page.evaluate((markup) => {
+      const doc = new DOMParser().parseFromString(markup, "text/html");
+      const a = doc.querySelector("b a");
+      return {
+        href: a?.href,
+        text: a?.textContent,
+        name: doc.querySelector("i u")?.textContent,
+        unsafe: !!doc.querySelector("script,img,[onclick]"),
+        links: doc.links.length,
+      };
+    }, pasted.html);
+    expect(html).toEqual({
+      href: "https://app.box.com/file/123",
+      text: pasted.plain,
+      name,
+      unsafe: false,
+      links: 1,
+    });
   });
 });

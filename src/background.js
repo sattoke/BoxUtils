@@ -116,12 +116,14 @@ function getURLTypeAndIdentifier(url) {
 }
 
 // URL と固定文字列だけの書式なら、Box の検索結果などでもコピーできる。
-function unavailableReason(url, output) {
+function unavailableReason(url, output, htmlOutput = "") {
   const [type] = getURLTypeAndIdentifier(url);
   if (!type) return OUTSIDE_BOX;
   if (type !== "box") return "";
   if (typeof output === "string") {
-    for (const [, name] of output.matchAll(VARIABLE_PATTERN)) {
+    for (const [, name] of [output, htmlOutput]
+      .join("\n")
+      .matchAll(VARIABLE_PATTERN)) {
       if (name !== "url" && name !== "url_simple") return ITEM_REQUIRED;
     }
     return "";
@@ -144,9 +146,9 @@ async function getPopupState() {
   return {
     reason,
     needsSetup: !reason && (!clientId || !clientSecret),
-    copies: copySettings.map(({ name, output }) => ({
+    copies: copySettings.map(({ name, output, htmlOutput }) => ({
       name,
-      reason: unavailableReason(url, output),
+      reason: unavailableReason(url, output, htmlOutput),
     })),
   };
 }
@@ -723,15 +725,25 @@ async function replaceAsync(str, regex, asyncFn) {
   return str.replace(regex, () => data.shift());
 }
 
-async function constructOutput(format, search, replace, step, taburl) {
-  // 一つの書式に変数が複数あっても、同じタブと同じ API 応答を使う。
-  if (!taburl) [, taburl] = await getCurrentTabInfo();
+function createInfoLoader(taburl, step) {
   let info;
-  const loadInfo = () =>
+  return () =>
     (info ??= getInfo(taburl, step).then((data) => {
       step?.("ファイル名とパスを処理しています");
       return data;
     }));
+}
+
+async function constructOutput(
+  format,
+  search,
+  replace,
+  step,
+  taburl,
+  loadInfo,
+) {
+  if (!taburl) [, taburl] = await getCurrentTabInfo();
+  loadInfo ??= createInfoLoader(taburl, step);
   let output;
 
   // エスケープシーケンスの置換
@@ -793,15 +805,38 @@ async function runPopupAction({ method, index, text }, step) {
     if (method === "sendCopyRequest") {
       step("コピー設定を読み込んでいます");
       const { copySettings } = await chrome.storage.sync.get("copySettings");
-      const { output, search, replace } = copySettings[index];
-      const reason = unavailableReason(url, output);
+      const { output, htmlOutput, search, replace } = copySettings[index];
+      const reason = unavailableReason(url, output, htmlOutput);
       if (reason) throw new OperationError(reason);
-      const message = await constructOutput(output, search, replace, step, url);
+      const loadInfo = createInfoLoader(url, step);
+      const message = await constructOutput(
+        output,
+        search,
+        replace,
+        step,
+        url,
+        loadInfo,
+      );
+      let rich;
+      if (htmlOutput?.trim()) {
+        step("リッチテキストの変数を展開しています");
+        const names = new Set(
+          Array.from(
+            htmlOutput.matchAll(VARIABLE_PATTERN),
+            (match) => match[1],
+          ),
+        );
+        const values = Object.create(null);
+        for (const name of names) {
+          values[name] = await resolveVariable(name, url, loadInfo);
+        }
+        rich = { format: htmlOutput, values, search, replace };
+      }
       step("クリップボードにコピーしています");
       const result = await chrome.tabs
         .sendMessage(
           tabId,
-          { method: "copyToClipboard", message },
+          { method: "copyToClipboard", message, rich },
           { frameId: 0 },
         )
         .catch(() => {
@@ -809,6 +844,8 @@ async function runPopupAction({ method, index, text }, step) {
             "コピー先のタブと通信できません。Box のページを再読み込みしてください。",
           );
         });
+      if (result?.invalidHtml)
+        throw new OperationError("HTML Output の内容を確認してください。");
       if (!result?.ok) throw new OperationError("コピーできませんでした。");
       return;
     }

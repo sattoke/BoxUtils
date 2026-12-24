@@ -1,6 +1,7 @@
 <!doctype html>
 <html>
   <head>
+    <meta charset="utf-8" />
     <title>BoxUtils Options</title>
     <link rel="stylesheet" type="text/css" href="options.css" />
   </head>
@@ -53,13 +54,34 @@
                   />
                 </div>
                 <div>
-                  <label class="label-for-text">Output format</label>
+                  <label class="label-for-text">Plain text output</label>
                   <input
                     type="text"
                     class="copy-setting-input-output"
                     placeholder="Format for string copied to clipboard"
                     size="64"
                   />
+                </div>
+                <div class="rich-setting">
+                  <label>
+                    <span class="label-for-text">HTML Output (optional)</span>
+                    <textarea
+                      class="copy-setting-input-html"
+                      rows="3"
+                      cols="56"
+                      placeholder='&lt;a href="${url_simple}"&gt;${boxdrive_win}&lt;/a&gt;'
+                    ></textarea>
+                  </label>
+                  <div class="rich-help">
+                    Leave blank for plain text only.
+                    <button type="button" class="insert-link">
+                      Use Box Drive link
+                    </button>
+                  </div>
+                  <div class="rich-preview" hidden>
+                    Preview with sample data
+                    <div class="preview-body" inert></div>
+                  </div>
                 </div>
                 <div>
                   <label class="label-for-text">Search string for search</label>
@@ -89,6 +111,12 @@
             <div id="add-copy-setting" class="button">Add a copy setting</div>
           </div>
 
+          <div class="panel-description">
+            HTML Output adds formatted text to the clipboard alongside plain
+            text. Use HTTPS links, bold (b, strong), italics (i, em), underline
+            (u), br, p, code or lists (ul, ol, li). Search and replace applies
+            to each text node, leaving link addresses unchanged.
+          </div>
           <h2 class="panel-h2">[Appendix] Output format</h2>
           In addition to arbitrary characters, the following several built-in
           variables and escape sequences are available in the Output format.
@@ -291,6 +319,7 @@
       <div id="save" class="button save">Save</div>
     </div>
 
+    <script src="rich-text.js"></script>
     <script src="options.js"></script>
   </body>
 </html>
