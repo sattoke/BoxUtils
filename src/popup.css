@@ -21,11 +21,12 @@ body {
   width: 50%;
 }
 
-.open_type:hover {
+.open_type:enabled:hover {
   background-color: #777;
 }
 
 .copy-type {
+  width: calc(100% - 10px);
   display: block;
   color: #fff;
   background-color: #333;
@@ -34,7 +35,7 @@ body {
   text-align: center;
 }
 
-.copy-type:hover {
+.copy-type:enabled:hover {
   background-color: #777;
 }
 
@@ -128,4 +129,26 @@ summary {
 
 #actions[inert] {
   opacity: 0.55;
+}
+
+#notice {
+  background: #152434;
+  border-left: 3px solid #64baff;
+  color: #dcefff;
+  padding: 8px;
+  line-height: 1.5;
+}
+
+button {
+  border: 0;
+  font: inherit;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:disabled img {
+  pointer-events: none;
 }

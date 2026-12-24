@@ -96,3 +96,32 @@ test("トークン交換の HTTP エラーは応答本文を含めない", async
   );
   assert.match(steps.at(-1), /トークンに交換/);
 });
+
+test("Boxのホストとパスを判定し、クエリ中のURLや類似ドメインを除外する", () => {
+  const bg = background("");
+  for (const url of [
+    "https://app.box.com/folder/0",
+    "https://team.app.box.com/notes/2?x=1",
+    "https://app.box.com/file/3/versions",
+  ]) {
+    assert.equal(bg.unavailableReason(url), "");
+  }
+  for (const url of [
+    "https://notbox.com/file/123",
+    "https://app.box.com.example.org/file/123",
+    "https://example.org/?ref=https://app.box.com/file/123",
+    "chrome://settings/",
+    "http://app.box.com/file/123",
+  ]) {
+    assert.match(bg.unavailableReason(url, "${url}"), /Boxのページではありません/);
+  }
+  for (const url of [
+    "https://app.box.com/search",
+    "https://app.box.com/file/123abc",
+    "https://app.box.com/?next=https://app.box.com/file/123",
+  ]) {
+    assert.ok(bg.unavailableReason(url));
+    assert.equal(bg.unavailableReason(url, "${url} ${url_simple} $${file_name}"), "");
+    assert.ok(bg.unavailableReason(url, "${url} ${file_name}"));
+  }
+});

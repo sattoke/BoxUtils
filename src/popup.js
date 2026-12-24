@@ -81,7 +81,7 @@ const methods = {
 
 actions.addEventListener("click", (event) => {
   const button = event.target.closest(".open_type, .copy-type");
-  if (!button || actions.inert) return;
+  if (!button || button.disabled || actions.inert) return;
   const method = methods[button.id] ?? "sendCopyRequest";
   const request = { method, index: button.dataset.index };
   const { step, finish } = startProgress();
@@ -116,46 +116,47 @@ actions.addEventListener("click", (event) => {
   }
 });
 
+function setAvailability(button, reason) {
+  button.disabled = Boolean(reason);
+  if (reason) button.title = reason;
+}
+
 async function setText() {
-  const options = await chrome.storage.sync.get();
+  const state = await chrome.runtime
+    .sendMessage({ method: "getPopupState" })
+    .catch(() => null);
+  const notice = document.getElementById("notice");
+  const reason =
+    state?.reason ??
+    "ページ情報を取得できません。ポップアップを開き直してください。";
+  notice.textContent = reason;
+  notice.hidden = !reason;
+  for (const id of ["open_folder", "open_file"]) {
+    setAvailability(document.getElementById(id), reason);
+  }
+  if (!state) return;
 
-  const messageElement = document.getElementById("message");
-  if (!options.clientId || !options.clientSecret) {
-    messageElement.innerHTML =
-      "clientId or clientSecret is missing. Set the Client ID and Client Secret in the options of this extension.";
-
-    const optionLink = document.createElement("a");
-    optionLink.href = chrome.runtime.getURL("src/options.html");
-    optionLink.textContent = "[Extention Options]";
-    optionLink.target = "_blank";
-
-    messageElement.appendChild(document.createElement("br"));
-    messageElement.appendChild(optionLink);
-
-    messageElement.style.display = "block";
-  } else {
-    messageElement.innerHTML = "";
-    messageElement.style.display = "none";
+  const message = document.getElementById("message");
+  if (state.needsSetup) {
+    const link = document.createElement("a");
+    link.href = chrome.runtime.getURL("src/options.html");
+    link.textContent = "オプション";
+    link.target = "_blank";
+    message.append(link, "でBoxのClient IDとClient Secretを設定してください。");
+    message.style.display = "block";
   }
 
-  const copySettings = options.copySettings;
-  const copySettingButtonTemplate = document.getElementById(
-    "copy-setting-button-template",
-  );
-  const copySettingsButtonsElement = document.getElementById(
-    "copy-settings-buttons",
-  );
-
-  if (copySettings && copySettings.length > 0) {
-    for (let i = 0; i < copySettings.length; i++) {
-      const setting = copySettingButtonTemplate.content.cloneNode(true);
-      const settingButtonElement = setting.querySelector(".copy-type");
-      settingButtonElement.textContent = copySettings[i]["name"];
-      settingButtonElement.id = `name${i}`;
-      copySettingsButtonsElement.appendChild(settingButtonElement);
-      settingButtonElement.dataset.index = i;
-    }
-  }
+  const template = document.getElementById("copy-setting-button-template");
+  const buttons = document.getElementById("copy-settings-buttons");
+  state.copies.forEach(({ name, reason }, index) => {
+    const item = template.content.cloneNode(true);
+    const button = item.querySelector(".copy-type");
+    button.textContent = name;
+    button.id = `name${index}`;
+    button.dataset.index = index;
+    setAvailability(button, reason);
+    buttons.appendChild(item);
+  });
 }
 
 document.addEventListener("DOMContentLoaded", setText);

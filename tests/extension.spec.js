@@ -32,8 +32,13 @@ async function withExtension(run) {
     const page = await context.newPage();
     async function openPopup() {
       const popup = await context.newPage();
-      await popup.goto(new URL("popup.html", worker.url()).href);
       await page.bringToFront();
+      await popup.goto(new URL("popup.html", worker.url()).href);
+      await popup.waitForFunction(
+        () =>
+          !document.querySelector("#open_file").disabled ||
+          !document.querySelector("#notice").hidden,
+      );
       return popup;
     }
     await run({ worker, page, openPopup });
@@ -241,5 +246,81 @@ test("コピー先との通信失敗と貼り付け失敗で閉じずに再操�
     await expect(popup.locator("#failure")).toContainText("パスをコピー");
     await expect(popup.locator("#history li").last()).toContainText("失敗");
     await expect(popup.locator("#history")).not.toContainText("コピー設定");
+  });
+});
+
+test("Box以外ではクリップボード操作のみ、検索結果ではURLコピーも利用できる", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(async () => {
+      globalThis.authCalls = 0;
+      globalThis.getAccessToken = async () => {
+        authCalls++;
+        throw new Error();
+      };
+      chrome.runtime.sendNativeMessage = async () => ({ success: true });
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "URL", output: "${url_simple}" },
+          { name: "Path", output: "${url} ${boxdrive_win}" },
+        ],
+      });
+    });
+    await page.goto("data:text/html,Outside");
+    const outside = await openPopup();
+    await expect(outside.locator("#notice")).toContainText(
+      "Boxのページではありません",
+    );
+    await expect(outside.locator("#message")).toBeHidden();
+    for (const id of ["open_folder", "open_file", "name0", "name1"]) {
+      const button = outside.locator("#" + id);
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAttribute(
+        "title",
+        /Boxのページではありません/,
+      );
+      await button.dispatchEvent("click");
+    }
+    await expect(outside.locator("#progress")).toBeHidden();
+    await expect(outside.locator("#open_folder_from_clipboard")).toBeEnabled();
+    await expect(outside.locator("#open_file_from_clipboard")).toBeEnabled();
+    await outside.evaluate(() => {
+      document.execCommand = () => {
+        document.activeElement.value = "test.txt";
+        return true;
+      };
+    });
+    await outside.locator("#open_folder_from_clipboard").dispatchEvent("click");
+    await expect.poll(() => outside.isClosed()).toBe(true);
+
+    await page.goto("https://app.box.com/search?q=abc");
+    await page.evaluate(() =>
+      document.addEventListener("copy", () => {
+        window.copied = document.activeElement.value;
+      }),
+    );
+    const search = await openPopup();
+    await expect(search.locator("#notice")).toContainText("一部の機能");
+    await expect(search.locator("#open_file")).toBeDisabled();
+    await expect(search.locator("#name1")).toBeDisabled();
+    await expect(search.locator("#name0")).toBeEnabled();
+    await search.locator("#name0").dispatchEvent("click");
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("https://app.box.com/search");
+    await expect.poll(() => search.isClosed()).toBe(true);
+
+    await page.goto("https://app.box.com/notes/11");
+    const supported = await openPopup();
+    await expect(supported.locator("#notice")).toBeHidden();
+    await expect(supported.locator("#name1")).toBeEnabled();
+    await page.goto("https://app.box.com/search");
+    await supported.locator("#name1").dispatchEvent("click");
+    await expect(supported.locator("#failure")).toContainText("一部の機能");
+    await page.goto("data:text/html,Outside");
+    await supported.locator("#open_file").dispatchEvent("click");
+    await expect(supported.locator("#failure")).toContainText(
+      "Boxのページではありません",
+    );
+    expect(await worker.evaluate(() => authCalls)).toBe(0);
   });
 });

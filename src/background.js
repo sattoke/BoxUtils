@@ -93,9 +93,62 @@ async function getCurrentTabInfo() {
   return [tabs[0].id, tabs[0].url];
 }
 
+const VARIABLE_PATTERN = /(?<!\$)\${(.*?)}/g;
+const OUTSIDE_BOX =
+  "Boxのページではありません。クリップボードから開く機能のみ利用できます。";
+const ITEM_REQUIRED =
+  "このページでは一部の機能が利用できません。ファイル、フォルダ、またはBox Notesのページを開いてください。";
+
 function getURLTypeAndIdentifier(url) {
-  const [, type, id] = url.match(/https:\/\/.*\.?app.box.com\/([^/]+)\/(\d+)/);
-  return [type, id];
+  let page;
+  try {
+    page = new URL(url);
+  } catch {
+    return [];
+  }
+  if (page.protocol !== "https:" || !/(^|\.)box\.com$/.test(page.hostname)) {
+    return [];
+  }
+  const match =
+    /(^|\.)app\.box\.com$/.test(page.hostname) &&
+    page.pathname.match(/^\/(file|folder|notes)\/(\d+)(?:\/|$)/);
+  return match ? [match[1], match[2]] : ["box"];
+}
+
+// URL と固定文字列だけの書式なら、Box の検索結果などでもコピーできる。
+function unavailableReason(url, output) {
+  const [type] = getURLTypeAndIdentifier(url);
+  if (!type) return OUTSIDE_BOX;
+  if (type !== "box") return "";
+  if (typeof output === "string") {
+    for (const [, name] of output.matchAll(VARIABLE_PATTERN)) {
+      if (name !== "url" && name !== "url_simple") return ITEM_REQUIRED;
+    }
+    return "";
+  }
+  return ITEM_REQUIRED;
+}
+
+async function getPopupState() {
+  const [, url] = await getCurrentTabInfo();
+  const {
+    copySettings = [],
+    clientId,
+    clientSecret,
+  } = await chrome.storage.sync.get([
+    "copySettings",
+    "clientId",
+    "clientSecret",
+  ]);
+  const reason = unavailableReason(url);
+  return {
+    reason,
+    needsSetup: !reason && (!clientId || !clientSecret),
+    copies: copySettings.map(({ name, output }) => ({
+      name,
+      reason: unavailableReason(url, output),
+    })),
+  };
 }
 
 function getApiEndpoint(taburl) {
@@ -688,14 +741,10 @@ async function constructOutput(format, search, replace, step, taburl) {
     .replace(/\\\\/g, "\\");
 
   // 組み込み変数 ${xxx} を置換する。ただし $${xxx} の場合は置換しない。
-  output = await replaceAsync(
-    output,
-    /(?<!\$)\${(.*?)}/g,
-    async (_match, p1) => {
-      const ret = await resolveVariable(p1, taburl, loadInfo);
-      return ret;
-    },
-  );
+  output = await replaceAsync(output, VARIABLE_PATTERN, async (_match, p1) => {
+    const ret = await resolveVariable(p1, taburl, loadInfo);
+    return ret;
+  });
 
   step?.("出力文字列を整形しています");
   // $$は$に置換
@@ -745,6 +794,8 @@ async function runPopupAction({ method, index, text }, step) {
       step("コピー設定を読み込んでいます");
       const { copySettings } = await chrome.storage.sync.get("copySettings");
       const { output, search, replace } = copySettings[index];
+      const reason = unavailableReason(url, output);
+      if (reason) throw new OperationError(reason);
       const message = await constructOutput(output, search, replace, step, url);
       step("クリップボードにコピーしています");
       const result = await chrome.tabs
@@ -764,6 +815,8 @@ async function runPopupAction({ method, index, text }, step) {
     if (method !== "openFile" && method !== "openFolder") {
       throw new OperationError("未対応の操作です。");
     }
+    const reason = unavailableReason(url);
+    if (reason) throw new OperationError(reason);
     path = await constructOutput("${boxdrive_win}", "", "", step, url);
   }
 
@@ -835,7 +888,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // returnがPromiseになってしまい、
   // return trueができず非同期処理を待たなくなることに注意
   (async () => {
-    if (message["method"] === "getInfo") {
+    if (message.method === "getPopupState") {
+      sendResponse(await getPopupState().catch(() => null));
+    } else if (message["method"] === "getInfo") {
       const info = await getInfo(message["url"]);
       sendResponse({
         body: info,

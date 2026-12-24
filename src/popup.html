@@ -22,6 +22,7 @@
       </details>
     </section>
     <main id="actions">
+      <div id="notice" role="status" hidden></div>
       <div id="message" class="message"></div>
       <div title="Open this location on Box Drive">
         <span class="material-symbols-rounded"> language </span>
@@ -29,20 +30,20 @@
         <span class="material-symbols-rounded"> window </span>
       </div>
       <div class="button-group">
-        <div id="open_folder" class="open_type">
+        <button id="open_folder" class="open_type" disabled>
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
             alt="Open folder"
             title="Open folder"
           />
-        </div>
-        <div id="open_file" class="open_type">
+        </button>
+        <button id="open_file" class="open_type" disabled>
           <img
             src="../icons/baseline_file_open_white_48dp.png"
             alt="Open file in the associated local app."
             title="Open file in the associated local app."
           />
-        </div>
+        </button>
       </div>
       <div title="Open path contained in the clipboard on Box Drive">
         <span class="material-symbols-rounded"> content_paste </span>
@@ -50,20 +51,20 @@
         <span class="material-symbols-rounded"> window </span>
       </div>
       <div class="button-group">
-        <div id="open_folder_from_clipboard" class="open_type">
+        <button id="open_folder_from_clipboard" class="open_type">
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
             alt="Open folder"
             title="Open folder"
           />
-        </div>
-        <div id="open_file_from_clipboard" class="open_type">
+        </button>
+        <button id="open_file_from_clipboard" class="open_type">
           <img
             src="../icons/baseline_file_open_white_48dp.png"
             alt="Open file in the associated local app."
             title="Open file in the associated local app."
           />
-        </div>
+        </button>
       </div>
       <div title="Copy this location to the clipboard">
         <span class="material-symbols-rounded"> language </span>
@@ -72,7 +73,7 @@
       </div>
       <div id="copy-settings-buttons">
         <template id="copy-setting-button-template">
-          <div class="copy-type"></div>
+          <button class="copy-type"></button>
         </template>
       </div>
     </main>
