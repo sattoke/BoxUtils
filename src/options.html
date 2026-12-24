@@ -2,87 +2,81 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>BoxUtils Options</title>
+    <title data-i18n="optionsTitle"></title>
     <link rel="stylesheet" type="text/css" href="options.css" />
   </head>
   <body>
-    <h1>BoxUtils Options</h1>
+    <h1 data-i18n="optionsTitle"></h1>
 
     <div>
       <ul class="tab-group">
         <li class="tab active">Box</li>
-        <li class="tab">Path Copy</li>
-        <li class="tab">Path Conversion</li>
-        <li class="tab">Badge</li>
-        <li class="tab">Diff</li>
-        <li class="tab">Web appearance</li>
-        <li class="tab">Import/Export</li>
-        <li class="tab">Debug</li>
+        <li class="tab" data-i18n="pathCopy"></li>
+        <li class="tab" data-i18n="conversion"></li>
+        <li class="tab" data-i18n="badge"></li>
+        <li class="tab" data-i18n="diff"></li>
+        <li class="tab" data-i18n="appearance"></li>
+        <li class="tab" data-i18n="transfer"></li>
+        <li class="tab" data-i18n="debug"></li>
       </ul>
 
       <div class="panel-group">
         <div class="panel show">
-          <h2 class="panel-h2">OAuth 2.0 Client Information for box</h2>
+          <h2 class="panel-h2" data-i18n="oauth"></h2>
           <div>
-            <label class="label-for-text">Client ID</label>
+            <label class="label-for-text" data-i18n="clientId"></label>
             <input type="text" id="clientId" size="64" />
           </div>
           <div>
-            <label class="label-for-text">Client Secret</label>
+            <label class="label-for-text" data-i18n="clientSecret"></label>
             <input type="password" id="clientSecret" size="64" />
           </div>
           <div class="description">
-            <p><a href="../README.html">See README for details.</a></p>
+            <p><a href="../README.html" data-i18n="help"></a></p>
           </div>
         </div>
 
         <div class="panel">
-          <div class="panel-description">
-            These options are for "Copy this location to the clipboard" feature.
-          </div>
+          <div class="panel-description" data-i18n="copyIntro"></div>
           <fieldset id="drive-roots">
-            <legend>Box Drive root folders · This device only</legend>
-            <p>
-              Leave blank to use the defaults. These paths are not synced or
-              exported.
-            </p>
+            <legend data-i18n="roots"></legend>
+            <p data-i18n="rootHelp"></p>
             <label>Windows <input id="boxdrive_win" /></label>
             <label
-              >Windows absolute
-              <input id="boxdrive_win_absolute" placeholder="D:\Box"
+              ><span data-i18n="absolute"></span
+              ><input id="boxdrive_win_absolute" placeholder="D:\Box"
             /></label>
-            <small
-              >For local links, enter an absolute path here or in Windows. Local
-              links can reveal your user name.</small
-            >
+            <small><span data-i18n="localHelp"></span></small>
             <label>macOS <input id="boxdrive_mac" /></label>
-            <label>macOS (legacy) <input id="boxdrive_mac_old" /></label>
+            <label
+              ><span data-i18n="legacy"></span><input id="boxdrive_mac_old"
+            /></label>
           </fieldset>
           <div id="copy-settings-container">
             <template id="copy-setting-template">
               <div class="copy-setting">
-                <h2 class="panel-h2 copy-setting-title">Copy setting n</h2>
+                <h2 class="panel-h2 copy-setting-title"></h2>
                 <div>
-                  <label class="label-for-text">Name</label>
+                  <label class="label-for-text" data-i18n="name"></label>
                   <input
                     type="text"
                     class="copy-setting-input-name"
-                    placeholder="Name of the button in the popup menu"
+                    data-i18n-placeholder="buttonName"
                     size="64"
                   />
                 </div>
                 <div>
-                  <label class="label-for-text">Plain text output</label>
+                  <label class="label-for-text" data-i18n="plain"></label>
                   <input
                     type="text"
                     class="copy-setting-input-output"
-                    placeholder="Format for string copied to clipboard"
+                    data-i18n-placeholder="formatHint"
                     size="64"
                   />
                 </div>
                 <div class="rich-setting">
                   <label>
-                    <span class="label-for-text">HTML Output (optional)</span>
+                    <span class="label-for-text" data-i18n="htmlOutput"></span>
                     <textarea
                       class="copy-setting-input-html"
                       rows="3"
@@ -91,168 +85,135 @@
                     ></textarea>
                   </label>
                   <div class="rich-help">
-                    Leave blank for plain text only.
-                    <button type="button" class="insert-link">
-                      Use Box Drive link
-                    </button>
+                    <span data-i18n="plainOnly"></span
+                    ><button
+                      type="button"
+                      class="insert-link"
+                      data-i18n="insertLink"
+                    ></button>
                   </div>
                   <div class="rich-preview" hidden>
-                    Preview with sample data
+                    <span data-i18n="preview"></span>
                     <div class="preview-body" inert></div>
                   </div>
                 </div>
                 <div>
-                  <label class="label-for-text">Search string for search</label>
+                  <label
+                    class="label-for-text"
+                    data-i18n="searchPattern"
+                  ></label>
                   <input
                     type="text"
                     class="copy-setting-input-search"
-                    placeholder="String searched for from the string to be copied"
+                    data-i18n-placeholder="findHint"
                     size="64"
                   />
                 </div>
                 <div>
-                  <label class="label-for-text">String after replaced</label>
+                  <label class="label-for-text" data-i18n="replacement"></label>
                   <input
                     type="text"
                     class="copy-setting-input-replace"
-                    placeholder="String to replace searched string"
+                    data-i18n-placeholder="replaceHint"
                     size="64"
                   />
                 </div>
                 <div class="container">
-                  <div class="button copy-setting-remove">Remove</div>
+                  <div
+                    class="button copy-setting-remove"
+                    data-i18n="remove"
+                  ></div>
                 </div>
               </div>
             </template>
           </div>
           <div class="container">
-            <div id="add-copy-setting" class="button">Add a copy setting</div>
+            <div id="add-copy-setting" class="button" data-i18n="addCopy"></div>
           </div>
 
-          <div class="panel-description">
-            HTML Output adds formatted text to the clipboard alongside plain
-            text. Use HTTPS or file:// links, bold (b, strong), italics (i, em),
-            underline (u), br, p, code or lists (ul, ol, li). Search and replace
-            applies to each text node, leaving link addresses unchanged.
-          </div>
-          <h2 class="panel-h2">[Appendix] Output format</h2>
-          In addition to arbitrary characters, the following several built-in
-          variables and escape sequences are available in the Output format.
-
-          <h3>Built-in variables</h3>
-          The following built-in variables are available for Output setting. If
-          <code>$${FOO}</code> is written, the built-in variables are not
-          expanded, but are expanded to the string <code>${FOO}</code>.
-
+          <div class="panel-description" data-i18n="htmlHelp"></div>
+          <h2 class="panel-h2" data-i18n="formatHelp"></h2>
+          <h3 data-i18n="variables"></h3>
+          <p data-i18n="escapeVariable"></p>
+          <code>$${FOO} → ${FOO}</code>
           <dl>
             <dt><code>${url}</code></dt>
-            <dd>Current URL</dd>
+            <dd data-i18n="currentUrl"></dd>
 
             <dt><code>${url_simple}</code></dt>
-            <dd>
-              Current URL containing only origin and pathname (i.e. URL without
-              search and hash)
-            </dd>
+            <dd data-i18n="simpleUrl"></dd>
 
             <dt><code>${file_name}</code></dt>
-            <dd>File name</dd>
+            <dd data-i18n="fileName"></dd>
 
             <dt><code>${boxdrive_mac}</code></dt>
             <dd>
-              File path used by Box Drive for macOS with File Provider Extension
-              mode.
-              <code>/</code> is used as a path separator.
-              <code>~/Library/CloudStorage/Box-Box</code> is the default mount
-              directory.
+              <span data-i18n="macPath"></span
+              ><code>~/Library/CloudStorage/Box-Box</code>
             </dd>
 
             <dt><code>${boxdrive_mac_old}</code></dt>
-            <dd>
-              File path used by Box Drive for macOS with kernel-based mode.
-              <code>/</code> is used as a path separator. <code>~/Box</code> is
-              the default mount directory.
-            </dd>
+            <dd><span data-i18n="oldMacPath"></span><code>~/Box</code></dd>
 
             <dt><code>${boxdrive_win}</code></dt>
             <dd>
-              File path used by Box Drive for Windows. <code>\</code> is used as
-              a path separator. <code>%USERPROFILE%\Box</code> is the default
-              mount directory.
+              <span data-i18n="winPath"></span><code>%USERPROFILE%\Box</code>
             </dd>
             <dt><code>${boxdrive_win_absolute}</code></dt>
-            <dd>
-              Absolute Windows path on this device. Uses Windows absolute first,
-              then Windows if already absolute.
-            </dd>
+            <dd data-i18n="absoluteHelp"></dd>
             <dt><code>${boxdrive_win_file_url}</code></dt>
             <dd>
-              File or folder URL for local links. Example:
-              <code
+              <span data-i18n="fileLink"></span
+              ><code
                 >&lt;a
                 href="${boxdrive_win_file_url}"&gt;${file_name}&lt;/a&gt;</code
-              >
-              Some apps block file links.
+              ><span data-i18n="blockLinks"></span>
             </dd>
           </dl>
 
-          <h3>Escape sequences</h3>
-          The following escape sequences are available in the Output setting. If
-          the string <code>\\</code> is used, the escape sequence is not
-          expanded and the string is replaced by the string <code>\</code>.
-
+          <h3 data-i18n="escapes"></h3>
           <dl>
             <dt><code>\n</code></dt>
-            <dd>Replaced by a newline character.</dd>
+            <dd data-i18n="newLine"></dd>
 
             <dt><code>\t</code></dt>
-            <dd>Replaced by a tab character.</dd>
+            <dd data-i18n="tabChar"></dd>
 
             <dt><code>\\</code></dt>
-            <dd>Replaced by <code>\</code>.</dd>
+            <dd data-i18n="backslash"></dd>
           </dl>
         </div>
 
         <div class="panel">
-          <div class="panel-description">
-            These options are for "Open path contained in the clipboard on Box
-            Drive" feature.
-          </div>
-          <h2 class="panel-h2">Path Conversion Rules</h2>
+          <div class="panel-description" data-i18n="conversionIntro"></div>
+          <h2 class="panel-h2" data-i18n="rules"></h2>
           <div id="search-replace-container">
-            <!--
-            <div>
-              <input type="text" placeholder="search" class="path-conversion-search"><input type="text" placeholder="replace" class="path-conversion-replace"><button>remove</button>
-            </div>
-            -->
-            <div id="addInputPair" class="button">Add Row</div>
+            <div id="addInputPair" class="button" data-i18n="addRow"></div>
           </div>
         </div>
 
         <div class="panel">
-          <div class="panel-description">
-            These options are for "Add a badge to the file list according to
-            content" feature.
-          </div>
-          <h2 class="panel-h2">Badge Settings</h2>
+          <div class="panel-description" data-i18n="badgeIntro"></div>
+          <h2 class="panel-h2" data-i18n="badgeSettings"></h2>
 
           <div id="badge-settings-outer">
             <table id="badge-settings-table">
               <thead>
                 <tr>
-                  <th class="badge-settings-th-start">Start</th>
-                  <th class="badge-settings-th-length">Length</th>
-                  <th class="badge-settings-th-search">Search</th>
-                  <th class="badge-settings-th-sign">Sign</th>
-                  <th class="badge-settings-th-fgColor">FG Color</th>
-                  <th class="badge-settings-th-bgColor">BG Color</th>
-                  <th class="badge-settings-th-action">Action</th>
+                  <th class="badge-settings-th-start" data-i18n="start"></th>
+                  <th class="badge-settings-th-length" data-i18n="length"></th>
+                  <th class="badge-settings-th-search" data-i18n="search"></th>
+                  <th class="badge-settings-th-sign" data-i18n="sign"></th>
+                  <th class="badge-settings-th-fgColor" data-i18n="fg"></th>
+                  <th class="badge-settings-th-bgColor" data-i18n="bg"></th>
+                  <th class="badge-settings-th-action" data-i18n="action"></th>
                 </tr>
               </thead>
               <tbody id="badge-settings-container"></tbody>
             </table>
           </div>
           <div class="container">
-            <div id="add-badge-setting" class="button">Add Row</div>
+            <div id="add-badge-setting" class="button" data-i18n="addRow"></div>
           </div>
           <template id="badge-setting-template">
             <tr class="badge-setting-container">
@@ -262,53 +223,43 @@
               <td><input type="text" class="sign" /></td>
               <td><input type="color" class="fgColor" value="#ffffff" /></td>
               <td><input type="color" class="bgColor" value="#ff0000" /></td>
-              <td><button class="badge-setting-remove">Remove</button></td>
+              <td>
+                <button
+                  class="badge-setting-remove"
+                  data-i18n="remove"
+                ></button>
+              </td>
             </tr>
           </template>
 
-          <h3>Column Description</h3>
+          <h3 data-i18n="columns"></h3>
           <dl>
-            <dt>Start</dt>
-            <dd>
-              Search start byte position in the file. If omitted, it is assumed
-              that the range is specified from the beginning of the file.
-            </dd>
-            <dt>Length</dt>
-            <dd>
-              Byte length from the search start position to the search end
-              position. If omitted, it is assumed that the range is specified up
-              to the end of the file.
-            </dd>
-            <dt>Search</dt>
-            <dd>
-              String to search. You can specify the value in hexadecimal by
-              <code>\xnn</code>. The <code>\</code> itself is specified as
-              <code>\\</code>.
-            </dd>
-            <dt>Sign</dt>
-            <dd>Text to put on the badge.</dd>
-            <dt>FG Color</dt>
-            <dd>Color of the badge sign.</dd>
-            <dt>BG Color</dt>
-            <dd>Background color of the badge sign.</dd>
+            <dt data-i18n="start"></dt>
+            <dd data-i18n="startHelp"></dd>
+            <dt data-i18n="length"></dt>
+            <dd data-i18n="lengthHelp"></dd>
+            <dt data-i18n="search"></dt>
+            <dd data-i18n="byteHelp"></dd>
+            <dt data-i18n="sign"></dt>
+            <dd data-i18n="signHelp"></dd>
+            <dt data-i18n="fg"></dt>
+            <dd data-i18n="fgHelp"></dd>
+            <dt data-i18n="bg"></dt>
+            <dd data-i18n="bgHelp"></dd>
           </dl>
         </div>
 
         <div class="panel">
-          <div class="panel-description">These options are for diff tool.</div>
-          <h2 class="panel-h2">Diff Tool Settings</h2>
+          <div class="panel-description" data-i18n="diffIntro"></div>
+          <h2 class="panel-h2" data-i18n="diffSettings"></h2>
           <div>
-            <label class="label-for-text">Command and Options</label>
+            <label class="label-for-text" data-i18n="command"></label>
             <input type="text" id="diff-command-options" size="64" />
           </div>
           <div class="description">
-            <p>
-              The files to be compared are added at the end of the "Command and
-              Options" Setting. The order in which files are added is the same
-              as the order in which they are selected in the browser.
-            </p>
+            <p data-i18n="commandHelp"></p>
           </div>
-          <h3>Command and Options Examples</h3>
+          <h3 data-i18n="commandExample"></h3>
           <ul>
             <li>
               <code
@@ -319,28 +270,34 @@
         </div>
 
         <div class="panel">
-          <div class="panel-description">
-            These options are for customizing the appearance of the Box website.
-          </div>
+          <div class="panel-description" data-i18n="appearanceIntro"></div>
           <div class="container">
             <input type="checkbox" id="detailed-datetime" />
             <label for="detailed-datetime"
-              >Enable detailed date and time display</label
-            >
+              ><span data-i18n="detailed"></span
+            ></label>
           </div>
         </div>
 
         <div class="panel">
           <div class="container">
-            <div id="export" class="button">Export Options</div>
-            <div id="import" class="button">Import Options</div>
+            <div id="export" class="button" data-i18n="exportOptions"></div>
+            <div id="import" class="button" data-i18n="importOptions"></div>
           </div>
         </div>
 
         <div class="panel">
           <div class="container">
-            <div id="clearAccessToken" class="button">Clear Access Token</div>
-            <div id="clearRefreshToken" class="button">Clear Refresh Token</div>
+            <div
+              id="clearAccessToken"
+              class="button"
+              data-i18n="clearAccess"
+            ></div>
+            <div
+              id="clearRefreshToken"
+              class="button"
+              data-i18n="clearRefresh"
+            ></div>
           </div>
         </div>
       </div>
@@ -348,9 +305,10 @@
 
     <div id="status"></div>
     <div class="container">
-      <div id="save" class="button save">Save</div>
+      <div id="save" class="button save" data-i18n="save"></div>
     </div>
 
+    <script src="localize.js"></script>
     <script src="drive-path.js"></script>
     <script src="rich-text.js"></script>
     <script src="options.js"></script>

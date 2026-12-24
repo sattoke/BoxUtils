@@ -1,12 +1,22 @@
 const { test, expect, chromium } = require("@playwright/test");
 const path = require("node:path");
 
-async function withExtension(run) {
+async function withExtension(run, lang = "ja") {
   const root = path.resolve(__dirname, "..");
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
-    args: [`--disable-extensions-except=${root}`, `--load-extension=${root}`],
+    locale: lang,
+    env: {
+      ...process.env,
+      LANG: lang === "ja" ? "ja_JP.UTF-8" : "en_US.UTF-8",
+      LANGUAGE: lang,
+    },
+    args: [
+      `--lang=${lang}`,
+      `--disable-extensions-except=${root}`,
+      `--load-extension=${root}`,
+    ],
   });
   const errors = [];
   context.on("console", (msg) => {
@@ -349,7 +359,7 @@ test("HTML設定の保存、プレビュー、両形式の貼り付けとAPIの�
     });
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
-    await options.getByText("Path Copy", { exact: true }).click();
+    await options.getByText("パスのコピー", { exact: true }).click();
     const input = options.locator(".copy-setting-input-html");
     await expect(input).toHaveValue("");
     await options.locator(".insert-link").click();
@@ -452,15 +462,19 @@ test("端末のルートを保存し、Windows の絶対パスと file リンク
     await page.goto("https://app.box.com/file/45");
     const initial = await openPopup();
     await initial.locator("#name0").dispatchEvent("click");
-    await expect(initial.locator("#failure")).toContainText("Windows の絶対パスの確認");
-    await expect(initial.locator("#failure")).toContainText("Windows absolute");
+    await expect(initial.locator("#failure")).toContainText(
+      "Windows の絶対パスの確認",
+    );
+    await expect(initial.locator("#failure")).toContainText(
+      "Windows の絶対パス",
+    );
     await initial.close();
 
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
-    await options.getByText("Path Copy", { exact: true }).click();
+    await options.getByText("パスのコピー", { exact: true }).click();
     await expect(options.locator(".preview-body")).toContainText(
-      "absolute Windows root",
+      "Windows の絶対パス",
     );
     await options.locator("#boxdrive_win").fill("%USERPROFILE%\\Shared");
     const absolute = options.locator("#boxdrive_win_absolute");
@@ -468,7 +482,7 @@ test("端末のルートを保存し、Windows の絶対パスと file リンク
     await options.locator("#save").click();
     await expect(absolute).toHaveJSProperty(
       "validationMessage",
-      "Enter a Windows root such as D:\\Box.",
+      "D:\\Box などの Windows のルートフォルダを入力してください。",
     );
     await absolute.fill("D:\\Box Drive");
     await expect(options.locator(".preview-body a")).toHaveAttribute(
@@ -476,7 +490,9 @@ test("端末のルートを保存し、Windows の絶対パスと file リンク
       /^file:\/\/\/D:\/Box%20Drive\//,
     );
     await options.locator("#save").click();
-    await expect(options.locator("#status")).toContainText("Options saved");
+    await expect(options.locator("#status")).toContainText(
+      "設定を保存しました",
+    );
     expect(
       await worker.evaluate(
         async () => (await chrome.storage.sync.get("driveRoots")).driveRoots,
@@ -512,3 +528,90 @@ test("端末のルートを保存し、Windows の絶対パスと file リンク
     expect(html).toContain("file:///D:/Box%20Drive/%E8%A1%A8%20%23100%25.xlsx");
   });
 });
+
+for (const lang of ["ja", "en", "fr"]) {
+  test(`Chrome の表示言語 ${lang} でオプションとポップアップを表示する`, async () => {
+    const ja = lang === "ja";
+    await withExtension(async ({ worker, page, openPopup }) => {
+      await worker.evaluate(async () => {
+        await chrome.storage.sync.set({
+          copySettings: [
+            {
+              name: "自分の設定 / Custom",
+              output: "${url}",
+              search: "",
+              replace: "",
+            },
+          ],
+        });
+      });
+      const options = await page.context().newPage();
+      await options.goto(new URL("options.html", worker.url()).href);
+      await expect(options.locator("html")).toHaveAttribute(
+        "lang",
+        ja ? "ja" : "en",
+      );
+      await expect(options.locator("#save")).toHaveText(ja ? "保存" : "Save");
+      await options
+        .getByText(ja ? "パスのコピー" : "Path Copy", { exact: true })
+        .click();
+      await expect(options.locator(".copy-setting-input-name")).toHaveValue(
+        "自分の設定 / Custom",
+      );
+      await options.locator("#add-copy-setting").click();
+      await expect(options.locator(".copy-setting-title").last()).toHaveText(
+        ja ? "コピー設定 2" : "Copy setting 2",
+      );
+      await expect(options.locator(".copy-setting-remove").last()).toHaveText(
+        ja ? "削除" : "Remove",
+      );
+      await expect(
+        options.locator(".copy-setting-input-name").last(),
+      ).toHaveAttribute("placeholder", ja ? /ボタン名/ : /button/);
+      expect(
+        await options
+          .locator("[data-i18n]")
+          .evaluateAll((nodes) =>
+            nodes
+              .filter((n) => !n.textContent.trim())
+              .map((n) => n.dataset.i18n),
+          ),
+      ).toEqual([]);
+      await options.close();
+      await page.goto("https://app.box.com/file/111");
+      const popup = await openPopup();
+      await expect(popup.locator("#name0")).toHaveText("自分の設定 / Custom");
+      await expect(popup.locator("#open_folder img")).toHaveAttribute(
+        "alt",
+        ja ? "フォルダを開く" : "Open folder",
+      );
+      await popup.locator("#open_file").dispatchEvent("click");
+      await expect(popup.locator("#failure")).toContainText(
+        ja ? "認証設定" : "Box credentials",
+      );
+      await expect(popup.locator("#failure")).toContainText(
+        ja ? "アクセストークンを更新" : "Refreshing the access token",
+      );
+      await expect(popup.locator("summary")).toHaveText(
+        ja ? "処理履歴" : "History",
+      );
+      await popup.close();
+      await worker.evaluate(() => {
+        globalThis.getInfo = async () => ({
+          content_modified_at: "2026-12-25T12:00:00",
+          modified_by: { name: "Test User" },
+        });
+      });
+      await page.goto("https://app.box.com/folder/0");
+      await page.evaluate(() => {
+        document.body.innerHTML =
+          '<div class="files-list"><div class="table-row" data-resin-folder_id="1"><span data-testid="item-last-updated"></span></div></div>';
+      });
+      await expect(page.getByTestId("item-last-updated")).toHaveText(
+        ja
+          ? "☆2026/12/25 (金) 12:00:00、更新者: Test User"
+          : "☆2026/12/25 (Fri) 12:00:00, updated by Test User",
+      );
+    }, lang);
+  });
+}

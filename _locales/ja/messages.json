@@ -1,0 +1,491 @@
+{
+  "optionsTitle": {
+    "message": "BoxUtils のオプション"
+  },
+  "pathCopy": {
+    "message": "パスのコピー"
+  },
+  "conversion": {
+    "message": "パス変換"
+  },
+  "badge": {
+    "message": "バッジ"
+  },
+  "diff": {
+    "message": "差分"
+  },
+  "appearance": {
+    "message": "Web 表示"
+  },
+  "transfer": {
+    "message": "インポート・エクスポート"
+  },
+  "debug": {
+    "message": "デバッグ"
+  },
+  "oauth": {
+    "message": "Box の OAuth 2.0 クライアント情報"
+  },
+  "clientId": {
+    "message": "クライアント ID"
+  },
+  "clientSecret": {
+    "message": "クライアントシークレット"
+  },
+  "help": {
+    "message": "詳しくは README をご覧ください。"
+  },
+  "copyIntro": {
+    "message": "現在のページからクリップボードにコピーする内容を設定します。"
+  },
+  "roots": {
+    "message": "Box Drive のルートフォルダ（この端末のみ）"
+  },
+  "rootHelp": {
+    "message": "空欄の場合は既定値を使用します。設定したパスは同期やエクスポートの対象外です。"
+  },
+  "absolute": {
+    "message": "Windows の絶対パス"
+  },
+  "localHelp": {
+    "message": "ローカルリンクを使う場合は、この欄か Windows 欄に絶対パスを入力してください。リンクにユーザー名が含まれる場合があります。"
+  },
+  "legacy": {
+    "message": "macOS（旧形式）"
+  },
+  "name": {
+    "message": "名前"
+  },
+  "plain": {
+    "message": "プレーンテキスト出力"
+  },
+  "htmlOutput": {
+    "message": "HTML 出力（任意）"
+  },
+  "plainOnly": {
+    "message": "プレーンテキストのみの場合は空欄にします。"
+  },
+  "insertLink": {
+    "message": "Box Drive リンクを挿入"
+  },
+  "preview": {
+    "message": "サンプルデータのプレビュー"
+  },
+  "searchPattern": {
+    "message": "検索文字列（正規表現）"
+  },
+  "replacement": {
+    "message": "置換後の文字列"
+  },
+  "remove": {
+    "message": "削除"
+  },
+  "addCopy": {
+    "message": "コピー設定を追加"
+  },
+  "htmlHelp": {
+    "message": "HTML 出力を指定すると、プレーンテキストと書式付きテキストを同時にコピーします。HTTPS と file:// のリンク、太字（b、strong）、斜体（i、em）、下線（u）、改行（br）、段落（p）、コード（code）、リスト（ul、ol、li）を使用できます。検索と置換はタグで区切られた表示文字列ごとに適用され、リンク先は変わりません。"
+  },
+  "formatHelp": {
+    "message": "出力書式の説明"
+  },
+  "variables": {
+    "message": "組み込み変数"
+  },
+  "escapeVariable": {
+    "message": "ドル記号を2つ重ねると、変数を展開せずに文字列として出力します。"
+  },
+  "currentUrl": {
+    "message": "現在の URL"
+  },
+  "simpleUrl": {
+    "message": "クエリとフラグメントを除いた現在の URL"
+  },
+  "fileName": {
+    "message": "ファイル名"
+  },
+  "macPath": {
+    "message": "macOS のパス（File Provider）。既定のルート"
+  },
+  "oldMacPath": {
+    "message": "旧方式の macOS のパス。既定のルート"
+  },
+  "winPath": {
+    "message": "Windows のパス。既定のルート"
+  },
+  "absoluteHelp": {
+    "message": "この端末での絶対パス。「Windows の絶対パス」が空欄の場合は、Windows 欄に指定した絶対パスを使用します。"
+  },
+  "fileLink": {
+    "message": "ローカルファイルやフォルダの URL。使用例"
+  },
+  "newLine": {
+    "message": "改行に置換します。"
+  },
+  "tabChar": {
+    "message": "タブに置換します。"
+  },
+  "backslash": {
+    "message": "バックスラッシュ"
+  },
+  "conversionIntro": {
+    "message": "クリップボードのパスを Box Drive で開くときの変換方法を設定します。"
+  },
+  "rules": {
+    "message": "パス変換ルール"
+  },
+  "addRow": {
+    "message": "行を追加"
+  },
+  "badgeIntro": {
+    "message": "ファイルの内容に応じて、一覧にバッジを表示します。"
+  },
+  "badgeSettings": {
+    "message": "バッジ設定"
+  },
+  "start": {
+    "message": "開始位置"
+  },
+  "length": {
+    "message": "長さ"
+  },
+  "search": {
+    "message": "検索"
+  },
+  "sign": {
+    "message": "文字"
+  },
+  "fg": {
+    "message": "文字色"
+  },
+  "bg": {
+    "message": "背景色"
+  },
+  "action": {
+    "message": "操作"
+  },
+  "columns": {
+    "message": "各列の説明"
+  },
+  "startHelp": {
+    "message": "検索を開始するバイト位置。省略するとファイルの先頭から検索します。"
+  },
+  "lengthHelp": {
+    "message": "開始位置から検索するバイト数。省略するとファイルの末尾まで検索します。"
+  },
+  "byteHelp": {
+    "message": "16進数のバイトは \\xnn、バックスラッシュは \\\\ と入力します。"
+  },
+  "signHelp": {
+    "message": "バッジに表示する文字列です。"
+  },
+  "fgHelp": {
+    "message": "バッジの文字色です。"
+  },
+  "bgHelp": {
+    "message": "バッジの背景色です。"
+  },
+  "diffIntro": {
+    "message": "バージョン間の比較に使用するツールを設定します。"
+  },
+  "diffSettings": {
+    "message": "差分ツールの設定"
+  },
+  "command": {
+    "message": "コマンドとオプション"
+  },
+  "commandHelp": {
+    "message": "比較するファイルは、ブラウザで選択した順にコマンドとオプションの末尾に追加されます。"
+  },
+  "commandExample": {
+    "message": "コマンドとオプションの例"
+  },
+  "appearanceIntro": {
+    "message": "Box の Web サイトの表示をカスタマイズします。"
+  },
+  "detailed": {
+    "message": "更新日時を秒単位で表示する"
+  },
+  "exportOptions": {
+    "message": "設定をエクスポート"
+  },
+  "importOptions": {
+    "message": "設定をインポート"
+  },
+  "clearAccess": {
+    "message": "アクセストークンを削除"
+  },
+  "clearRefresh": {
+    "message": "リフレッシュトークンを削除"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "blockLinks": {
+    "message": "アプリによってはファイルリンクを開けません。"
+  },
+  "escapes": {
+    "message": "エスケープシーケンス"
+  },
+  "buttonName": {
+    "message": "ポップアップに表示するボタン名"
+  },
+  "formatHint": {
+    "message": "クリップボードにコピーする書式"
+  },
+  "findHint": {
+    "message": "コピーする文字列から検索するパターン"
+  },
+  "replaceHint": {
+    "message": "検索した文字列の置換先"
+  },
+  "extensionDescription": {
+    "message": "Box のパスのコピーやファイル操作をサポートします。"
+  },
+  "outsideBox": {
+    "message": "Boxのページではありません。クリップボードから開く機能のみ利用できます。"
+  },
+  "itemRequired": {
+    "message": "このページでは一部の機能が利用できません。ファイル、フォルダ、またはBox Notesのページを開いてください。"
+  },
+  "networkError": {
+    "message": "Box に接続できません。通信環境を確認してください。"
+  },
+  "apiError": {
+    "message": "Box からエラーが返されました。"
+  },
+  "getToken": {
+    "message": "アクセストークンを取得しています"
+  },
+  "refreshToken": {
+    "message": "アクセストークンを更新しています"
+  },
+  "checkAuth": {
+    "message": "オプションで Box の認証設定を確認してください。"
+  },
+  "waitRefresh": {
+    "message": "トークン更新の応答を待っています"
+  },
+  "tokenMissing": {
+    "message": "認証応答に必要な情報がありません。"
+  },
+  "saveAuth": {
+    "message": "認証結果を保存しています"
+  },
+  "waitAuth": {
+    "message": "Box の認証と許可を待っています"
+  },
+  "authFailed": {
+    "message": "Box の認証が中断されたか、失敗しました。"
+  },
+  "stateMismatch": {
+    "message": "認証要求と応答が一致しません。"
+  },
+  "denied": {
+    "message": "Box の認証が許可されませんでした。"
+  },
+  "exchange": {
+    "message": "認証コードをトークンに交換しています"
+  },
+  "checkUrl": {
+    "message": "Box の URL を確認しています"
+  },
+  "openItem": {
+    "message": "Box のファイル、ノート、フォルダを開いてください。"
+  },
+  "waitApi": {
+    "message": "Box API の応答を待っています"
+  },
+  "readApi": {
+    "message": "Box API の応答を読み込んでいます"
+  },
+  "invalidResponse": {
+    "message": "Box の応答を読み取れませんでした。"
+  },
+  "missingRoot": {
+    "message": "「パスのコピー」の「Windows の絶対パス」に、この端末の Box Drive の絶対ルート（例 D:\\Box）を入力して保存してください。%USERPROFILE% は使えません。"
+  },
+  "processPath": {
+    "message": "ファイル名とパスを処理しています"
+  },
+  "checkRoot": {
+    "message": "Windows の絶対パスの確認"
+  },
+  "loadRoots": {
+    "message": "Box Drive のルート設定を読み込んでいます"
+  },
+  "formatOutput": {
+    "message": "出力文字列を整形しています"
+  },
+  "convertPath": {
+    "message": "クリップボードのパスを変換しています"
+  },
+  "getTab": {
+    "message": "アクティブタブの情報を取得しています"
+  },
+  "loadCopy": {
+    "message": "コピー設定を読み込んでいます"
+  },
+  "expandHtml": {
+    "message": "リッチテキストの変数を展開しています"
+  },
+  "copying": {
+    "message": "クリップボードにコピーしています"
+  },
+  "tabError": {
+    "message": "コピー先のタブと通信できません。Box のページを再読み込みしてください。"
+  },
+  "htmlError": {
+    "message": "HTML 出力の内容を確認してください。"
+  },
+  "copyError": {
+    "message": "コピーできませんでした。"
+  },
+  "unsupported": {
+    "message": "未対応の操作です。"
+  },
+  "openFileStep": {
+    "message": "ヘルパーでファイルを開いています"
+  },
+  "openFolderStep": {
+    "message": "ヘルパーでフォルダを開いています"
+  },
+  "helperError": {
+    "message": "ヘルパーと通信できません。インストールと設定を確認してください。"
+  },
+  "openFailed": {
+    "message": "ヘルパーでパスを開けませんでした。"
+  },
+  "syntaxError": {
+    "message": "設定の正規表現または応答の形式が不正です。"
+  },
+  "operationError": {
+    "message": "操作を完了できませんでした。"
+  },
+  "running": {
+    "message": "実行中"
+  },
+  "complete": {
+    "message": "完了"
+  },
+  "starting": {
+    "message": "処理を開始しています"
+  },
+  "failed": {
+    "message": "失敗"
+  },
+  "failure": {
+    "message": "処理に失敗しました"
+  },
+  "success": {
+    "message": "処理が完了しました"
+  },
+  "readClipboard": {
+    "message": "クリップボードを読み取っています"
+  },
+  "pasteError": {
+    "message": "クリップボードを読み取れませんでした。"
+  },
+  "emptyClipboard": {
+    "message": "パスをコピーしてから再実行してください。"
+  },
+  "connect": {
+    "message": "バックグラウンドに接続しています"
+  },
+  "disconnected": {
+    "message": "バックグラウンドとの接続が切れました。"
+  },
+  "connectionError": {
+    "message": "バックグラウンドに接続できません。"
+  },
+  "pageError": {
+    "message": "ページ情報を取得できません。ポップアップを開き直してください。"
+  },
+  "options": {
+    "message": "オプション"
+  },
+  "seconds": {
+    "message": "$1 秒"
+  },
+  "failedStep": {
+    "message": "失敗箇所「$1」"
+  },
+  "setup": {
+    "message": "Box のクライアント ID とクライアントシークレットを設定してください。"
+  },
+  "total": {
+    "message": "合計"
+  },
+  "elapsed": {
+    "message": "ステップ"
+  },
+  "history": {
+    "message": "処理履歴"
+  },
+  "openLocation": {
+    "message": "現在の場所を Box Drive で開く"
+  },
+  "openFolder": {
+    "message": "フォルダを開く"
+  },
+  "openFile": {
+    "message": "関連付けられたアプリでファイルを開く"
+  },
+  "openClipboard": {
+    "message": "クリップボードのパスを Box Drive で開く"
+  },
+  "copyLocation": {
+    "message": "現在の場所をクリップボードにコピー"
+  },
+  "copySetting": {
+    "message": "コピー設定 $1"
+  },
+  "invalidWindows": {
+    "message": "D:\\Box などの Windows のルートフォルダを入力してください。"
+  },
+  "invalidMac": {
+    "message": "パスの先頭に / または ~/ を指定してください。"
+  },
+  "saveRootsError": {
+    "message": "Box Drive のルートフォルダを保存できませんでした。"
+  },
+  "saveError": {
+    "message": "設定を保存できませんでした。コピー設定のサイズを確認してください。"
+  },
+  "saved": {
+    "message": "設定を保存しました。"
+  },
+  "searchString": {
+    "message": "検索文字列"
+  },
+  "replaceString": {
+    "message": "置換後の文字列"
+  },
+  "previewRoot": {
+    "message": "プレビューには Windows の絶対パスを設定してください。"
+  },
+  "previewError": {
+    "message": "HTML 出力と検索パターンを確認してください。"
+  },
+  "sampleFile": {
+    "message": "設計仕様書.xlsx"
+  },
+  "sampleFolder": {
+    "message": "資料"
+  },
+  "setupDiff": {
+    "message": "差分ツールを設定してください。"
+  },
+  "showDiff": {
+    "message": "差分を表示"
+  },
+  "updatedBy": {
+    "message": "☆$1、更新者: $2"
+  },
+  "language": {
+    "message": "ja"
+  },
+  "close": {
+    "message": "閉じる"
+  }
+}

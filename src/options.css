@@ -48,6 +48,7 @@ code {
 
 .tab-group {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   margin: 0 0.5em;
   padding-inline-start: 0;
@@ -207,4 +208,10 @@ code {
   display: block;
   margin-left: 14.4em;
   color: #ccc;
+}
+
+.rich-help button,
+dd span + code,
+dd code + span {
+  margin-inline-start: 0.4em;
 }

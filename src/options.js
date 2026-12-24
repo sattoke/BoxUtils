@@ -26,8 +26,8 @@ function validateDriveRoots(roots) {
       const field = document.getElementById(name);
       field.setCustomValidity(
         windows
-          ? "Enter a Windows root such as D:\\Box."
-          : "Use / or ~/ at the start of the path.",
+          ? chrome.i18n.getMessage("invalidWindows")
+          : chrome.i18n.getMessage("invalidMac"),
       );
       field.reportValidity();
       field.addEventListener("input", () => field.setCustomValidity(""), {
@@ -49,7 +49,7 @@ async function saveOptions() {
     await chrome.storage.local.set({ driveRoots });
   } catch {
     document.getElementById("status").textContent =
-      "Could not save the Box Drive root folders.";
+      chrome.i18n.getMessage("saveRootsError");
     return;
   }
   // Box設定
@@ -145,11 +145,10 @@ async function saveOptions() {
     () => {
       const status = document.getElementById("status");
       if (chrome.runtime.lastError) {
-        status.textContent =
-          "Could not save options. Check the size of your copy settings.";
+        status.textContent = chrome.i18n.getMessage("saveError");
         return;
       }
-      status.textContent = "Options saved.";
+      status.textContent = chrome.i18n.getMessage("saved");
       setTimeout(() => {
         status.textContent = "";
       }, 750);
@@ -254,9 +253,8 @@ async function restoreOptions() {
     for (let i = 0; i < copySettings.length; i++) {
       const setting = copySettingTemplate.content.cloneNode(true);
 
-      setting.querySelector(
-        ".copy-setting-title",
-      ).textContent = `Copy Setting ${i + 1}`;
+      setting.querySelector(".copy-setting-title").textContent =
+        chrome.i18n.getMessage("copySetting", String(i + 1));
       setting.querySelector(".copy-setting-input-name").value =
         copySettings[i]["name"];
       setting.querySelector(".copy-setting-input-output").value =
@@ -289,17 +287,17 @@ async function restoreOptions() {
     const searchInput = document.createElement("input");
     searchInput.type = "text";
     searchInput.className = "path-conversion-search";
-    searchInput.placeholder = "search string";
+    searchInput.placeholder = chrome.i18n.getMessage("searchString");
 
     const replaceInput = document.createElement("input");
     replaceInput.type = "text";
     replaceInput.className = "path-conversion-replace";
-    replaceInput.placeholder = "replace string";
+    replaceInput.placeholder = chrome.i18n.getMessage("replaceString");
 
     const div = document.createElement("div");
 
     const removeButton = document.createElement("button");
-    removeButton.innerHTML = "remove";
+    removeButton.textContent = chrome.i18n.getMessage("remove");
     removeButton.className = "path-conversion-remove";
     removeButton.onclick = () => {
       container.removeChild(div);
@@ -325,7 +323,7 @@ async function restoreOptions() {
       const div = document.createElement("div");
 
       const removeButton = document.createElement("button");
-      removeButton.innerHTML = "remove";
+      removeButton.textContent = chrome.i18n.getMessage("remove");
       removeButton.className = "path-conversion-remove";
       removeButton.onclick = () => {
         container.removeChild(div);
@@ -395,9 +393,8 @@ function addCopySetting() {
   const setting = copySettingTemplate.content.cloneNode(true);
   const copySettingContainer = setting.querySelector(".copy-setting");
 
-  setting.querySelector(".copy-setting-title").textContent = `Copy Setting ${
-    copySettingCount + 1
-  }`;
+  setting.querySelector(".copy-setting-title").textContent =
+    chrome.i18n.getMessage("copySetting", String(copySettingCount + 1));
   setting.querySelector(".copy-setting-remove").onclick = () => {
     copySettingsContainer.removeChild(copySettingContainer);
 
@@ -410,7 +407,7 @@ function addCopySetting() {
     for (let i = 0; i < copySettingCountNew; i++) {
       copySettingElementsNew[i].querySelector(
         ".copy-setting-title",
-      ).textContent = `Copy Setting ${i + 1}`;
+      ).textContent = chrome.i18n.getMessage("copySetting", String(i + 1));
     }
   };
   setupRichPreview(copySettingContainer);
@@ -428,15 +425,15 @@ function addInputPair() {
   const searchInput = document.createElement("input");
   searchInput.type = "text";
   searchInput.className = "path-conversion-search";
-  searchInput.placeholder = "search string";
+  searchInput.placeholder = chrome.i18n.getMessage("searchString");
 
   const replaceInput = document.createElement("input");
   replaceInput.type = "text";
   replaceInput.className = "path-conversion-replace";
-  replaceInput.placeholder = "replace string";
+  replaceInput.placeholder = chrome.i18n.getMessage("replaceString");
 
   const removeButton = document.createElement("button");
-  removeButton.innerHTML = "remove";
+  removeButton.textContent = chrome.i18n.getMessage("remove");
   removeButton.className = "path-conversion-remove";
   removeButton.onclick = () => {
     container.removeChild(div);
@@ -608,7 +605,7 @@ function setupRichPreview(setting) {
   const values = {
     url: "https://app.box.com/file/123?example=1",
     url_simple: "https://app.box.com/file/123",
-    file_name: "設計仕様書.xlsx",
+    file_name: chrome.i18n.getMessage("sampleFile"),
   };
   function update() {
     insert.disabled = Boolean(input.value.trim());
@@ -626,9 +623,12 @@ function setupRichPreview(setting) {
         ...Object.keys(DRIVE_DEFAULTS),
         "boxdrive_win_file_url",
       ]) {
-        values[name] = drivePath(name, roots, ["資料", values.file_name]);
+        values[name] = drivePath(name, roots, [
+          chrome.i18n.getMessage("sampleFolder"),
+          values.file_name,
+        ]);
         if (!values[name] && variables.has(name)) {
-          body.textContent = "Set an absolute Windows root for this preview.";
+          body.textContent = chrome.i18n.getMessage("previewRoot");
           return;
         }
       }
@@ -640,7 +640,7 @@ function setupRichPreview(setting) {
       });
       body.replaceChildren(result);
     } catch {
-      body.textContent = "Check the HTML output and search pattern.";
+      body.textContent = chrome.i18n.getMessage("previewError");
     }
   }
   insert.addEventListener("click", () => {

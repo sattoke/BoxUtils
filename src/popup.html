@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html>
   <head>
     <meta charset="utf-8" />
     <title>BoxUtils</title>
@@ -14,17 +14,18 @@
       <div id="status" role="status"></div>
       <div id="failure" role="alert"></div>
       <div class="times">
-        合計 <span id="total"></span> ／ ステップ <span id="elapsed"></span>
+        <span data-i18n="total"></span> <span id="total"></span> ／
+        <span data-i18n="elapsed"></span> <span id="elapsed"></span>
       </div>
       <details>
-        <summary>処理履歴</summary>
+        <summary data-i18n="history"></summary>
         <ol id="history"></ol>
       </details>
     </section>
     <main id="actions">
       <div id="notice" role="status" hidden></div>
       <div id="message" class="message"></div>
-      <div title="Open this location on Box Drive">
+      <div data-i18n-title="openLocation">
         <span class="material-symbols-rounded"> language </span>
         <span class="material-symbols-rounded"> arrow_forward </span>
         <span class="material-symbols-rounded"> window </span>
@@ -33,19 +34,19 @@
         <button id="open_folder" class="open_type" disabled>
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
-            alt="Open folder"
-            title="Open folder"
+            data-i18n-alt="openFolder"
+            data-i18n-title="openFolder"
           />
         </button>
         <button id="open_file" class="open_type" disabled>
           <img
             src="../icons/baseline_file_open_white_48dp.png"
-            alt="Open file in the associated local app."
-            title="Open file in the associated local app."
+            data-i18n-alt="openFile"
+            data-i18n-title="openFile"
           />
         </button>
       </div>
-      <div title="Open path contained in the clipboard on Box Drive">
+      <div data-i18n-title="openClipboard">
         <span class="material-symbols-rounded"> content_paste </span>
         <span class="material-symbols-rounded"> arrow_forward </span>
         <span class="material-symbols-rounded"> window </span>
@@ -54,19 +55,19 @@
         <button id="open_folder_from_clipboard" class="open_type">
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
-            alt="Open folder"
-            title="Open folder"
+            data-i18n-alt="openFolder"
+            data-i18n-title="openFolder"
           />
         </button>
         <button id="open_file_from_clipboard" class="open_type">
           <img
             src="../icons/baseline_file_open_white_48dp.png"
-            alt="Open file in the associated local app."
-            title="Open file in the associated local app."
+            data-i18n-alt="openFile"
+            data-i18n-title="openFile"
           />
         </button>
       </div>
-      <div title="Copy this location to the clipboard">
+      <div data-i18n-title="copyLocation">
         <span class="material-symbols-rounded"> language </span>
         <span class="material-symbols-rounded"> arrow_forward </span>
         <span class="material-symbols-rounded"> content_paste </span>
@@ -77,6 +78,7 @@
         </template>
       </div>
     </main>
+    <script src="localize.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -10,6 +10,7 @@ function background(resource, info, driveRoots = {}) {
     URL,
     importScripts: file => vm.runInContext(fs.readFileSync("src/" + file, "utf8"), context),
     chrome: {
+      i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
       runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
       storage: { local: { get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
@@ -158,5 +159,21 @@ test("未設定時は絶対パスの利用だけを拒否し、通常ルート�
   }
   for (const path of ["D:Box","%USERPROFILE%\\Box","\\\\server","D:\\Box\\..","D:\\%TEMP%"]) {
     assert.equal(bg.isAbsoluteWindowsRoot(path), false);
+  }
+});
+
+test("日本語と英語のメッセージキー、置換引数、画面からの参照が一致する", () => {
+  const en = require("../_locales/en/messages.json");
+  const ja = require("../_locales/ja/messages.json");
+  assert.deepEqual(Object.keys(ja).sort(), Object.keys(en).sort());
+  for (const [key, {message}] of Object.entries(en)) {
+    assert.ok(message.trim() && ja[key].message.trim(), key);
+    assert.deepEqual(message.match(/\$\d/g)?.sort(), ja[key].message.match(/\$\d/g)?.sort(),key);
+  }
+  for (const file of fs.readdirSync("src").filter(file => /\.(js|html)$/.test(file))) {
+    const source = fs.readFileSync("src/" + file, "utf8");
+    for (const [,key] of source.matchAll(/(?:chrome\.i18n\.getMessage\(\s*|data-i18n(?:-\w+)?=)"(\w+)"/g)) {
+      assert.ok(Object.hasOwn(en,key), file + " " + key);
+    }
   }
 });

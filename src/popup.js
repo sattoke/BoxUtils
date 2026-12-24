@@ -9,7 +9,9 @@ const total = document.getElementById("total");
 const elapsed = document.getElementById("elapsed");
 
 function duration(ms) {
-  return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " 秒";
+  return ms < 1000
+    ? Math.round(ms) + " ms"
+    : chrome.i18n.getMessage("seconds", (ms / 1000).toFixed(1));
 }
 
 function startProgress() {
@@ -22,7 +24,7 @@ function startProgress() {
   historyList.replaceChildren();
   window.scrollTo(0, 0);
 
-  function update(now, state = "実行中") {
+  function update(now, state = chrome.i18n.getMessage("running")) {
     total.textContent = duration(now - start);
     elapsed.textContent = duration(now - current.start);
     current.result.textContent = state + " · " + elapsed.textContent;
@@ -30,7 +32,13 @@ function startProgress() {
 
   function step(label, previousError) {
     const now = performance.now();
-    if (current) update(now, previousError ? "失敗 " + previousError : "完了");
+    if (current)
+      update(
+        now,
+        previousError
+          ? chrome.i18n.getMessage("failed") + " " + previousError
+          : chrome.i18n.getMessage("complete"),
+      );
     const row = document.createElement("li");
     const result = document.createElement("span");
     row.append(label, result);
@@ -41,17 +49,23 @@ function startProgress() {
     historyList.scrollTop = historyList.scrollHeight;
   }
 
-  step("処理を開始しています");
+  step(chrome.i18n.getMessage("starting"));
   const timer = setInterval(() => update(performance.now()), 100);
   function finish(error) {
     clearInterval(timer);
-    update(performance.now(), error ? "失敗" : "完了");
+    update(
+      performance.now(),
+      error
+        ? chrome.i18n.getMessage("failed")
+        : chrome.i18n.getMessage("complete"),
+    );
     progress.className = error ? "failed" : "done";
     statusText.textContent = error
-      ? "処理に失敗しました"
-      : "処理が完了しました";
+      ? chrome.i18n.getMessage("failure")
+      : chrome.i18n.getMessage("success");
     if (error) {
-      failure.textContent = "失敗箇所「" + current.label + "」" + "\n" + error;
+      failure.textContent =
+        chrome.i18n.getMessage("failedStep", current.label) + "\n" + error;
       actions.inert = false;
     } else {
       setTimeout(() => window.close(), 300);
@@ -86,22 +100,21 @@ actions.addEventListener("click", (event) => {
   const request = { method, index: button.dataset.index };
   const { step, finish } = startProgress();
   if (method.endsWith("FromText")) {
-    step("クリップボードを読み取っています");
+    step(chrome.i18n.getMessage("readClipboard"));
     try {
       request.text = readClipboard();
     } catch {
-      return finish("クリップボードを読み取れませんでした。");
+      return finish(chrome.i18n.getMessage("pasteError"));
     }
-    if (!request.text)
-      return finish("パスをコピーしてから再実行してください。");
+    if (!request.text) return finish(chrome.i18n.getMessage("emptyClipboard"));
   }
 
-  step("バックグラウンドに接続しています");
+  step(chrome.i18n.getMessage("connect"));
   try {
     const port = chrome.runtime.connect({ name: "popup" });
     port.onDisconnect.addListener(() => {
       void chrome.runtime.lastError;
-      finish("バックグラウンドとの接続が切れました。");
+      finish(chrome.i18n.getMessage("disconnected"));
     });
     port.onMessage.addListener(
       ({ label, previousError, error, status, done }) => {
@@ -112,7 +125,7 @@ actions.addEventListener("click", (event) => {
     );
     port.postMessage(request);
   } catch {
-    finish("バックグラウンドに接続できません。");
+    finish(chrome.i18n.getMessage("connectionError"));
   }
 });
 
@@ -126,9 +139,7 @@ async function setText() {
     .sendMessage({ method: "getPopupState" })
     .catch(() => null);
   const notice = document.getElementById("notice");
-  const reason =
-    state?.reason ??
-    "ページ情報を取得できません。ポップアップを開き直してください。";
+  const reason = state?.reason ?? chrome.i18n.getMessage("pageError");
   notice.textContent = reason;
   notice.hidden = !reason;
   for (const id of ["open_folder", "open_file"]) {
@@ -140,9 +151,9 @@ async function setText() {
   if (state.needsSetup) {
     const link = document.createElement("a");
     link.href = chrome.runtime.getURL("src/options.html");
-    link.textContent = "オプション";
+    link.textContent = chrome.i18n.getMessage("options");
     link.target = "_blank";
-    message.append(link, "でBoxのClient IDとClient Secretを設定してください。");
+    message.append(chrome.i18n.getMessage("setup"), " ", link);
     message.style.display = "block";
   }
 

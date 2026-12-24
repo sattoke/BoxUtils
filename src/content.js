@@ -281,6 +281,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 });
 
+const weekday = new Intl.DateTimeFormat(chrome.i18n.getMessage("language"), {
+  weekday: "short",
+});
+
 function formatDate(dateString) {
   const date = new Date(dateString);
 
@@ -288,7 +292,7 @@ function formatDate(dateString) {
   const month = ("00" + (date.getMonth() + 1)).slice(-2);
   const day = ("00" + date.getDate()).slice(-2);
 
-  const dayOfWeek = ["日", "月", "火", "水", "木", "金", "土"][date.getDay()];
+  const dayOfWeek = weekday.format(date);
 
   const hour = ("00" + date.getHours()).slice(-2);
   const minute = ("00" + date.getMinutes()).slice(-2);
@@ -421,12 +425,12 @@ async function modifyFileView() {
 
     // オプション画面でDiff toolの設定がされていない場合はまずは設定を促す
     if (!options.diffSettings || !options.diffSettings.diffCommandOptions) {
-      diffButton.innerHTML = "Diff tool is not setup. Please setup it in ";
+      diffButton.textContent = chrome.i18n.getMessage("setupDiff") + " ";
 
       const optionLink = document.createElement("a");
       optionLink.href = "#";
       optionLink.id = "openOptionPageLink";
-      optionLink.textContent = "the options page";
+      optionLink.textContent = chrome.i18n.getMessage("options");
 
       optionLink.addEventListener("click", () => {
         chrome.runtime.sendMessage(
@@ -441,7 +445,7 @@ async function modifyFileView() {
 
       diffButton.appendChild(optionLink);
     } else {
-      diffButton.textContent = "Show diff";
+      diffButton.textContent = chrome.i18n.getMessage("showDiff");
     }
 
     // diff ボタンを表示する位置を計算
@@ -465,6 +469,7 @@ async function modifyFileView() {
     // クローズボタンを作成 (diffボタンの右上に⛒を表示する)
     const closeButton = document.createElement("div");
     closeButton.innerHTML = "&#x26d2;"; // Unicode character for "⛒"
+    closeButton.title = chrome.i18n.getMessage("close");
     closeButton.style.position = "absolute";
     closeButton.style.top = "-3px";
     closeButton.style.right = "0";
@@ -692,11 +697,10 @@ async function addDetailedDateTime(row) {
       "span[data-testid='item-last-updated']",
     )[0];
 
-    modifiedTimeElem.textContent =
-      "☆" +
-      formatDate(modifiedTime) +
-      "、更新者: " +
-      info["modified_by"]["name"];
+    modifiedTimeElem.textContent = chrome.i18n.getMessage("updatedBy", [
+      formatDate(modifiedTime),
+      info["modified_by"]["name"],
+    ]);
 
     const time1HourAgo = new Date();
     time1HourAgo.setHours(time1HourAgo.getHours() - 1);

@@ -96,10 +96,8 @@ async function getCurrentTabInfo() {
 }
 
 const VARIABLE_PATTERN = /(?<!\$)\${(.*?)}/g;
-const OUTSIDE_BOX =
-  "Boxのページではありません。クリップボードから開く機能のみ利用できます。";
-const ITEM_REQUIRED =
-  "このページでは一部の機能が利用できません。ファイル、フォルダ、またはBox Notesのページを開いてください。";
+const OUTSIDE_BOX = chrome.i18n.getMessage("outsideBox");
+const ITEM_REQUIRED = chrome.i18n.getMessage("itemRequired");
 
 function getURLTypeAndIdentifier(url) {
   let page;
@@ -202,24 +200,25 @@ async function boxRequest(endpoint, options) {
   try {
     response = await fetch(endpoint, options);
   } catch {
-    throw new OperationError(
-      "Box に接続できません。通信環境を確認してください。",
-    );
+    throw new OperationError(chrome.i18n.getMessage("networkError"));
   }
   if (!response.ok) {
-    throw new OperationError("Box からエラーが返されました。", response.status);
+    throw new OperationError(
+      chrome.i18n.getMessage("apiError"),
+      response.status,
+    );
   }
   return response;
 }
 
 async function getInfo(url, step) {
-  step?.("アクセストークンを取得しています");
+  step?.(chrome.i18n.getMessage("getToken"));
   let token = await getAccessToken(false, step);
   try {
     return await getFileDirInfo(url, token, step);
   } catch (error) {
     if (error.status !== 401) throw error;
-    step?.("アクセストークンを更新しています", "HTTP 401");
+    step?.(chrome.i18n.getMessage("refreshToken"), "HTTP 401");
     token = await getAccessToken(true, step);
     return getFileDirInfo(url, token, step);
   }
@@ -420,7 +419,7 @@ async function getAccessToken(doRefresh = false, step) {
     }
   }
 
-  if (!doRefresh) step?.("アクセストークンを更新しています");
+  if (!doRefresh) step?.(chrome.i18n.getMessage("refreshToken"));
   return refreshAccessToken(step);
 }
 
@@ -466,9 +465,7 @@ async function refreshAccessToken(step) {
     const clientId = options["clientId"];
     const clientSecret = options["clientSecret"];
     if (!clientId || !clientSecret) {
-      throw new OperationError(
-        "オプションで Box の認証設定を確認してください。",
-      );
+      throw new OperationError(chrome.i18n.getMessage("checkAuth"));
     }
     const result = await chrome.storage.local.get([
       "access_token",
@@ -503,7 +500,7 @@ async function refreshAccessToken(step) {
 
       const endpoint = "https://api.box.com/oauth2/token";
       console.info("call: " + endpoint);
-      step?.("トークン更新の応答を待っています");
+      step?.(chrome.i18n.getMessage("waitRefresh"));
       const res = await boxRequest(endpoint, {
         method: "post",
         headers: {
@@ -515,9 +512,9 @@ async function refreshAccessToken(step) {
     }
 
     if (!tokenResponse?.access_token || !tokenResponse.refresh_token) {
-      throw new OperationError("認証応答に必要な情報がありません。");
+      throw new OperationError(chrome.i18n.getMessage("tokenMissing"));
     }
-    step?.("認証結果を保存しています");
+    step?.(chrome.i18n.getMessage("saveAuth"));
     accessToken = tokenResponse["access_token"];
     refreshToken = tokenResponse["refresh_token"];
     refreshDateTime = Date.now();
@@ -547,26 +544,26 @@ function getRandomString() {
 async function getTokensFromAuthorization(clientId, clientSecret, step) {
   const state = getRandomString();
 
-  step?.("Box の認証と許可を待っています");
+  step?.(chrome.i18n.getMessage("waitAuth"));
   const responseUrl = await chrome.identity
     .launchWebAuthFlow({
       url: `https://account.box.com/api/oauth2/authorize?client_id=${clientId}&response_type=code&state=${state}`,
       interactive: true,
     })
     .catch(() => {
-      throw new OperationError("Box の認証が中断されたか、失敗しました。");
+      throw new OperationError(chrome.i18n.getMessage("authFailed"));
     });
 
   const returnedState = new URL(responseUrl).searchParams.get("state");
 
   if (returnedState !== state) {
-    throw new OperationError("認証要求と応答が一致しません。");
+    throw new OperationError(chrome.i18n.getMessage("stateMismatch"));
   }
 
   const code = new URL(responseUrl).searchParams.get("code");
 
-  if (!code) throw new OperationError("Box の認証が許可されませんでした。");
-  step?.("認証コードをトークンに交換しています");
+  if (!code) throw new OperationError(chrome.i18n.getMessage("denied"));
+  step?.(chrome.i18n.getMessage("exchange"));
   const params = new URLSearchParams();
   params.append("grant_type", "authorization_code");
   params.append("code", code);
@@ -587,27 +584,25 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
 }
 
 async function getFileDirInfo(url, accessToken, step) {
-  step?.("Box の URL を確認しています");
+  step?.(chrome.i18n.getMessage("checkUrl"));
   let endpoint;
   try {
     endpoint = getApiEndpoint(url);
   } catch {
-    throw new OperationError(
-      "Box のファイル、ノート、フォルダを開いてください。",
-    );
+    throw new OperationError(chrome.i18n.getMessage("openItem"));
   }
-  step?.("Box API の応答を待っています");
+  step?.(chrome.i18n.getMessage("waitApi"));
   const res = await boxRequest(endpoint, {
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
     },
   });
-  step?.("Box API の応答を読み込んでいます");
+  step?.(chrome.i18n.getMessage("readApi"));
   try {
     return await res.json();
   } catch {
-    throw new OperationError("Box の応答を読み取れませんでした。");
+    throw new OperationError(chrome.i18n.getMessage("invalidResponse"));
   }
 }
 
@@ -690,9 +685,7 @@ async function resolveVariable(name, taburl, context) {
   const roots = await context.roots();
   if (!driveRoot(name, roots)) {
     context.reportMissingRoot();
-    throw new OperationError(
-      "Path Copy の「Windows absolute」に、このPCのBox Driveの絶対ルート（例 D:\\Box）を入力し、Save を押してください。%USERPROFILE% は使えません。",
-    );
+    throw new OperationError(chrome.i18n.getMessage("missingRoot"));
   }
   const info = await context.info();
   const parts = info.path_collection.entries
@@ -719,15 +712,15 @@ function createOutputContext(taburl, step) {
   return {
     info() {
       return (info ??= getInfo(taburl, step).then((data) => {
-        step?.("ファイル名とパスを処理しています");
+        step?.(chrome.i18n.getMessage("processPath"));
         return data;
       }));
     },
     reportMissingRoot() {
-      step?.("Windows の絶対パスの確認");
+      step?.(chrome.i18n.getMessage("checkRoot"));
     },
     roots() {
-      if (!roots && !info) step?.("Box Drive のルート設定を読み込んでいます");
+      if (!roots && !info) step?.(chrome.i18n.getMessage("loadRoots"));
       return (roots ??= chrome.storage.local
         .get("driveRoots")
         .then((data) => data.driveRoots ?? {}));
@@ -752,7 +745,7 @@ async function constructOutput(format, search, replace, step, taburl, context) {
     return ret;
   });
 
-  step?.("出力文字列を整形しています");
+  step?.(chrome.i18n.getMessage("formatOutput"));
   // $$は$に置換
   output = output.replace(/\$\$/g, "$");
 
@@ -790,14 +783,14 @@ async function convertPath(path) {
 async function runPopupAction({ method, index, text }, step) {
   let path;
   if (method === "openFolderFromText" || method === "openFileFromText") {
-    step("クリップボードのパスを変換しています");
+    step(chrome.i18n.getMessage("convertPath"));
     path = await convertPath(text);
     method = method.replace("FromText", "");
   } else {
-    step("アクティブタブの情報を取得しています");
+    step(chrome.i18n.getMessage("getTab"));
     const [tabId, url] = await getCurrentTabInfo();
     if (method === "sendCopyRequest") {
-      step("コピー設定を読み込んでいます");
+      step(chrome.i18n.getMessage("loadCopy"));
       const { copySettings } = await chrome.storage.sync.get("copySettings");
       const { output, htmlOutput, search, replace } = copySettings[index];
       const reason = unavailableReason(url, output, htmlOutput);
@@ -813,7 +806,7 @@ async function runPopupAction({ method, index, text }, step) {
       );
       let rich;
       if (htmlOutput?.trim()) {
-        step("リッチテキストの変数を展開しています");
+        step(chrome.i18n.getMessage("expandHtml"));
         const names = new Set(
           Array.from(
             htmlOutput.matchAll(VARIABLE_PATTERN),
@@ -826,7 +819,7 @@ async function runPopupAction({ method, index, text }, step) {
         }
         rich = { format: htmlOutput, values, search, replace };
       }
-      step("クリップボードにコピーしています");
+      step(chrome.i18n.getMessage("copying"));
       const result = await chrome.tabs
         .sendMessage(
           tabId,
@@ -834,17 +827,16 @@ async function runPopupAction({ method, index, text }, step) {
           { frameId: 0 },
         )
         .catch(() => {
-          throw new OperationError(
-            "コピー先のタブと通信できません。Box のページを再読み込みしてください。",
-          );
+          throw new OperationError(chrome.i18n.getMessage("tabError"));
         });
       if (result?.invalidHtml)
-        throw new OperationError("HTML Output の内容を確認してください。");
-      if (!result?.ok) throw new OperationError("コピーできませんでした。");
+        throw new OperationError(chrome.i18n.getMessage("htmlError"));
+      if (!result?.ok)
+        throw new OperationError(chrome.i18n.getMessage("copyError"));
       return;
     }
     if (method !== "openFile" && method !== "openFolder") {
-      throw new OperationError("未対応の操作です。");
+      throw new OperationError(chrome.i18n.getMessage("unsupported"));
     }
     const reason = unavailableReason(url);
     if (reason) throw new OperationError(reason);
@@ -853,15 +845,13 @@ async function runPopupAction({ method, index, text }, step) {
 
   step(
     method === "openFile"
-      ? "ヘルパーでファイルを開いています"
-      : "ヘルパーでフォルダを開いています",
+      ? chrome.i18n.getMessage("openFileStep")
+      : chrome.i18n.getMessage("openFolderStep"),
   );
   const result = await chrome.runtime
     .sendNativeMessage("jp.toke.boxutils_helper", { method, path })
     .catch(() => {
-      throw new OperationError(
-        "ヘルパーと通信できません。インストールと設定を確認してください。",
-      );
+      throw new OperationError(chrome.i18n.getMessage("helperError"));
     });
   if (
     !result ||
@@ -869,7 +859,7 @@ async function runPopupAction({ method, index, text }, step) {
     result?.success === false ||
     result?.ok === false
   ) {
-    throw new OperationError("ヘルパーでパスを開けませんでした。");
+    throw new OperationError(chrome.i18n.getMessage("openFailed"));
   }
 }
 
@@ -905,8 +895,8 @@ chrome.runtime.onConnect.addListener((port) => {
           error instanceof OperationError
             ? error.message
             : error instanceof SyntaxError
-            ? "設定の正規表現または応答の形式が不正です。"
-            : "操作を完了できませんでした。",
+            ? chrome.i18n.getMessage("syntaxError")
+            : chrome.i18n.getMessage("operationError"),
         status: error instanceof OperationError ? error.status : undefined,
       });
     }

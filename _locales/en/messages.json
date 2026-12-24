@@ -1,0 +1,491 @@
+{
+  "optionsTitle": {
+    "message": "BoxUtils Options"
+  },
+  "pathCopy": {
+    "message": "Path Copy"
+  },
+  "conversion": {
+    "message": "Path Conversion"
+  },
+  "badge": {
+    "message": "Badge"
+  },
+  "diff": {
+    "message": "Diff"
+  },
+  "appearance": {
+    "message": "Web appearance"
+  },
+  "transfer": {
+    "message": "Import/Export"
+  },
+  "debug": {
+    "message": "Debug"
+  },
+  "oauth": {
+    "message": "Box OAuth 2.0 client information"
+  },
+  "clientId": {
+    "message": "Client ID"
+  },
+  "clientSecret": {
+    "message": "Client Secret"
+  },
+  "help": {
+    "message": "See README for details."
+  },
+  "copyIntro": {
+    "message": "Choose what to copy from the current page."
+  },
+  "roots": {
+    "message": "Box Drive root folders · This device only"
+  },
+  "rootHelp": {
+    "message": "Leave blank to use the defaults. These paths are not synced or exported."
+  },
+  "absolute": {
+    "message": "Windows absolute"
+  },
+  "localHelp": {
+    "message": "For local links, enter an absolute path here or in Windows. Local links can reveal your user name."
+  },
+  "legacy": {
+    "message": "macOS (legacy)"
+  },
+  "name": {
+    "message": "Name"
+  },
+  "plain": {
+    "message": "Plain text output"
+  },
+  "htmlOutput": {
+    "message": "HTML Output (optional)"
+  },
+  "plainOnly": {
+    "message": "Leave blank for plain text only."
+  },
+  "insertLink": {
+    "message": "Use Box Drive link"
+  },
+  "preview": {
+    "message": "Preview with sample data"
+  },
+  "searchPattern": {
+    "message": "Search pattern"
+  },
+  "replacement": {
+    "message": "Replacement"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "addCopy": {
+    "message": "Add a copy setting"
+  },
+  "htmlHelp": {
+    "message": "HTML Output adds formatted text to the clipboard alongside plain text. Use HTTPS or file:// links, bold (b, strong), italics (i, em), underline (u), br, p, code or lists (ul, ol, li). Search and replace applies to each text node, leaving link addresses unchanged."
+  },
+  "formatHelp": {
+    "message": "Output format reference"
+  },
+  "variables": {
+    "message": "Built-in variables"
+  },
+  "escapeVariable": {
+    "message": "Use double dollar signs to keep a variable as literal text."
+  },
+  "currentUrl": {
+    "message": "Current URL"
+  },
+  "simpleUrl": {
+    "message": "Current URL containing only origin and pathname (i.e. URL without search and hash)"
+  },
+  "fileName": {
+    "message": "File name"
+  },
+  "macPath": {
+    "message": "macOS path (File Provider). Default root"
+  },
+  "oldMacPath": {
+    "message": "Legacy macOS path. Default root"
+  },
+  "winPath": {
+    "message": "Windows path. Default root"
+  },
+  "absoluteHelp": {
+    "message": "Absolute Windows path on this device. Uses Windows absolute first, then Windows if already absolute."
+  },
+  "fileLink": {
+    "message": "File or folder URL for local links. Example:"
+  },
+  "newLine": {
+    "message": "Replaced by a newline character."
+  },
+  "tabChar": {
+    "message": "Replaced by a tab character."
+  },
+  "backslash": {
+    "message": "Backslash"
+  },
+  "conversionIntro": {
+    "message": "Convert paths from the clipboard before opening them on Box Drive."
+  },
+  "rules": {
+    "message": "Path Conversion Rules"
+  },
+  "addRow": {
+    "message": "Add Row"
+  },
+  "badgeIntro": {
+    "message": "Show badges in the file list based on file contents."
+  },
+  "badgeSettings": {
+    "message": "Badge Settings"
+  },
+  "start": {
+    "message": "Start"
+  },
+  "length": {
+    "message": "Length"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "sign": {
+    "message": "Sign"
+  },
+  "fg": {
+    "message": "FG Color"
+  },
+  "bg": {
+    "message": "BG Color"
+  },
+  "action": {
+    "message": "Action"
+  },
+  "columns": {
+    "message": "Column Description"
+  },
+  "startHelp": {
+    "message": "Search start byte position in the file. If omitted, it is assumed that the range is specified from the beginning of the file."
+  },
+  "lengthHelp": {
+    "message": "Byte length from the search start position to the search end position. If omitted, it is assumed that the range is specified up to the end of the file."
+  },
+  "byteHelp": {
+    "message": "Use \\xnn for a hexadecimal byte and \\\\ for a backslash."
+  },
+  "signHelp": {
+    "message": "Text to put on the badge."
+  },
+  "fgHelp": {
+    "message": "Color of the badge sign."
+  },
+  "bgHelp": {
+    "message": "Background color of the badge sign."
+  },
+  "diffIntro": {
+    "message": "Choose a tool to compare file versions."
+  },
+  "diffSettings": {
+    "message": "Diff Tool Settings"
+  },
+  "command": {
+    "message": "Command and Options"
+  },
+  "commandHelp": {
+    "message": "The files are appended to the command in the order you select them in the browser."
+  },
+  "commandExample": {
+    "message": "Command and Options Examples"
+  },
+  "appearanceIntro": {
+    "message": "Customize the appearance of the Box website."
+  },
+  "detailed": {
+    "message": "Enable detailed date and time display"
+  },
+  "exportOptions": {
+    "message": "Export Options"
+  },
+  "importOptions": {
+    "message": "Import Options"
+  },
+  "clearAccess": {
+    "message": "Clear Access Token"
+  },
+  "clearRefresh": {
+    "message": "Clear Refresh Token"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "blockLinks": {
+    "message": "Some apps block file links."
+  },
+  "escapes": {
+    "message": "Escape sequences"
+  },
+  "buttonName": {
+    "message": "Name of the button in the popup menu"
+  },
+  "formatHint": {
+    "message": "Format for string copied to clipboard"
+  },
+  "findHint": {
+    "message": "Pattern to find in the copied text"
+  },
+  "replaceHint": {
+    "message": "Replacement text"
+  },
+  "extensionDescription": {
+    "message": "Tools to help you use Box"
+  },
+  "outsideBox": {
+    "message": "This is not a Box page. You can only open paths from the clipboard."
+  },
+  "itemRequired": {
+    "message": "Some actions are unavailable here. Open a Box file, folder or note."
+  },
+  "networkError": {
+    "message": "Cannot reach Box. Check your network connection."
+  },
+  "apiError": {
+    "message": "Box returned an error."
+  },
+  "getToken": {
+    "message": "Getting the access token"
+  },
+  "refreshToken": {
+    "message": "Refreshing the access token"
+  },
+  "checkAuth": {
+    "message": "Check your Box credentials in Options."
+  },
+  "waitRefresh": {
+    "message": "Waiting for the token refresh response"
+  },
+  "tokenMissing": {
+    "message": "The authentication response is incomplete."
+  },
+  "saveAuth": {
+    "message": "Saving authentication details"
+  },
+  "waitAuth": {
+    "message": "Waiting for Box sign-in and authorization"
+  },
+  "authFailed": {
+    "message": "Box sign-in was canceled or failed."
+  },
+  "stateMismatch": {
+    "message": "The authentication response did not match the request."
+  },
+  "denied": {
+    "message": "Box access was denied."
+  },
+  "exchange": {
+    "message": "Exchanging the authorization code for a token"
+  },
+  "checkUrl": {
+    "message": "Checking the Box URL"
+  },
+  "openItem": {
+    "message": "Open a Box file, folder or note."
+  },
+  "waitApi": {
+    "message": "Waiting for the Box API response"
+  },
+  "readApi": {
+    "message": "Reading the Box API response"
+  },
+  "invalidResponse": {
+    "message": "Could not read the Box response."
+  },
+  "missingRoot": {
+    "message": "Under Path Copy, enter an absolute Box Drive path (e.g. D:\\Box) in Windows absolute and click Save. Do not use %USERPROFILE%."
+  },
+  "processPath": {
+    "message": "Processing the file name and path"
+  },
+  "checkRoot": {
+    "message": "Checking the absolute Windows path"
+  },
+  "loadRoots": {
+    "message": "Loading Box Drive root folders"
+  },
+  "formatOutput": {
+    "message": "Formatting the output"
+  },
+  "convertPath": {
+    "message": "Converting the clipboard path"
+  },
+  "getTab": {
+    "message": "Getting the active tab"
+  },
+  "loadCopy": {
+    "message": "Loading copy settings"
+  },
+  "expandHtml": {
+    "message": "Expanding rich text variables"
+  },
+  "copying": {
+    "message": "Copying to the clipboard"
+  },
+  "tabError": {
+    "message": "Cannot reach the destination tab. Reload the Box page."
+  },
+  "htmlError": {
+    "message": "Check the HTML output."
+  },
+  "copyError": {
+    "message": "Could not copy to the clipboard."
+  },
+  "unsupported": {
+    "message": "Unsupported action."
+  },
+  "openFileStep": {
+    "message": "Opening the file with the helper"
+  },
+  "openFolderStep": {
+    "message": "Opening the folder with the helper"
+  },
+  "helperError": {
+    "message": "Cannot reach the helper. Check its installation and settings."
+  },
+  "openFailed": {
+    "message": "The helper could not open the path."
+  },
+  "syntaxError": {
+    "message": "Invalid regular expression or response format."
+  },
+  "operationError": {
+    "message": "Could not complete the operation."
+  },
+  "running": {
+    "message": "Running"
+  },
+  "complete": {
+    "message": "Done"
+  },
+  "starting": {
+    "message": "Starting"
+  },
+  "failed": {
+    "message": "Failed"
+  },
+  "failure": {
+    "message": "Operation failed"
+  },
+  "success": {
+    "message": "Operation complete"
+  },
+  "readClipboard": {
+    "message": "Reading the clipboard"
+  },
+  "pasteError": {
+    "message": "Could not read the clipboard."
+  },
+  "emptyClipboard": {
+    "message": "Copy a path and try again."
+  },
+  "connect": {
+    "message": "Connecting to the background service"
+  },
+  "disconnected": {
+    "message": "The background service disconnected."
+  },
+  "connectionError": {
+    "message": "Could not connect to the background service."
+  },
+  "pageError": {
+    "message": "Could not read the page information. Reopen the popup."
+  },
+  "options": {
+    "message": "Options"
+  },
+  "seconds": {
+    "message": "$1 s"
+  },
+  "failedStep": {
+    "message": "Failed step: $1"
+  },
+  "setup": {
+    "message": "Set your Box client ID and client secret."
+  },
+  "total": {
+    "message": "Total"
+  },
+  "elapsed": {
+    "message": "Step"
+  },
+  "history": {
+    "message": "History"
+  },
+  "openLocation": {
+    "message": "Open this location on Box Drive"
+  },
+  "openFolder": {
+    "message": "Open folder"
+  },
+  "openFile": {
+    "message": "Open file in the associated local app."
+  },
+  "openClipboard": {
+    "message": "Open path contained in the clipboard on Box Drive"
+  },
+  "copyLocation": {
+    "message": "Copy this location to the clipboard"
+  },
+  "copySetting": {
+    "message": "Copy setting $1"
+  },
+  "invalidWindows": {
+    "message": "Enter a Windows root such as D:\\Box."
+  },
+  "invalidMac": {
+    "message": "Use / or ~/ at the start of the path."
+  },
+  "saveRootsError": {
+    "message": "Could not save the Box Drive root folders."
+  },
+  "saveError": {
+    "message": "Could not save options. Check the size of your copy settings."
+  },
+  "saved": {
+    "message": "Options saved."
+  },
+  "searchString": {
+    "message": "search string"
+  },
+  "replaceString": {
+    "message": "replace string"
+  },
+  "previewRoot": {
+    "message": "Set an absolute Windows root for this preview."
+  },
+  "previewError": {
+    "message": "Check the HTML output and search pattern."
+  },
+  "sampleFile": {
+    "message": "Specification.xlsx"
+  },
+  "sampleFolder": {
+    "message": "Documents"
+  },
+  "setupDiff": {
+    "message": "Set up a diff tool first."
+  },
+  "showDiff": {
+    "message": "Show diff"
+  },
+  "updatedBy": {
+    "message": "☆$1, updated by $2"
+  },
+  "language": {
+    "message": "en"
+  },
+  "close": {
+    "message": "Close"
+  }
+}
