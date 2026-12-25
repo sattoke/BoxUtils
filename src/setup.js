@@ -1,6 +1,7 @@
 "use strict";
 
 const PORTABLE_KEYS = [
+  "theme",
   "copySettings",
   "detailedDateTime",
   "pathConversionRules",
@@ -32,7 +33,9 @@ function portableSettings(data) {
   for (const key of PORTABLE_KEYS) {
     if (!Object.hasOwn(data, key)) continue;
     let value = data[key];
-    if (key === "detailedDateTime") {
+    if (key === "theme") {
+      if (!["system", "dark", "light"].includes(value)) throw new Error();
+    } else if (key === "detailedDateTime") {
       if (typeof value !== "boolean") throw new Error();
     } else if (key === "diffSettings") {
       if (typeof value?.diffCommandOptions !== "string") throw new Error();
@@ -93,6 +96,11 @@ async function setupCall(action, fields = {}) {
   return reply;
 }
 
+function showConnection(id, label, ready = false) {
+  const button = byId(id + "-summary");
+  button.querySelector("span").textContent = msg(label);
+  button.classList.toggle("ready", ready);
+}
 async function refreshAuthStatus() {
   const { clientId, clientSecret, refresh_token } =
     await chrome.storage.local.get([
@@ -102,6 +110,11 @@ async function refreshAuthStatus() {
     ]);
   byId("clientId").value = clientId ?? "";
   byId("clientSecret").value = clientSecret ?? "";
+  showConnection(
+    "box",
+    clientId && clientSecret ? "savedAccount" : "setupNeeded",
+  );
+  byId("account").open = !refresh_token;
   byId("registration").open = !clientId || !clientSecret;
   byId("auth-status").textContent = msg(
     refresh_token
@@ -120,6 +133,7 @@ async function handleAuth(action) {
   const status = byId("auth-status");
   for (const control of controls) control.disabled = true;
   status.textContent = msg("testing");
+  showConnection("box", "checkingNow");
   try {
     const result = await setupCall(
       action,
@@ -127,6 +141,7 @@ async function handleAuth(action) {
     );
     await refreshAuthStatus();
     markSaved(byId("setup"));
+    if (action !== "disconnect") showConnection("box", "checkedNow", true);
     status.textContent = msg(
       action === "disconnect"
         ? result.revoked
@@ -135,6 +150,8 @@ async function handleAuth(action) {
         : "verified",
     );
   } catch (error) {
+    showConnection("box", "needsAttention");
+    byId("account").open = true;
     status.textContent = error.message;
   } finally {
     for (const control of controls) control.disabled = false;
@@ -142,6 +159,7 @@ async function handleAuth(action) {
 }
 
 async function checkHelper() {
+  showConnection("helper", "checkingNow");
   byId("probe").disabled = true;
   byId("helper-status").textContent = msg("checkingHelper");
   const result = await setupCall("probe").catch(() => ({
@@ -149,6 +167,8 @@ async function checkHelper() {
   }));
   byId("probe").disabled = false;
   byId("helper-status").textContent = msg(result.state, result.version);
+  const ready = result.state === "helperReady";
+  showConnection("helper", ready ? "checkedNow" : "needsAttention", ready);
   detectedRoot = result.root || "";
   byId("drive-status").textContent = result.version
     ? msg("rootFound", detectedRoot || msg("notDetected"))
@@ -170,6 +190,14 @@ function showTab(key) {
 }
 
 function initializeSetup() {
+  showConnection("helper", "checkNow");
+  byId("box-summary").onclick = () =>
+    byId("registration").closest("section").scrollIntoView();
+  byId("helper-summary").onclick = () => {
+    byId("probe").closest("section").scrollIntoView();
+    byId("probe").focus({ preventScroll: true });
+  };
+
   const goal = byId("goal");
   const updatePlan = () => {
     for (const section of document.querySelectorAll("[data-goals]")) {
@@ -194,6 +222,13 @@ function initializeSetup() {
       checkHelper();
   };
   goal.addEventListener("change", updatePlan);
+  const channel = new BroadcastChannel("boxutils-settings");
+  channel.onmessage = ({ data }) => {
+    if (data !== "setup") return;
+    goal.value = "all";
+    updatePlan();
+    showTab("setupTab");
+  };
   for (const button of document.querySelectorAll("[data-tab]")) {
     button.onclick = () => showTab(button.dataset.tab);
   }

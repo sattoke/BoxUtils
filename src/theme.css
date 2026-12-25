@@ -1,0 +1,35 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f6fb, #101722);
+  --surface: light-dark(#fff, #192332);
+  --soft: light-dark(#f6f8fc, #202e40);
+  --border: light-dark(#dbe2ec, #38495f);
+  --text: light-dark(#192d46, #ecf2fb);
+  --muted: light-dark(#526681, #afc1d8);
+  --accent: light-dark(#095cbd, #91c7ff);
+  --tint: light-dark(#e8f2ff, #203f64);
+  --danger: light-dark(#ae3046, #ffabba);
+  --success: light-dark(#087455, #76e2bd);
+  --amber: light-dark(#965400, #ffd078);
+  font-family: "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

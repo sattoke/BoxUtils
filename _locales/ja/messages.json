@@ -15,7 +15,7 @@
     "message": "差分"
   },
   "appearance": {
-    "message": "Web 表示"
+    "message": "外観・Web 表示"
   },
   "transfer": {
     "message": "インポート・エクスポート"
@@ -715,5 +715,89 @@
   },
   "discardForImport": {
     "message": "設定をインポートすると未保存の変更は破棄されます。続けますか？"
+  },
+  "navCopy": {
+    "message": "コピー"
+  },
+  "navFeatures": {
+    "message": "機能・表示"
+  },
+  "navManage": {
+    "message": "管理"
+  },
+  "themeLabel": {
+    "message": "テーマ"
+  },
+  "system": {
+    "message": "システムに合わせる"
+  },
+  "light": {
+    "message": "ライト"
+  },
+  "dark": {
+    "message": "ダーク"
+  },
+  "duplicate": {
+    "message": "複製"
+  },
+  "undoRemove": {
+    "message": "削除を取り消す"
+  },
+  "moveUp": {
+    "message": "上へ移動"
+  },
+  "moveDown": {
+    "message": "下へ移動"
+  },
+  "dragMove": {
+    "message": "ドラッグして並べ替え"
+  },
+  "insertVar": {
+    "message": "変数を挿入"
+  },
+  "plainSample": {
+    "message": "テキストのプレビュー"
+  },
+  "copyList": {
+    "message": "コピーボタンの並び順"
+  },
+  "copyListHint": {
+    "message": "ドラッグまたは上下の矢印で、ポップアップの表示順を変更できます。"
+  },
+  "connections": {
+    "message": "接続状況"
+  },
+  "copyDone": {
+    "message": "コピーしました"
+  },
+  "savedAccount": {
+    "message": "認証情報あり"
+  },
+  "checkNow": {
+    "message": "未確認"
+  },
+  "checkedNow": {
+    "message": "接続済み"
+  },
+  "needsAttention": {
+    "message": "要確認"
+  },
+  "setupNeeded": {
+    "message": "未設定"
+  },
+  "checkingNow": {
+    "message": "確認中"
+  },
+  "accountSettings": {
+    "message": "認証情報を編集"
+  },
+  "reviewSetup": {
+    "message": "設定を確認"
+  },
+  "guideLink": {
+    "message": "使い方を開く ↗"
+  },
+  "pendingKeys": {
+    "message": "編集中"
   }
 }

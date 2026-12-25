@@ -12,15 +12,28 @@ document.getElementById("open-options").addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
 });
 
+addIcon(document.getElementById("open-options"), "setupTab");
+for (const button of document.querySelectorAll(".open_type"))
+  addIcon(button, button.id.startsWith("open_folder") ? "folder" : "file");
+const review = document.getElementById("review-setup");
+review.onclick = () => {
+  // Select Setup in an already open options page without reloading its edits.
+  const channel = new BroadcastChannel("boxutils-settings");
+  channel.postMessage("setup");
+  channel.close();
+  chrome.runtime.openOptionsPage();
+};
+
 function duration(ms) {
   return ms < 1000
     ? Math.round(ms) + " ms"
     : chrome.i18n.getMessage("seconds", (ms / 1000).toFixed(1));
 }
 
-function startProgress() {
+function startProgress(copy) {
   const start = performance.now();
   let current;
+  review.hidden = true;
   actions.inert = true;
   progress.hidden = false;
   progress.className = "running";
@@ -67,7 +80,8 @@ function startProgress() {
     progress.className = error ? "failed" : "done";
     statusText.textContent = error
       ? chrome.i18n.getMessage("failure")
-      : chrome.i18n.getMessage("success");
+      : chrome.i18n.getMessage(copy ? "copyDone" : "success");
+    review.hidden = !error;
     if (error) {
       failure.textContent =
         chrome.i18n.getMessage("failedStep", current.label) + "\n" + error;
@@ -103,7 +117,7 @@ actions.addEventListener("click", (event) => {
   if (!button || button.disabled || actions.inert) return;
   const method = methods[button.id] ?? "sendCopyRequest";
   const request = { method, index: button.dataset.index };
-  const { step, finish } = startProgress();
+  const { step, finish } = startProgress(method === "sendCopyRequest");
   if (method.endsWith("FromText")) {
     step(chrome.i18n.getMessage("readClipboard"));
     try {

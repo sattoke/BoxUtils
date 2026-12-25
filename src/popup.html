@@ -2,6 +2,8 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
     <title>BoxUtils</title>
     <link rel="stylesheet" type="text/css" href="popup.css" />
   </head>
@@ -9,13 +11,13 @@
     <header>
       <strong>BoxUtils</strong>
       <button type="button" id="open-options">
-        <span aria-hidden="true">⚙︎</span>
         <span data-i18n="options"></span>
       </button>
     </header>
     <section id="progress" hidden>
       <div id="status" role="status"></div>
       <div id="failure" role="alert"></div>
+      <button id="review-setup" hidden data-i18n="reviewSetup"></button>
       <div class="times">
         <span data-i18n="total"></span> <span id="total"></span> ／
         <span data-i18n="elapsed"></span> <span id="elapsed"></span>
@@ -31,11 +33,6 @@
       <h2 data-i18n="openLocation"></h2>
       <div class="button-group">
         <button id="open_folder" class="open_type" disabled>
-          <img
-            src="../icons/baseline_folder_open_white_48dp.png"
-            aria-hidden="true"
-            data-i18n-alt="openFolder"
-          />
           <span data-i18n="openFolder"></span>
         </button>
         <button
@@ -44,22 +41,12 @@
           class="open_type"
           disabled
         >
-          <img
-            src="../icons/baseline_file_open_white_48dp.png"
-            aria-hidden="true"
-            data-i18n-alt="openFile"
-          />
           <span data-i18n="openFileLabel"></span>
         </button>
       </div>
       <h2 data-i18n="openClipboard"></h2>
       <div class="button-group">
         <button id="open_folder_from_clipboard" class="open_type">
-          <img
-            src="../icons/baseline_folder_open_white_48dp.png"
-            aria-hidden="true"
-            data-i18n-alt="openFolder"
-          />
           <span data-i18n="openFolder"></span>
         </button>
         <button
@@ -67,11 +54,6 @@
           id="open_file_from_clipboard"
           class="open_type"
         >
-          <img
-            src="../icons/baseline_file_open_white_48dp.png"
-            aria-hidden="true"
-            data-i18n-alt="openFile"
-          />
           <span data-i18n="openFileLabel"></span>
         </button>
       </div>

@@ -9,8 +9,8 @@ let previousAuthStatus;
 
 function panelValues(panel) {
   return Array.from(
-    panel.querySelectorAll("input:not([readonly]), textarea"),
-    (field) => field.type === "checkbox" ? field.checked : field.value,
+    panel.querySelectorAll("input:not([readonly]), textarea, #theme"),
+    (field) => (field.type === "checkbox" ? field.checked : field.value),
   );
 }
 
@@ -38,6 +38,7 @@ function updateUnsaved() {
         status.textContent = previousAuthStatus;
       }
       credentialsEdited = changed;
+      byId("box-summary").classList.toggle("editing", changed);
     }
     unsaved ||= changed;
   }
@@ -65,7 +66,8 @@ function trackChanges() {
     "copy-settings-container",
     "search-replace-container",
     "badge-settings-container",
-  ]) rows.observe(byId(id), { childList: true });
+  ])
+    rows.observe(byId(id), { childList: true });
 }
 
 function readDriveRoots() {
@@ -111,7 +113,9 @@ function validateDriveRoots(roots) {
 async function saveOptions() {
   const driveRoots = readDriveRoots();
   if (!validateDriveRoots(driveRoots)) return;
-  for (const field of document.querySelectorAll("#search-replace-container input")) {
+  for (const field of document.querySelectorAll(
+    "#search-replace-container input",
+  )) {
     const pair = field.parentElement.querySelectorAll("input");
     if (!field.value && (pair[0].value || pair[1].value)) {
       showTab("conversion");
@@ -154,25 +158,10 @@ async function persistOptions(driveRoots) {
   }
 
   // パスコピー設定
-  const copySettings = [];
-  // template要素内のものは対象としないように注意
-  const copySettingElements = document.querySelectorAll(
-    "#copy-settings-container > .copy-setting",
+  const copySettings = Array.from(
+    copyList.querySelectorAll(".copy-setting"),
+    readCopy,
   );
-  for (const copySettingElement of copySettingElements) {
-    copySettings.push({
-      name: copySettingElement.querySelector(".copy-setting-input-name").value,
-      output: copySettingElement.querySelector(".copy-setting-input-output")
-        .value,
-      htmlOutput:
-        copySettingElement.querySelector(".copy-setting-input-html").value ||
-        undefined,
-      search: copySettingElement.querySelector(".copy-setting-input-search")
-        .value,
-      replace: copySettingElement.querySelector(".copy-setting-input-replace")
-        .value,
-    });
-  }
 
   // 詳細日時表示設定
   const detailedDateTime = document.getElementById("detailed-datetime").checked;
@@ -231,11 +220,14 @@ async function persistOptions(driveRoots) {
     initialized: true,
     storageVersion: STORAGE_VERSION,
     copySettings,
+    theme: byId("theme").value,
     detailedDateTime,
     pathConversionRules,
     badgeSettings,
     diffSettings,
   });
+  removedCopies.length = 0;
+  renumberCopies();
   markSaved();
   const status = byId("status");
   status.textContent = msg("saved");
@@ -326,10 +318,15 @@ async function restoreOptions() {
   }
   const options = await chrome.storage.sync.get(PORTABLE_KEYS);
 
+  byId("theme").value = options.theme ?? "system";
+  applyTheme(byId("theme").value);
+  byId("theme").onchange = () => applyTheme(byId("theme").value);
   await refreshAuthStatus();
 
   // パスコピー設定
-  for (const preset of options.copySettings ?? []) addCopySetting(preset);
+  (options.copySettings ?? []).forEach((preset) =>
+    addCopySetting(preset, null, options.copySettings.length === 1),
+  );
 
   // 詳細日時表示設定
   document.getElementById("detailed-datetime").checked =
@@ -432,54 +429,6 @@ async function restoreOptions() {
     document.getElementById("diff-command-options").value =
       options.diffSettings.diffCommandOptions;
   }
-}
-
-/**
- * Copy Setting用の入力欄を追加する。
- */
-function addCopySetting(preset = {}) {
-  const copySettingTemplate = document.getElementById("copy-setting-template");
-  const copySettingsContainer = document.getElementById(
-    "copy-settings-container",
-  );
-  const copySettingElements = document.querySelectorAll(
-    "#copy-settings-container > .copy-setting",
-  );
-  const copySettingCount = copySettingElements.length;
-
-  const setting = copySettingTemplate.content.cloneNode(true);
-  const copySettingContainer = setting.querySelector(".copy-setting");
-
-  setting.querySelector(".copy-setting-title").textContent =
-    chrome.i18n.getMessage("copySetting", String(copySettingCount + 1));
-  setting.querySelector(".copy-setting-remove").onclick = () => {
-    copySettingsContainer.removeChild(copySettingContainer);
-
-    // 途中の設定欄を削除したときのために全設定の通番を振りなおす。
-    // template要素内のものは対象としないように注意。
-    const copySettingElementsNew = document.querySelectorAll(
-      "#copy-settings-container > .copy-setting",
-    );
-    const copySettingCountNew = copySettingElementsNew.length;
-    for (let i = 0; i < copySettingCountNew; i++) {
-      copySettingElementsNew[i].querySelector(
-        ".copy-setting-title",
-      ).textContent = chrome.i18n.getMessage("copySetting", String(i + 1));
-    }
-  };
-  for (const [field, key] of Object.entries({
-    name: "name",
-    output: "output",
-    html: "htmlOutput",
-    search: "search",
-    replace: "replace",
-  })) {
-    setting.querySelector(".copy-setting-input-" + field).value =
-      preset[key] ?? "";
-  }
-  setupRichPreview(copySettingContainer);
-  copySettingsContainer.appendChild(copySettingContainer);
-  return copySettingContainer;
 }
 
 /**
@@ -636,15 +585,21 @@ async function clearToken(event) {
  */
 function addTabEvent() {
   const tabs = document.getElementsByClassName("tab");
+  byId("version").textContent = "v" + chrome.runtime.getManifest().version;
   for (const tab of tabs) {
+    addIcon(tab, tab.dataset.i18n);
+    tab.setAttribute("aria-current", String(tab.classList.contains("active")));
     tab.addEventListener("click", tabSwitch, false);
   }
 
   function tabSwitch(event) {
-    document.getElementsByClassName("active")[0].classList.remove("active");
-    event.target.classList.add("active");
+    for (const tab of tabs) {
+      tab.classList.toggle("active", tab === event.currentTarget);
+      tab.setAttribute("aria-current", String(tab === event.currentTarget));
+    }
+    window.scrollTo(0, 0);
     document.getElementsByClassName("show")[0].classList.remove("show");
-    const index = Array.from(tabs).indexOf(event.target);
+    const index = Array.from(tabs).indexOf(event.currentTarget);
     document.getElementsByClassName("panel")[index].classList.add("show");
   }
 }
@@ -665,70 +620,15 @@ document
 
 document
   .getElementById("add-copy-setting")
-  .addEventListener("click", () => addCopySetting());
+  .addEventListener("click", () =>
+    addCopySetting().querySelector("input").focus(),
+  );
 document.getElementById("addInputPair").addEventListener("click", addInputPair);
 document
   .getElementById("add-badge-setting")
   .addEventListener("click", addBadgeSetting);
 document.getElementById("export").addEventListener("click", exportOptions);
 document.getElementById("import").addEventListener("click", importOptions);
-
-function setupRichPreview(setting) {
-  const input = setting.querySelector(".copy-setting-input-html");
-  const preview = setting.querySelector(".rich-preview");
-  const body = setting.querySelector(".preview-body");
-  const insert = setting.querySelector(".insert-link");
-  const values = {
-    url: "https://app.box.com/file/123?example=1",
-    url_simple: "https://app.box.com/file/123",
-    file_name: chrome.i18n.getMessage("sampleFile"),
-  };
-  function update() {
-    insert.disabled = Boolean(input.value.trim());
-    preview.hidden = !insert.disabled;
-    if (preview.hidden) return;
-    try {
-      const roots = readDriveRoots();
-      if (!driveRoot("boxdrive_win_absolute", roots) && detectedRoot)
-        roots.boxdrive_win_absolute = detectedRoot;
-      const variables = new Set(
-        Array.from(
-          input.value.matchAll(/(?<!\$)\${(.*?)}/g),
-          (match) => match[1],
-        ),
-      );
-      for (const name of [
-        ...Object.keys(DRIVE_DEFAULTS),
-        "boxdrive_win_file_url",
-      ]) {
-        values[name] = drivePath(name, roots, [
-          chrome.i18n.getMessage("sampleFolder"),
-          values.file_name,
-        ]);
-        if (!values[name] && variables.has(name)) {
-          body.textContent = chrome.i18n.getMessage("previewRoot");
-          return;
-        }
-      }
-      const result = renderRichText({
-        format: input.value,
-        values,
-        search: setting.querySelector(".copy-setting-input-search").value,
-        replace: setting.querySelector(".copy-setting-input-replace").value,
-      });
-      body.replaceChildren(result);
-    } catch {
-      body.textContent = chrome.i18n.getMessage("previewError");
-    }
-  }
-  insert.addEventListener("click", () => {
-    input.value = '<a href="${url_simple}">${boxdrive_win}</a>';
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  setting.addEventListener("input", update);
-  setting.addEventListener("rootsChanged", update);
-  update();
-}
 
 document.getElementById("drive-roots").addEventListener("input", () => {
   for (const setting of document.querySelectorAll(".copy-setting")) {

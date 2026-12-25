@@ -15,7 +15,7 @@
     "message": "Diff"
   },
   "appearance": {
-    "message": "Web appearance"
+    "message": "Appearance & Web"
   },
   "transfer": {
     "message": "Import/Export"
@@ -715,5 +715,89 @@
   },
   "discardForImport": {
     "message": "Importing settings will discard unsaved changes. Continue?"
+  },
+  "navCopy": {
+    "message": "Copy"
+  },
+  "navFeatures": {
+    "message": "Features"
+  },
+  "navManage": {
+    "message": "Manage"
+  },
+  "themeLabel": {
+    "message": "Theme"
+  },
+  "system": {
+    "message": "Use system setting"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "duplicate": {
+    "message": "Duplicate"
+  },
+  "undoRemove": {
+    "message": "Undo removal"
+  },
+  "moveUp": {
+    "message": "Move up"
+  },
+  "moveDown": {
+    "message": "Move down"
+  },
+  "dragMove": {
+    "message": "Drag to reorder"
+  },
+  "insertVar": {
+    "message": "Insert variable"
+  },
+  "plainSample": {
+    "message": "Text preview"
+  },
+  "copyList": {
+    "message": "Copy button order"
+  },
+  "copyListHint": {
+    "message": "Drag or use the arrows to change the order in the popup."
+  },
+  "connections": {
+    "message": "Connections"
+  },
+  "copyDone": {
+    "message": "Copied to clipboard"
+  },
+  "savedAccount": {
+    "message": "Credentials saved"
+  },
+  "checkNow": {
+    "message": "Not checked"
+  },
+  "checkedNow": {
+    "message": "Connected"
+  },
+  "needsAttention": {
+    "message": "Check settings"
+  },
+  "setupNeeded": {
+    "message": "Not configured"
+  },
+  "checkingNow": {
+    "message": "Checking"
+  },
+  "accountSettings": {
+    "message": "Edit credentials"
+  },
+  "reviewSetup": {
+    "message": "Review settings"
+  },
+  "guideLink": {
+    "message": "User guide ↗"
+  },
+  "pendingKeys": {
+    "message": "Editing"
   }
 }

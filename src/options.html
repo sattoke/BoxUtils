@@ -2,23 +2,37 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="theme.js"></script>
     <title data-i18n="optionsTitle"></title>
     <link rel="stylesheet" type="text/css" href="options.css" />
   </head>
   <body>
-    <h1 data-i18n="optionsTitle"></h1>
-
-    <div>
-      <ul class="tab-group">
-        <li class="tab active" data-i18n="setupTab"></li>
-        <li class="tab" data-i18n="pathCopy"></li>
-        <li class="tab" data-i18n="conversion"></li>
-        <li class="tab" data-i18n="badge"></li>
-        <li class="tab" data-i18n="diff"></li>
-        <li class="tab" data-i18n="appearance"></li>
-        <li class="tab" data-i18n="transfer"></li>
-        <li class="tab" data-i18n="debug"></li>
-      </ul>
+    <div class="layout">
+      <aside>
+        <div class="brand">
+          <img
+            src="../icons/blue_folder_48.png"
+            alt=""
+            width="32"
+            height="32"
+          /><strong>BoxUtils</strong><small id="version"></small>
+        </div>
+        <nav class="tab-group">
+          <button class="tab active" data-i18n="setupTab"></button>
+          <small data-i18n="navCopy"></small
+          ><button class="tab" data-i18n="pathCopy"></button
+          ><button class="tab" data-i18n="conversion"></button>
+          <small data-i18n="navFeatures"></small
+          ><button class="tab" data-i18n="badge"></button
+          ><button class="tab" data-i18n="diff"></button
+          ><button class="tab" data-i18n="appearance"></button>
+          <small data-i18n="navManage"></small
+          ><button class="tab" data-i18n="transfer"></button
+          ><button class="tab" data-i18n="debug"></button>
+        </nav>
+        <a href="../README.html" target="_blank" data-i18n="guideLink"></a>
+      </aside>
 
       <div class="panel-group">
         <div class="panel show" id="setup">
@@ -34,6 +48,14 @@
             <option value="diff" data-i18n="diffGoal"></option>
             <option value="display" data-i18n="displayGoal"></option>
           </select>
+          <div class="connections" data-i18n-title="connections">
+            <button data-goals="path open diff display" id="box-summary">
+              Box API <span></span><small data-i18n="pendingKeys"></small>
+            </button>
+            <button data-goals="open clipboard diff" id="helper-summary">
+              BoxUtilsHelper <span></span>
+            </button>
+          </div>
           <section data-goals="url path">
             <h3 data-i18n="presetTitle"></h3>
             <p id="preset-count"></p>
@@ -93,11 +115,14 @@
             </details>
             <ol start="7" id="connection-steps">
               <li id="credentials">
-                <p data-i18n="keysHelp"></p>
-                <label for="clientId" data-i18n="clientId"></label>
-                <input id="clientId" autocomplete="off" spellcheck="false" />
-                <label for="clientSecret" data-i18n="clientSecret"></label>
-                <input type="password" id="clientSecret" autocomplete="off" />
+                <details id="account" open>
+                  <summary data-i18n="accountSettings"></summary>
+                  <p data-i18n="keysHelp"></p>
+                  <label for="clientId" data-i18n="clientId"></label>
+                  <input id="clientId" autocomplete="off" spellcheck="false" />
+                  <label for="clientSecret" data-i18n="clientSecret"></label>
+                  <input type="password" id="clientSecret" autocomplete="off" />
+                </details>
               </li>
               <li id="auth-actions">
                 <p data-i18n="testHelp"></p>
@@ -138,8 +163,6 @@
             <button data-tab="appearance" data-i18n="detailed"></button>
             <button data-tab="badge" data-i18n="badgeSettings"></button>
           </section>
-
-          <a href="../README.html" target="_blank" data-i18n="help"></a>
         </div>
         <div class="panel">
           <div class="panel-description" data-i18n="copyIntro"></div>
@@ -161,83 +184,116 @@
             <select id="preset" data-i18n-title="presetTitle"></select>
             <button id="add-preset" data-i18n="addPreset"></button>
           </div>
+          <h2 data-i18n="copyList"></h2>
+          <p data-i18n="copyListHint"></p>
           <div id="copy-settings-container">
             <template id="copy-setting-template">
               <div class="copy-setting">
-                <h2 class="panel-h2 copy-setting-title"></h2>
-                <div>
-                  <label class="label-for-text" data-i18n="name"></label>
-                  <input
-                    type="text"
-                    class="copy-setting-input-name"
-                    data-i18n-placeholder="buttonName"
-                    size="64"
-                  />
-                </div>
-                <div>
-                  <label class="label-for-text" data-i18n="plain"></label>
-                  <input
-                    type="text"
-                    class="copy-setting-input-output"
-                    data-i18n-placeholder="formatHint"
-                    size="64"
-                  />
-                </div>
-                <div class="rich-setting">
-                  <label>
-                    <span class="label-for-text" data-i18n="htmlOutput"></span>
-                    <textarea
-                      class="copy-setting-input-html"
-                      rows="3"
-                      cols="56"
-                      placeholder='&lt;a href="${url_simple}"&gt;${boxdrive_win}&lt;/a&gt;'
-                    ></textarea>
-                  </label>
-                  <div class="rich-help">
-                    <span data-i18n="plainOnly"></span
-                    ><button
-                      type="button"
-                      class="insert-link"
-                      data-i18n="insertLink"
-                    ></button>
-                  </div>
-                  <div class="rich-preview" hidden>
-                    <span data-i18n="preview"></span>
-                    <div class="preview-body" inert></div>
-                  </div>
-                </div>
-                <div>
-                  <label
-                    class="label-for-text"
-                    data-i18n="searchPattern"
-                  ></label>
-                  <input
-                    type="text"
-                    class="copy-setting-input-search"
-                    data-i18n-placeholder="findHint"
-                    size="64"
-                  />
-                </div>
-                <div>
-                  <label class="label-for-text" data-i18n="replacement"></label>
-                  <input
-                    type="text"
-                    class="copy-setting-input-replace"
-                    data-i18n-placeholder="replaceHint"
-                    size="64"
-                  />
-                </div>
-                <div class="container">
-                  <div
-                    class="button copy-setting-remove"
+                <div class="row-head">
+                  <span class="grip" draggable="true" data-i18n-title="dragMove"
+                    >⠿</span
+                  >
+                  <button class="toggle" aria-expanded="true">
+                    <span class="copy-setting-title"></span
+                    ><strong class="row-name"></strong>
+                  </button>
+                  <button class="up" data-i18n-title="moveUp">↑</button
+                  ><button class="down" data-i18n-title="moveDown">↓</button>
+                  <button class="duplicate" data-i18n="duplicate"></button>
+                  <button
+                    class="copy-setting-remove"
                     data-i18n="remove"
-                  ></div>
+                  ></button>
+                </div>
+                <div class="row-editor">
+                  <div>
+                    <label class="label-for-text" data-i18n="name"></label>
+                    <input
+                      type="text"
+                      class="copy-setting-input-name"
+                      data-i18n-placeholder="buttonName"
+                      size="64"
+                    />
+                  </div>
+                  <div>
+                    <label class="label-for-text" data-i18n="plain"></label>
+                    <input
+                      type="text"
+                      class="copy-setting-input-output"
+                      data-i18n-placeholder="formatHint"
+                      size="64"
+                    />
+                  </div>
+                  <div class="variable-tools">
+                    <select
+                      class="variable"
+                      data-i18n-title="insertVar"
+                    ></select>
+                  </div>
+                  <div class="sample">
+                    <span data-i18n="plainSample"></span>
+                    <div class="plain-preview"></div>
+                  </div>
+                  <div class="rich-setting">
+                    <label>
+                      <span
+                        class="label-for-text"
+                        data-i18n="htmlOutput"
+                      ></span>
+                      <textarea
+                        class="copy-setting-input-html"
+                        rows="3"
+                        cols="56"
+                        placeholder='&lt;a href="${url_simple}"&gt;${boxdrive_win}&lt;/a&gt;'
+                      ></textarea>
+                    </label>
+                    <select
+                      class="variable"
+                      data-i18n-title="insertVar"
+                    ></select>
+                    <div class="rich-help">
+                      <span data-i18n="plainOnly"></span
+                      ><button
+                        type="button"
+                        class="insert-link"
+                        data-i18n="insertLink"
+                      ></button>
+                    </div>
+                    <div class="rich-preview" hidden>
+                      <span data-i18n="preview"></span>
+                      <div class="preview-body" inert></div>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      class="label-for-text"
+                      data-i18n="searchPattern"
+                    ></label>
+                    <input
+                      type="text"
+                      class="copy-setting-input-search"
+                      data-i18n-placeholder="findHint"
+                      size="64"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="label-for-text"
+                      data-i18n="replacement"
+                    ></label>
+                    <input
+                      type="text"
+                      class="copy-setting-input-replace"
+                      data-i18n-placeholder="replaceHint"
+                      size="64"
+                    />
+                  </div>
                 </div>
               </div>
             </template>
           </div>
           <div class="container">
-            <div id="add-copy-setting" class="button" data-i18n="addCopy"></div>
+            <button id="add-copy-setting" data-i18n="addCopy"></button>
           </div>
 
           <div class="panel-description" data-i18n="htmlHelp"></div>
@@ -297,7 +353,11 @@
           <div class="panel-description" data-i18n="conversionIntro"></div>
           <h2 class="panel-h2" data-i18n="rules"></h2>
           <div id="search-replace-container">
-            <div id="addInputPair" class="button" data-i18n="addRow"></div>
+            <button
+              id="addInputPair"
+              class="button"
+              data-i18n="addRow"
+            ></button>
           </div>
         </div>
 
@@ -322,7 +382,11 @@
             </table>
           </div>
           <div class="container">
-            <div id="add-badge-setting" class="button" data-i18n="addRow"></div>
+            <button
+              id="add-badge-setting"
+              class="button"
+              data-i18n="addRow"
+            ></button>
           </div>
           <template id="badge-setting-template">
             <tr class="badge-setting-container">
@@ -379,6 +443,13 @@
         </div>
 
         <div class="panel">
+          <label class="theme-picker"
+            ><strong data-i18n="themeLabel"></strong
+            ><select id="theme">
+              <option value="system" data-i18n="system"></option>
+              <option value="light" data-i18n="light"></option>
+              <option value="dark" data-i18n="dark"></option></select
+          ></label>
           <div class="panel-description" data-i18n="appearanceIntro"></div>
           <div class="container">
             <input type="checkbox" id="detailed-datetime" />
@@ -390,23 +461,31 @@
 
         <div class="panel">
           <div class="container">
-            <div id="export" class="button" data-i18n="exportOptions"></div>
-            <div id="import" class="button" data-i18n="importOptions"></div>
+            <button
+              id="export"
+              class="button"
+              data-i18n="exportOptions"
+            ></button>
+            <button
+              id="import"
+              class="button"
+              data-i18n="importOptions"
+            ></button>
           </div>
         </div>
 
         <div class="panel">
           <div class="container">
-            <div
+            <button
               id="clearAccessToken"
               class="button"
               data-i18n="clearAccess"
-            ></div>
-            <div
+            ></button>
+            <button
               id="clearRefreshToken"
               class="button"
               data-i18n="clearRefresh"
-            ></div>
+            ></button>
           </div>
         </div>
       </div>
@@ -414,6 +493,7 @@
 
     <footer id="save-bar">
       <div role="status">
+        <button hidden id="undo-remove" data-i18n="undoRemove"></button>
         <strong id="unsaved" hidden data-i18n="unsavedChanges"></strong>
         <div id="status"></div>
       </div>
@@ -425,6 +505,7 @@
     <script src="rich-text.js"></script>
     <script src="presets.js"></script>
     <script src="setup.js"></script>
+    <script src="copy-editor.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

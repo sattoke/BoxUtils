@@ -599,8 +599,7 @@ for (const lang of ["ja", "en", "fr"]) {
       await page.goto("https://app.box.com/file/111");
       const popup = await openPopup();
       await expect(popup.locator("#name0")).toHaveText("自分の設定 / Custom");
-      await expect(popup.locator("#open_folder img")).toHaveAttribute(
-        "alt",
+      await expect(popup.locator("#open_folder")).toHaveAccessibleName(
         ja ? "フォルダを開く" : "Open folder",
       );
       await popup.locator("#open_file").dispatchEvent("click");
@@ -704,6 +703,7 @@ test("初期設定、目的別の案内、Helper の検出とプリセットの�
     await goal.selectOption("clipboard");
     await expect(options.locator("#connect")).toBeHidden();
     await expect(options.locator("#helper-status")).toContainText("0.5.0");
+    await expect(options.locator("#helper-summary")).toContainText("接続済み");
     await expect(options.locator("#drive-status")).toContainText(
       "D:\\Company\\Box",
     );
@@ -812,6 +812,7 @@ test("認証情報の移行、接続テスト、再認証、設定の配布と�
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
     await expect(options.locator("#auth-status")).toContainText("保存済み");
+    await expect(options.locator("#box-summary")).toContainText("認証情報あり");
     const appearance = options.locator('.tab[data-i18n="appearance"]');
     await appearance.click();
     await options.locator("#detailed-datetime").check();
@@ -824,6 +825,7 @@ test("認証情報の移行、接続テスト、再認証、設定の配布と�
     await expect(options.locator("#auth-status")).toContainText("接続済み");
     await expect(options.locator(".tab.modified")).toHaveCount(1);
     await expect(appearance).toHaveClass(/modified/);
+    await expect(options.locator("#box-summary")).toContainText("接続済み");
     await appearance.click();
     await options.locator("#detailed-datetime").uncheck();
     await expect(options.locator("#unsaved")).toBeHidden();
@@ -979,5 +981,74 @@ test("コピー設定は2列で並び、多いときだけコピー欄がスク�
       await expect(popup.locator("#open_folder")).toBeInViewport();
       await popup.close();
     }
+  });
+});
+
+test("コピー設定の並べ替え・複製・復元とテーマを保存しポップアップへ反映する", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="pathCopy"]').click();
+    const rows = options.locator(".copy-setting");
+    const names = rows.locator(".row-name");
+    const first = rows.first();
+    await expect(rows).toHaveCount(5);
+    const initial = await names.allTextContents();
+    await expect(first.locator(".row-editor")).toBeHidden();
+    await first.locator(".toggle").click();
+    await expect(first.locator(".row-editor")).toBeVisible();
+    await first.locator(".toggle").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await first.evaluate((row) => row.scrollIntoView({block:"center"}));
+    await first.locator(".grip").dragTo(rows.nth(2).locator(".row-head"), {
+      targetPosition: { x: 60, y: 6 },
+    });
+    await expect(names.nth(1)).toHaveText(initial[0]);
+    await first.locator(".down").click();
+    await expect(names).toHaveText(initial);
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await rows.last().locator(".duplicate").click();
+    await expect(rows).toHaveCount(6);
+    const last = rows.last();
+    await last.locator(".copy-setting-input-name").fill("Sample");
+    await last.locator(".copy-setting-input-output").fill("");
+    await last.locator(".variable").first().selectOption("${file_name}");
+    await expect(last.locator(".plain-preview")).toHaveText("設計仕様書.xlsx");
+    await expect(last.locator(".preview-body a")).toHaveAttribute("href","https://app.box.com/file/123");
+    await last.locator(".copy-setting-remove").click();
+    await options.locator("#undo-remove").click();
+    await expect(names.last()).toHaveText("Sample");
+    await last.locator(".up").click();
+    await options.locator('.tab[data-i18n="appearance"]').click();
+    await options.locator("#theme").selectOption("dark");
+    await expect(options.locator("html")).toHaveCSS("color-scheme","dark");
+    await expect(options.locator(".tab.modified")).toHaveCount(2);
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await options.reload();
+    await expect(options.locator("#theme")).toHaveValue("dark");
+    await expect(names.nth(4)).toHaveText("Sample");
+    await page.goto("https://app.box.com/file/123");
+    const popup = await openPopup();
+    await expect(popup.locator("html")).toHaveCSS("color-scheme","dark");
+    await expect(popup.locator("#name4")).toHaveText("Sample");
+  });
+});
+
+test("Chrome のツールバーからポップアップが開き、表示が完了する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    // A tab loading popup.html does not reproduce Chrome's hidden startup state.
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await page.goto("https://app.box.com/file/123");
+    await page.bringToFront();
+    await worker.evaluate(() => chrome.action.openPopup());
+    await expect.poll(() => options.evaluate(() => {
+      const [popup] = chrome.extension.getViews({ type: "popup" });
+      return popup?.document.readyState === "complete" &&
+        popup.document.visibilityState === "visible" &&
+        popup.document.querySelector("#open-options")?.offsetWidth > 0 &&
+        popup.document.querySelector(".copy-type")?.offsetHeight > 0;
+    })).toBe(true);
   });
 });

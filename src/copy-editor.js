@@ -1,0 +1,220 @@
+"use strict";
+
+const copyList = byId("copy-settings-container");
+const removedCopies = [];
+const copyFields = {
+  name: "name",
+  output: "output",
+  html: "htmlOutput",
+  search: "search",
+  replace: "replace",
+};
+
+function readCopy(row) {
+  const copy = {};
+  for (const [field, key] of Object.entries(copyFields))
+    copy[key] = row.querySelector(".copy-setting-input-" + field).value;
+  if (!copy.htmlOutput) delete copy.htmlOutput;
+  return copy;
+}
+
+function renumberCopies() {
+  const rows = copyList.querySelectorAll(".copy-setting");
+  rows.forEach((row, i) => {
+    row.querySelector(".copy-setting-title").textContent = msg(
+      "copySetting",
+      String(i + 1),
+    );
+    row.querySelector(".up").disabled = i === 0;
+    row.querySelector(".down").disabled = i === rows.length - 1;
+  });
+  byId("undo-remove").hidden = !removedCopies.length;
+}
+
+function expandCopy(row, open) {
+  row.querySelector(".toggle").setAttribute("aria-expanded", String(open));
+  row.querySelector(".row-editor").hidden = !open;
+}
+
+function moveCopy(row, before) {
+  copyList.insertBefore(row, before);
+  renumberCopies();
+  row.querySelector(".toggle").focus({ preventScroll: true });
+  row.querySelector(".row-head").scrollIntoView({ block: "nearest" });
+}
+
+function addCopySetting(preset = {}, before = null, open = true) {
+  const row = byId("copy-setting-template").content.firstElementChild.cloneNode(
+    true,
+  );
+  for (const [field, key] of Object.entries(copyFields)) {
+    const input = row.querySelector(".copy-setting-input-" + field);
+    input.value = preset[key] ?? "";
+    input.setAttribute(
+      "aria-label",
+      input.parentElement.querySelector(".label-for-text").textContent,
+    );
+  }
+  const name = row.querySelector(".copy-setting-input-name");
+  const syncName = () =>
+    (row.querySelector(".row-name").textContent = name.value);
+  name.addEventListener("input", syncName);
+  syncName();
+  expandCopy(row, open);
+  row.querySelector(".toggle").onclick = () =>
+    expandCopy(row, row.querySelector(".row-editor").hidden);
+  row.querySelector(".up").onclick = () =>
+    moveCopy(row, row.previousElementSibling);
+  row.querySelector(".down").onclick = () =>
+    moveCopy(row, row.nextElementSibling.nextElementSibling);
+  row.querySelector(".duplicate").onclick = () => {
+    const duplicate = addCopySetting(readCopy(row), row.nextElementSibling);
+    duplicate.querySelector("input").select();
+    duplicate.querySelector(".row-head").scrollIntoView({ block: "start" });
+  };
+  row.querySelector(".copy-setting-remove").onclick = () => {
+    removedCopies.push({
+      row,
+      index: Array.from(copyList.children).indexOf(row),
+    });
+    row.remove();
+    renumberCopies();
+  };
+  for (const button of row.querySelectorAll(".up,.down"))
+    button.setAttribute("aria-label", button.title);
+  setupRichPreview(row);
+  copyList.insertBefore(row, before);
+  renumberCopies();
+  return row;
+}
+
+byId("undo-remove").onclick = () => {
+  const { row, index } = removedCopies.pop();
+  showTab("pathCopy");
+  row.dispatchEvent(new Event("rootsChanged"));
+  moveCopy(row, copyList.children[index] ?? null);
+};
+
+let dragging;
+copyList.addEventListener("dragstart", (event) => {
+  if (!event.target.matches(".grip")) return;
+  dragging = event.target.closest(".copy-setting");
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData(
+    "text/plain",
+    dragging.querySelector(".copy-setting-title").textContent,
+  );
+  event.dataTransfer.setDragImage(dragging.querySelector(".row-head"), 10, 12);
+});
+function clearDrop() {
+  copyList.querySelector("[data-drop]")?.removeAttribute("data-drop");
+}
+copyList.addEventListener("dragover", (event) => {
+  if (!dragging) return;
+  event.preventDefault();
+  const target = event.target.closest(".copy-setting");
+  clearDrop();
+  if (!target || target === dragging) return;
+  const rect = target.getBoundingClientRect();
+  target.dataset.drop =
+    event.clientY < rect.top + rect.height / 2 ? "before" : "after";
+});
+copyList.addEventListener("drop", (event) => {
+  if (!dragging) return;
+  event.preventDefault();
+  const target = copyList.querySelector("[data-drop]");
+  if (target)
+    moveCopy(
+      dragging,
+      target.dataset.drop === "before" ? target : target.nextElementSibling,
+    );
+  clearDrop();
+  dragging = null;
+});
+copyList.addEventListener("dragend", () => {
+  clearDrop();
+  dragging = null;
+});
+
+function setupRichPreview(row) {
+  const output = row.querySelector(".copy-setting-input-output");
+  const html = row.querySelector(".copy-setting-input-html");
+  const insert = row.querySelector(".insert-link");
+  const plain = row.querySelector(".plain-preview");
+  const rich = row.querySelector(".preview-body");
+  const paths = [...Object.keys(DRIVE_DEFAULTS), "boxdrive_win_file_url"];
+  const values = {
+    url: "https://app.box.com/file/123?example=1",
+    url_simple: "https://app.box.com/file/123",
+    file_name: msg("sampleFile"),
+  };
+  row.querySelectorAll(".variable").forEach((select, index) => {
+    const input = index === 0 ? output : html;
+    select.add(new Option(msg("insertVar"), ""));
+    for (const key of [...Object.keys(values), ...paths])
+      select.add(new Option("${" + key + "}"));
+    select.onchange = () => {
+      if (!select.value) return;
+      input.setRangeText(
+        select.value,
+        input.selectionStart,
+        input.selectionEnd,
+        "end",
+      );
+      select.selectedIndex = 0;
+      input.focus();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+  });
+  function update() {
+    insert.disabled = Boolean(html.value.trim());
+    row.querySelector(".rich-preview").hidden = !insert.disabled;
+    const roots = readDriveRoots();
+    if (!driveRoot("boxdrive_win_absolute", roots) && detectedRoot)
+      roots.boxdrive_win_absolute = detectedRoot;
+    for (const key of paths)
+      values[key] = drivePath(key, roots, [
+        msg("sampleFolder"),
+        values.file_name,
+      ]);
+    const { search, replace } = readCopy(row);
+    for (const [input, preview] of [
+      [output, plain],
+      [html, rich],
+    ]) {
+      try {
+        const missing = Array.from(
+          input.value.matchAll(/(?<!\$)\$\{(.*?)\}/g),
+        ).some(([, name]) => paths.includes(name) && !values[name]);
+        if (missing) preview.textContent = msg("previewRoot");
+        else if (input === html) {
+          if (insert.disabled)
+            rich.replaceChildren(
+              renderRichText({ format: html.value, values, search, replace }),
+            );
+        } else {
+          const expanded = output.value
+            .replace(/\\n/g, "\n")
+            .replace(/\\t/g, "\t")
+            .replace(/\\\\/g, "\\")
+            .replace(/(?<!\$)\$\{(.*?)\}/g, (_, key) =>
+              Object.hasOwn(values, key) ? values[key] : "",
+            )
+            .replace(/\$\$/g, "$");
+          plain.textContent = search
+            ? expanded.replace(new RegExp(search), replace)
+            : expanded;
+        }
+      } catch {
+        preview.textContent = msg("previewError");
+      }
+    }
+  }
+  insert.onclick = () => {
+    html.value = '<a href="${url_simple}">${boxdrive_win}</a>';
+    html.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  row.addEventListener("input", update);
+  row.addEventListener("rootsChanged", update);
+  update();
+}
