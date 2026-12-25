@@ -40,10 +40,43 @@ code {
   cursor: pointer;
 }
 
+#save-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #222c36;
+  border-top: 1px solid #8797a6;
+}
+
+html {
+  scroll-padding-bottom: 90px;
+}
+
+#unsaved {
+  color: #ffcf70;
+}
+
+.tab.modified {
+  box-shadow: inset 0 3px #ffcf70;
+  color: #ffcf70;
+}
+
 .save {
-  width: 100%;
-  margin: 0.5em;
-  font-size: 2em;
+  margin: 0;
+  padding: 8px 26px;
+  font-size: 1.2em;
+  background: #1266aa;
+  border: 1px solid #85bcf1;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.save:hover {
+  background: #15548a;
 }
 
 .tab-group {

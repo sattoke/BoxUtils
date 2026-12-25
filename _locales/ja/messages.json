@@ -703,5 +703,14 @@
   },
   "testHelp": {
     "message": "「認証情報を保存して接続テスト」を押し、Box でアクセスを許可します。権限変更後は「再認証」を押します。"
+  },
+  "unsavedChanges": {
+    "message": "未保存の変更があります"
+  },
+  "incompleteRule": {
+    "message": "検索文字列と置換文字列の両方を入力してください。"
+  },
+  "discardForImport": {
+    "message": "設定をインポートすると未保存の変更は破棄されます。続けますか？"
   }
 }

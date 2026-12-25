@@ -497,6 +497,7 @@ test("端末のルートを保存し、Windows の絶対パスと file リンク
     const absolute = options.locator("#boxdrive_win_absolute");
     await absolute.fill("relative");
     await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeVisible();
     await expect(absolute).toHaveJSProperty(
       "validationMessage",
       "D:\\Box などの Windows のルートフォルダを入力してください。",
@@ -709,6 +710,7 @@ test("初期設定、目的別の案内、Helper の検出とプリセットの�
     await expect(options.locator("#use-diff")).toBeHidden();
     await goal.selectOption("diff");
     await options.locator("#use-diff").click();
+    await expect(options.locator(".tab.modified")).toHaveCount(1);
     await expect(options.locator("#diff-command-options")).toHaveValue(
       '"C:\\Tools\\WinMergeU.exe"',
     );
@@ -810,8 +812,22 @@ test("認証情報の移行、接続テスト、再認証、設定の配布と�
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
     await expect(options.locator("#auth-status")).toContainText("保存済み");
+    const appearance = options.locator('.tab[data-i18n="appearance"]');
+    await appearance.click();
+    await options.locator("#detailed-datetime").check();
+    await options.locator(".tab").first().click();
+    await options.locator("#registration > summary").click();
+    await options.locator("#clientId").press("End");
+    await options.locator("#clientId").press("Space");
+    await expect(options.locator(".tab.modified")).toHaveCount(2);
     await options.locator("#connect").click();
     await expect(options.locator("#auth-status")).toContainText("接続済み");
+    await expect(options.locator(".tab.modified")).toHaveCount(1);
+    await expect(appearance).toHaveClass(/modified/);
+    await appearance.click();
+    await options.locator("#detailed-datetime").uncheck();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await options.locator(".tab").first().click();
     await options.locator("#reauth").click();
     await expect.poll(() => worker.evaluate(() => signIns)).toBe(2);
     await expect(options.locator("#auth-status")).toContainText("接続済み");
@@ -872,5 +888,56 @@ test("認証情報の移行、接続テスト、再認証、設定の配布と�
         ),
       ),
     ).toEqual([]);
+  });
+});
+
+test("未保存のタブを示し、閉じる操作のキャンセルと保存に対応する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    const indicator = options.locator("#unsaved");
+    const tab = (key) => options.locator('.tab[data-i18n="' + key + '"]');
+    await expect(options.locator("#preset-count")).toContainText("5 件");
+    await options.locator("#goal").selectOption("path");
+    await expect(indicator).toBeHidden();
+    await tab("appearance").click();
+    const date = options.locator("#detailed-datetime");
+    await date.check();
+    await expect(indicator).toBeVisible();
+    await expect(tab("appearance")).toHaveClass(/modified/);
+    await tab("pathCopy").click();
+    await options.locator("#add-copy-setting").click();
+    await expect(options.locator(".tab.modified")).toHaveCount(2);
+    await options.locator(".copy-setting-remove").last().click();
+    await expect(options.locator(".tab.modified")).toHaveCount(1);
+    await tab("appearance").click();
+    await date.uncheck();
+    await expect(indicator).toBeHidden();
+    await tab("diff").click();
+    await options.locator("#diff-command-options").fill("compare");
+    await expect(indicator).toBeVisible();
+    await options.evaluate(() => {
+      const sync = chrome.storage.sync;
+      const original = sync.set.bind(sync);
+      sync.set = async () => {
+        sync.set = original;
+        throw new Error("Simulated save failure");
+      };
+    });
+    await options.locator("#save").click();
+    await expect(options.locator("#status")).toContainText("保存できません");
+    await expect(indicator).toBeVisible();
+    const closing = options.waitForEvent("dialog");
+    await options.close({ runBeforeUnload: true });
+    const dialog = await closing;
+    expect(dialog.type()).toBe("beforeunload");
+    await dialog.dismiss();
+    await expect(options.locator("#diff-command-options")).toHaveValue("compare");
+    await options.locator("#save").click();
+    await expect(indicator).toBeHidden();
+    await expect(options.locator(".tab.modified")).toHaveCount(0);
+    await options.reload();
+    await expect(options.locator("#diff-command-options")).toHaveValue("compare");
+    await expect(indicator).toBeHidden();
   });
 });

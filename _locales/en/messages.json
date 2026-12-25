@@ -703,5 +703,14 @@
   },
   "testHelp": {
     "message": "Save your credentials and test the connection, then grant access in Box. Reauthorize after changing scopes."
+  },
+  "unsavedChanges": {
+    "message": "Unsaved changes"
+  },
+  "incompleteRule": {
+    "message": "Enter both the search and replacement strings."
+  },
+  "discardForImport": {
+    "message": "Importing settings will discard unsaved changes. Continue?"
   }
 }

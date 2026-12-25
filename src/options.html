@@ -412,10 +412,13 @@
       </div>
     </div>
 
-    <div id="status"></div>
-    <div class="container">
-      <div id="save" class="button save" data-i18n="save"></div>
-    </div>
+    <footer id="save-bar">
+      <div role="status">
+        <strong id="unsaved" hidden data-i18n="unsavedChanges"></strong>
+        <div id="status"></div>
+      </div>
+      <button id="save" class="button save" data-i18n="save"></button>
+    </footer>
 
     <script src="localize.js"></script>
     <script src="drive-path.js"></script>

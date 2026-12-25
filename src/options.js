@@ -2,6 +2,72 @@
 
 const STORAGE_VERSION = 2;
 
+// Compare editable fields in display order, including dynamically added rows.
+// Keep the baseline in this page only. Never persist it in exported settings.
+const savedPanels = new Map();
+let previousAuthStatus;
+
+function panelValues(panel) {
+  return Array.from(
+    panel.querySelectorAll("input:not([readonly]), textarea"),
+    (field) => field.type === "checkbox" ? field.checked : field.value,
+  );
+}
+
+function warnBeforeLeaving(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function updateUnsaved() {
+  const tabs = document.querySelectorAll(".tab");
+  let unsaved = false;
+  let index = 0;
+  for (const [panel, saved] of savedPanels) {
+    const values = panelValues(panel);
+    const changed =
+      values.length !== saved.length ||
+      values.some((value, i) => value !== saved[i]);
+    tabs[index++].classList.toggle("modified", changed);
+    if (panel.id === "setup" && credentialsEdited !== changed) {
+      const status = byId("auth-status");
+      if (changed) {
+        previousAuthStatus = status.textContent;
+        status.textContent = msg("saveHint");
+      } else if (status.textContent === msg("saveHint")) {
+        status.textContent = previousAuthStatus;
+      }
+      credentialsEdited = changed;
+    }
+    unsaved ||= changed;
+  }
+  const indicator = byId("unsaved");
+  if (indicator.hidden === !unsaved) return;
+  indicator.hidden = !unsaved;
+  if (unsaved) byId("status").textContent = "";
+  document.title = (unsaved ? "● " : "") + msg("optionsTitle");
+  if (unsaved) window.addEventListener("beforeunload", warnBeforeLeaving);
+  else window.removeEventListener("beforeunload", warnBeforeLeaving);
+}
+
+function markSaved(panel) {
+  for (const item of panel ? [panel] : document.querySelectorAll(".panel"))
+    savedPanels.set(item, panelValues(item));
+  updateUnsaved();
+}
+
+function trackChanges() {
+  markSaved();
+  document.addEventListener("input", updateUnsaved);
+  document.addEventListener("change", updateUnsaved);
+  const rows = new MutationObserver(updateUnsaved);
+  for (const id of [
+    "copy-settings-container",
+    "search-replace-container",
+    "badge-settings-container",
+  ]) rows.observe(byId(id), { childList: true });
+}
+
 function readDriveRoots() {
   const roots = {};
   for (const name of Object.keys(DRIVE_DEFAULTS)) {
@@ -45,6 +111,30 @@ function validateDriveRoots(roots) {
 async function saveOptions() {
   const driveRoots = readDriveRoots();
   if (!validateDriveRoots(driveRoots)) return;
+  for (const field of document.querySelectorAll("#search-replace-container input")) {
+    const pair = field.parentElement.querySelectorAll("input");
+    if (!field.value && (pair[0].value || pair[1].value)) {
+      showTab("conversion");
+      field.setCustomValidity(msg("incompleteRule"));
+      field.reportValidity();
+      field.setCustomValidity("");
+      return;
+    }
+  }
+  const panels = document.querySelector(".panel-group");
+  panels.inert = true;
+  byId("save").disabled = true;
+  try {
+    await persistOptions(driveRoots);
+  } catch {
+    byId("status").textContent = msg("saveError");
+  } finally {
+    panels.inert = false;
+    byId("save").disabled = false;
+  }
+}
+
+async function persistOptions(driveRoots) {
   try {
     await chrome.storage.local.set({ driveRoots });
   } catch {
@@ -55,8 +145,8 @@ async function saveOptions() {
   if (credentialsEdited) {
     try {
       await setupCall("save", credentials());
-      credentialsEdited = false;
       await refreshAuthStatus();
+      markSaved(byId("setup"));
     } catch (error) {
       document.getElementById("status").textContent = error.message;
       return;
@@ -137,28 +227,21 @@ async function saveOptions() {
     diffCommandOptions: document.getElementById("diff-command-options").value,
   };
 
-  await chrome.storage.sync.set(
-    {
-      initialized: true,
-      storageVersion: STORAGE_VERSION,
-      copySettings: copySettings,
-      detailedDateTime: detailedDateTime,
-      pathConversionRules: pathConversionRules,
-      badgeSettings: badgeSettings,
-      diffSettings: diffSettings,
-    },
-    () => {
-      const status = document.getElementById("status");
-      if (chrome.runtime.lastError) {
-        status.textContent = chrome.i18n.getMessage("saveError");
-        return;
-      }
-      status.textContent = chrome.i18n.getMessage("saved");
-      setTimeout(() => {
-        status.textContent = "";
-      }, 750);
-    },
-  );
+  await chrome.storage.sync.set({
+    initialized: true,
+    storageVersion: STORAGE_VERSION,
+    copySettings,
+    detailedDateTime,
+    pathConversionRules,
+    badgeSettings,
+    diffSettings,
+  });
+  markSaved();
+  const status = byId("status");
+  status.textContent = msg("saved");
+  setTimeout(() => {
+    if (status.textContent === msg("saved")) status.textContent = "";
+  }, 750);
 }
 
 /**
@@ -529,7 +612,9 @@ async function importOptions() {
       !confirm(chrome.i18n.getMessage("confirmDiffImport"))
     )
       delete settings.diffSettings;
+    if (!byId("unsaved").hidden && !confirm(msg("discardForImport"))) return;
     await chrome.storage.sync.set(settings);
+    window.removeEventListener("beforeunload", warnBeforeLeaving);
   } catch {
     document.getElementById("status").textContent =
       chrome.i18n.getMessage("importError");
@@ -567,6 +652,7 @@ function addTabEvent() {
 document.addEventListener("DOMContentLoaded", async () => {
   await restoreOptions();
   initializeSetup();
+  trackChanges();
 });
 document.addEventListener("DOMContentLoaded", addTabEvent, false);
 document.getElementById("save").addEventListener("click", saveOptions);
@@ -637,7 +723,7 @@ function setupRichPreview(setting) {
   }
   insert.addEventListener("click", () => {
     input.value = '<a href="${url_simple}">${boxdrive_win}</a>';
-    update();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   setting.addEventListener("input", update);
   setting.addEventListener("rootsChanged", update);

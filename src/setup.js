@@ -125,8 +125,8 @@ async function handleAuth(action) {
       action,
       action === "disconnect" ? {} : credentials(),
     );
-    credentialsEdited = false;
     await refreshAuthStatus();
+    markSaved(byId("setup"));
     status.textContent = msg(
       action === "disconnect"
         ? result.revoked
@@ -160,7 +160,7 @@ async function checkHelper() {
   byId("use-diff").onclick = () => {
     byId("diff-command-options").value = '"' + result.diff + '"';
     showTab("diff");
-    byId("status").textContent = msg("saveHint");
+    updateUnsaved();
   };
   byId("drive-roots").dispatchEvent(new Event("input"));
 }
@@ -215,11 +215,6 @@ function initializeSetup() {
       }
     };
   }
-  for (const id of ["clientId", "clientSecret"])
-    byId(id).oninput = () => {
-      credentialsEdited = true;
-      byId("auth-status").textContent = msg("saveHint");
-    };
   for (const action of ["connect", "reauth", "disconnect"])
     byId(action).onclick = () => handleAuth(action);
   byId("probe").onclick = checkHelper;
@@ -244,7 +239,6 @@ function initializeSetup() {
       showTab("pathCopy");
       row.scrollIntoView({ block: "center" });
       row.querySelector("input").focus();
-      byId("status").textContent = msg("saveHint");
     };
   }
   updatePlan();
