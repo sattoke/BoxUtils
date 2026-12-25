@@ -941,3 +941,43 @@ test("未保存のタブを示し、閉じる操作のキャンセルと保存�
     await expect(indicator).toBeHidden();
   });
 });
+
+test("コピー設定は2列で並び、多いときだけコピー欄がスクロールする", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/123");
+    for (const count of [5, 10, 31]) {
+      if (count !== 5) {
+        await worker.evaluate(async (count) => {
+          const copySettings = Array.from({ length: count }, (_, i) => ({
+            name: i === 0 ? "長い名前".repeat(20) : "Copy " + i,
+            output: "${url}",
+          }));
+          await chrome.storage.sync.set({ copySettings });
+        }, count);
+      }
+      const popup = await openPopup();
+      await popup.setViewportSize({ width: 380, height: 600 });
+      const list = popup.locator("#copy-settings-buttons");
+      await expect(list.locator("button")).toHaveCount(count);
+      const layout = await list.evaluate((list) => {
+        const [first, second] = list.children;
+        return {
+          height: document.body.offsetHeight,
+          columns: first.offsetTop === second.offsetTop && first.offsetLeft < second.offsetLeft,
+          fullWidth: list.lastElementChild.offsetWidth === list.clientWidth,
+          horizontal: list.scrollWidth > list.clientWidth,
+          vertical: list.scrollHeight > list.clientHeight,
+        };
+      });
+      expect(layout.height).toBeLessThanOrEqual(590);
+      expect(layout.columns).toBe(true);
+      expect(layout.fullWidth).toBe(count % 2 === 1);
+      expect(layout.horizontal).toBe(false);
+      expect(layout.vertical).toBe(count === 31);
+      await list.locator("button").last().scrollIntoViewIfNeeded();
+      await expect(popup.locator("#open-options")).toBeInViewport();
+      await expect(popup.locator("#open_folder")).toBeInViewport();
+      await popup.close();
+    }
+  });
+});

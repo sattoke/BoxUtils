@@ -26,7 +26,8 @@ function startProgress() {
   progress.className = "running";
   failure.textContent = "";
   historyList.replaceChildren();
-  window.scrollTo(0, 0);
+  progress.scrollTop = 0;
+  progress.querySelector("details").open = false;
 
   function update(now, state = chrome.i18n.getMessage("running")) {
     total.textContent = duration(now - start);
@@ -162,7 +163,8 @@ async function setText() {
   state.copies.forEach(({ name, reason }, index) => {
     const item = template.content.cloneNode(true);
     const button = item.querySelector(".copy-type");
-    button.textContent = name;
+    button.querySelector("span").textContent = name;
+    button.title = name;
     button.id = `name${index}`;
     button.dataset.index = index;
     setAvailability(button, reason);

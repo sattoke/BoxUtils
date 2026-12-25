@@ -4,12 +4,15 @@
     <meta charset="utf-8" />
     <title>BoxUtils</title>
     <link rel="stylesheet" type="text/css" href="popup.css" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@48,400,0,0"
-    />
   </head>
   <body>
+    <header>
+      <strong>BoxUtils</strong>
+      <button type="button" id="open-options">
+        <span aria-hidden="true">⚙︎</span>
+        <span data-i18n="options"></span>
+      </button>
+    </header>
     <section id="progress" hidden>
       <div id="status" role="status"></div>
       <div id="failure" role="alert"></div>
@@ -23,67 +26,60 @@
       </details>
     </section>
     <main id="actions">
-      <header>
-        <strong>BoxUtils</strong>
-        <button type="button" id="open-options">
-          <span aria-hidden="true">⚙︎</span>
-          <span data-i18n="options"></span>
-        </button>
-      </header>
       <div id="notice" role="status" hidden></div>
       <div id="message" class="message"></div>
-      <div data-i18n-title="openLocation">
-        <span class="material-symbols-rounded"> language </span>
-        <span class="material-symbols-rounded"> arrow_forward </span>
-        <span class="material-symbols-rounded"> window </span>
-      </div>
+      <h2 data-i18n="openLocation"></h2>
       <div class="button-group">
         <button id="open_folder" class="open_type" disabled>
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
+            aria-hidden="true"
             data-i18n-alt="openFolder"
-            data-i18n-title="openFolder"
           />
+          <span data-i18n="openFolder"></span>
         </button>
-        <button id="open_file" class="open_type" disabled>
+        <button
+          data-i18n-title="openFile"
+          id="open_file"
+          class="open_type"
+          disabled
+        >
           <img
             src="../icons/baseline_file_open_white_48dp.png"
+            aria-hidden="true"
             data-i18n-alt="openFile"
-            data-i18n-title="openFile"
           />
+          <span data-i18n="openFileLabel"></span>
         </button>
       </div>
-      <div data-i18n-title="openClipboard">
-        <span class="material-symbols-rounded"> content_paste </span>
-        <span class="material-symbols-rounded"> arrow_forward </span>
-        <span class="material-symbols-rounded"> window </span>
-      </div>
+      <h2 data-i18n="openClipboard"></h2>
       <div class="button-group">
         <button id="open_folder_from_clipboard" class="open_type">
           <img
             src="../icons/baseline_folder_open_white_48dp.png"
+            aria-hidden="true"
             data-i18n-alt="openFolder"
-            data-i18n-title="openFolder"
           />
+          <span data-i18n="openFolder"></span>
         </button>
-        <button id="open_file_from_clipboard" class="open_type">
+        <button
+          data-i18n-title="openFile"
+          id="open_file_from_clipboard"
+          class="open_type"
+        >
           <img
             src="../icons/baseline_file_open_white_48dp.png"
+            aria-hidden="true"
             data-i18n-alt="openFile"
-            data-i18n-title="openFile"
           />
+          <span data-i18n="openFileLabel"></span>
         </button>
       </div>
-      <div data-i18n-title="copyLocation">
-        <span class="material-symbols-rounded"> language </span>
-        <span class="material-symbols-rounded"> arrow_forward </span>
-        <span class="material-symbols-rounded"> content_paste </span>
-      </div>
-      <div id="copy-settings-buttons">
-        <template id="copy-setting-button-template">
-          <button class="copy-type"></button>
-        </template>
-      </div>
+      <h2 data-i18n="copyLocation"></h2>
+      <div id="copy-settings-buttons"></div>
+      <template id="copy-setting-button-template">
+        <button class="copy-type"><span></span></button>
+      </template>
     </main>
     <script src="localize.js"></script>
     <script src="popup.js"></script>

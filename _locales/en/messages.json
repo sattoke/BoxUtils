@@ -428,6 +428,9 @@
   "openFolder": {
     "message": "Open folder"
   },
+  "openFileLabel": {
+    "message": "Open file"
+  },
   "openFile": {
     "message": "Open file in the associated local app."
   },

@@ -2,11 +2,16 @@ body {
   color: #fff;
   padding: 0;
   margin: 0;
-  width: 200px;
-  background-color: #000;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: 590px;
+  font-size: 13px;
+  background: #111923;
 }
 
 header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,62 +41,95 @@ header {
   line-height: 1;
 }
 
-.button-group {
+#actions {
   display: flex;
-  margin: 5px;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 10px 10px;
 }
 
-.open_type {
-  display: block;
-  color: #fff;
-  background-color: #333;
-  padding: 0;
-  margin: 0;
-  text-align: center;
-  width: 50%;
+h2 {
+  margin: 10px 0 5px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #bfd2e4;
 }
 
-.open_type:enabled:hover {
-  background-color: #777;
+.button-group,
+#copy-settings-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.button-group {
+  flex: none;
+}
+
+.open_type,
+.copy-type {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  min-height: 38px;
+  color: white;
+  background: #2b3a4b;
+  border-radius: 6px;
+}
+
+.open_type img {
+  width: 20px;
+  height: 20px;
+}
+
+#copy-settings-buttons {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .copy-type {
-  width: calc(100% - 10px);
-  display: block;
-  color: #fff;
-  background-color: #333;
-  padding: 20px;
-  margin: 5px;
-  text-align: center;
+  background: #214665;
+  line-height: 16px;
 }
 
-.copy-type:enabled:hover {
-  background-color: #777;
+.copy-type:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.copy-type span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+button:enabled {
+  cursor: pointer;
+}
+
+#actions button:enabled:hover {
+  background: #39668c;
+}
+
+button:focus-visible {
+  outline: 2px solid #99dbff;
+  outline-offset: -2px;
 }
 
 .message {
   display: none;
-  color: #e05c5c;
-  margin: 5px;
-}
-
-a {
-  color: #4981b1;
-}
-
-.convert-open {
-  display: flex;
-  margin: 5px;
-}
-
-.path-conversion-input {
-  width: 100%;
+  color: #ffc2bd;
+  margin-top: 8px;
 }
 
 #progress {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
   padding: 10px;
   background: #152434;
   border-bottom: 2px solid #64baff;
@@ -147,8 +185,6 @@ summary {
 }
 
 #history {
-  max-height: 145px;
-  overflow-y: auto;
   padding-left: 22px;
   margin: 4px 0;
 }

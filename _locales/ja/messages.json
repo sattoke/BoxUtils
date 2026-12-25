@@ -428,6 +428,9 @@
   "openFolder": {
     "message": "フォルダを開く"
   },
+  "openFileLabel": {
+    "message": "ファイルを開く"
+  },
   "openFile": {
     "message": "関連付けられたアプリでファイルを開く"
   },
