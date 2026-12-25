@@ -8,6 +8,10 @@ const historyList = document.getElementById("history");
 const total = document.getElementById("total");
 const elapsed = document.getElementById("elapsed");
 
+document.getElementById("open-options").addEventListener("click", () => {
+  chrome.runtime.openOptionsPage();
+});
+
 function duration(ms) {
   return ms < 1000
     ? Math.round(ms) + " ms"
@@ -149,11 +153,7 @@ async function setText() {
 
   const message = document.getElementById("message");
   if (state.needsSetup) {
-    const link = document.createElement("a");
-    link.href = chrome.runtime.getURL("src/options.html");
-    link.textContent = chrome.i18n.getMessage("options");
-    link.target = "_blank";
-    message.append(chrome.i18n.getMessage("setup"), " ", link);
+    message.textContent = chrome.i18n.getMessage("setup");
     message.style.display = "block";
   }
 

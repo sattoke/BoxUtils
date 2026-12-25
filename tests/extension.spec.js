@@ -260,6 +260,22 @@ test("コピー先との通信失敗と貼り付け失敗で閉じずに再操�
   });
 });
 
+test("Box 以外でもポップアップからオプションを開ける", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    const url = new URL("options.html", worker.url()).href;
+    await page.goto("data:text/html,Outside");
+    const popup = await openPopup();
+    for (const tab of page.context().pages()) {
+      if (tab.url() === url) await tab.close();
+    }
+    const opened = page.context().waitForEvent("page");
+    await popup.getByRole("button", { name: "オプション" }).click();
+    const options = await opened;
+    await expect(options).toHaveURL(url);
+    await expect(options.locator("#setup")).toBeVisible();
+  });
+});
+
 test("Box以外ではクリップボード操作のみ、検索結果ではURLコピーも利用できる", async () => {
   await withExtension(async ({ worker, page, openPopup }) => {
     await worker.evaluate(async () => {
@@ -592,6 +608,9 @@ for (const lang of ["ja", "en", "fr"]) {
       );
       await expect(popup.locator("#failure")).toContainText(
         ja ? "アクセストークンを更新" : "Refreshing the access token",
+      );
+      await expect(popup.locator("#open-options")).toHaveAccessibleName(
+        ja ? "オプション" : "Options",
       );
       await expect(popup.locator("summary")).toHaveText(
         ja ? "処理履歴" : "History",

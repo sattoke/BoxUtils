@@ -6,6 +6,36 @@ body {
   background-color: #000;
 }
 
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 5px 4px 9px;
+  background: #152434;
+}
+
+#open-options {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
+  background: transparent;
+  color: #bce4ff;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#open-options:hover,
+#open-options:focus-visible {
+  background: #344d66;
+  color: white;
+}
+
+#open-options [aria-hidden] {
+  font-size: 17px;
+  line-height: 1;
+}
+
 .button-group {
   display: flex;
   margin: 5px;
