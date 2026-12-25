@@ -74,7 +74,7 @@ chrome ウェブストアからインストールする方法と、GitHubにあ�
 
 ## Windows との連携
 
-1. [BoxUtilsHelper](https://github.com/sattoke/BoxUtilsHelper/releases) のインストーラーを Windows で実行する。拡張機能 ID は「セットアップ」で確認・コピーできる。
+1. [BoxUtilsHelper](https://github.com/sattoke/BoxUtilsHelper/releases) のインストーラーを Windows で実行する。Chrome ウェブストア版は初期選択のまま進める。展開した拡張機能を使う場合は「開発者向け」を選び、「セットアップ」からコピーした拡張機能 ID を貼り付ける。
 1. 「接続を確認」を押す。バージョン表示と自動検出には Helper 0.5.0 以降を使う。候補が見つからない場合は「パスのコピー」や差分設定で手動指定できる。
 1. 差分表示を使う場合は、検出した比較ツールのパスを確認して設定に反映し、「保存」を押す。
 

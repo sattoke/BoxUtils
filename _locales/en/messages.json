@@ -648,7 +648,7 @@
     "message": "Installation and extension ID"
   },
   "installSteps": {
-    "message": "Run the installer on Windows and verify the extension ID below. Then check the connection again."
+    "message": "Run the installer on Windows. For the Chrome Web Store version, keep the default selection. For an unpacked extension, select Developers and paste the ID below. After installation, check the connection again."
   },
   "rootFound": {
     "message": "Box Drive folder: $1"
