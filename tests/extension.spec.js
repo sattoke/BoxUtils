@@ -652,7 +652,14 @@ test("初期設定、目的別の案内、Helper の検出とプリセットの�
     });
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
-    await expect(options.locator("#preset-count")).toContainText("4 件");
+    await expect(options.locator("#preset-count")).toContainText("5 件");
+    const webPath = options.locator(".copy-setting").nth(4);
+    await expect(webPath.locator(".copy-setting-input-name")).toHaveValue(
+      "Windows パス付き Web リンク",
+    );
+    await expect(webPath.locator(".copy-setting-input-html")).toHaveValue(
+      '<a href="${url_simple}">${boxdrive_win}</a>',
+    );
     await expect(options.locator("#redirect-url")).toHaveValue(
       await worker.evaluate(() => chrome.identity.getRedirectURL()),
     );
@@ -728,7 +735,7 @@ test("初期設定、目的別の案内、Helper の検出とプリセットの�
       .locator("#quick-preset")
       .selectOption({ label: "ファイル名付き Web リンク" });
     await options.locator("#use-preset").click();
-    await expect(options.locator(".copy-setting")).toHaveCount(5);
+    await expect(options.locator(".copy-setting")).toHaveCount(6);
     await expect(
       options.locator(".copy-setting-input-html").last(),
     ).toHaveValue('<a href="${url_simple}">${file_name}</a>');

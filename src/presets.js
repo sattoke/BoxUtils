@@ -5,6 +5,11 @@ const COPY_PRESETS = [
   ["winPreset", "${boxdrive_win}"],
   ["bothPreset", "[BoxDrive] ${boxdrive_win}\\n[BoxWebUI] ${url_simple}"],
   ["markdownPreset", "[${boxdrive_win}](${url_simple})"],
+  [
+    "webPathPreset",
+    "${boxdrive_win}",
+    '<a href="${url_simple}">${boxdrive_win}</a>',
+  ],
   ["currentUrl", "${url}"],
   ["fileName", "${file_name}"],
   ["macPreset", "${boxdrive_mac}"],
@@ -12,11 +17,6 @@ const COPY_PRESETS = [
     "webNamePreset",
     "${url_simple}",
     '<a href="${url_simple}">${file_name}</a>',
-  ],
-  [
-    "webPathPreset",
-    "${boxdrive_win}",
-    '<a href="${url_simple}">${boxdrive_win}</a>',
   ],
   [
     "localPreset",

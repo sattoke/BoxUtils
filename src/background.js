@@ -55,7 +55,7 @@ async function initializeSettings() {
 
   options["initialized"] = true;
   options["storageVersion"] = STORAGE_VERSION;
-  options.copySettings = COPY_PRESETS.slice(0, 4);
+  options.copySettings = COPY_PRESETS.slice(0, 5);
   options.detailedDateTime = false;
   await chrome.storage.sync.set(options);
 }
