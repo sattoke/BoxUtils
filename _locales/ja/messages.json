@@ -487,5 +487,221 @@
   },
   "close": {
     "message": "閉じる"
+  },
+  "setupTab": {
+    "message": "セットアップ"
+  },
+  "quickStart": {
+    "message": "BoxUtils の初期設定"
+  },
+  "readyHint": {
+    "message": "Box の URL は設定なしでコピーできます。使いたい機能を選ぶと、必要な設定だけを表示します。後からいつでも変更できます。"
+  },
+  "goalLabel": {
+    "message": "使いたい機能"
+  },
+  "allFeatures": {
+    "message": "すべての設定を表示"
+  },
+  "urlGoal": {
+    "message": "Box の URL をコピー"
+  },
+  "pathGoal": {
+    "message": "ファイル名・パス・リンクをコピー"
+  },
+  "openGoal": {
+    "message": "現在のファイル・フォルダを開く"
+  },
+  "clipboardGoal": {
+    "message": "クリップボードのパスを開く"
+  },
+  "diffGoal": {
+    "message": "バージョンの差分を比較"
+  },
+  "displayGoal": {
+    "message": "更新日時・バッジを表示"
+  },
+  "presetTitle": {
+    "message": "コピーのプリセット"
+  },
+  "presetCount": {
+    "message": "コピー設定は現在 $1 件です。プリセットを追加すると編集画面が開きます。最後に保存してください。"
+  },
+  "addPreset": {
+    "message": "プリセットを追加"
+  },
+  "simpleUrlPreset": {
+    "message": "シンプル URL"
+  },
+  "winPreset": {
+    "message": "Box Drive（Windows）"
+  },
+  "bothPreset": {
+    "message": "Box Drive と URL"
+  },
+  "markdownPreset": {
+    "message": "Markdown"
+  },
+  "macPreset": {
+    "message": "Box Drive（macOS）"
+  },
+  "webNamePreset": {
+    "message": "ファイル名付き Web リンク"
+  },
+  "webPathPreset": {
+    "message": "Windows パス付き Web リンク"
+  },
+  "localPreset": {
+    "message": "ローカルファイルリンク"
+  },
+  "dualPreset": {
+    "message": "Web とローカルのリンク"
+  },
+  "registerHelp": {
+    "message": "Box アプリの登録手順"
+  },
+  "consoleLink": {
+    "message": "Box 開発者コンソールを開く"
+  },
+  "oauthHelp": {
+    "message": "「新規アプリ（New App）」→「ユーザー（User / OAuth 2.0）」を選びます。既存のユーザー認証アプリを使う場合は手順 3 へ進みます。"
+  },
+  "redirectHelp": {
+    "message": "下の URI をコピーし、Box の「構成」→「OAuth 2.0 リダイレクト URI」に末尾の / まで貼り付けます。拡張機能 ID が異なる場合は、各環境の URI を追加します。"
+  },
+  "scopeHelp": {
+    "message": "「アプリケーションスコープ」→「コンテンツ操作」でファイルとフォルダの読み取りを許可します。内容に応じたバッジを使う場合だけ書き込みも許可します。"
+  },
+  "redirectLabel": {
+    "message": "リダイレクト URI"
+  },
+  "copyValue": {
+    "message": "コピー"
+  },
+  "copied": {
+    "message": "コピー済み"
+  },
+  "manualCopy": {
+    "message": "Ctrl+C でコピー"
+  },
+  "localKeys": {
+    "message": "作成したアプリの情報を入力します。認証情報はこのブラウザのプロファイル内だけに保存し、エクスポートには含めません。"
+  },
+  "connectTest": {
+    "message": "認証情報を保存して接続テスト"
+  },
+  "reauth": {
+    "message": "再認証"
+  },
+  "disconnect": {
+    "message": "接続解除"
+  },
+  "confirmDisconnect": {
+    "message": "Box のトークンを失効させ、このプロファイルの認証情報とトークンを削除しますか？"
+  },
+  "testing": {
+    "message": "Box に接続しています…"
+  },
+  "revoked": {
+    "message": "接続を解除し、Box でトークンを失効させました。"
+  },
+  "removedLocally": {
+    "message": "この端末の認証情報を削除しました。Box 側の失効は確認できないため、アカウントの連携設定をご確認ください。"
+  },
+  "verified": {
+    "message": "接続済み。Box のルートフォルダ情報を取得できました。"
+  },
+  "authStored": {
+    "message": "認証済みの情報があります。現在の接続は接続テストで確認できます。"
+  },
+  "keysStored": {
+    "message": "認証情報を保存済みです。接続テストでログインしてください。"
+  },
+  "noAccount": {
+    "message": "未設定です。URL のコピーは利用できます。"
+  },
+  "checkingHelper": {
+    "message": "BoxUtilsHelper を確認しています…"
+  },
+  "helperIntro": {
+    "message": "ローカルで開く操作と差分比較に必要です。自動検出は 0.5.0 以降で利用できます。パスは手動設定を優先します。"
+  },
+  "helperMissing": {
+    "message": "接続できません。インストール状況と拡張機能 ID を確認してください。"
+  },
+  "helperLegacy": {
+    "message": "バージョンを取得できません。自動検出には Helper の更新が必要です。"
+  },
+  "helperReady": {
+    "message": "接続済み・バージョン $1"
+  },
+  "probe": {
+    "message": "接続を確認"
+  },
+  "unchecked": {
+    "message": "未確認"
+  },
+  "helperRelease": {
+    "message": "最新インストーラーを入手"
+  },
+  "installHelp": {
+    "message": "インストール手順と拡張機能 ID"
+  },
+  "installSteps": {
+    "message": "Windows でインストーラーを実行し、下記の拡張機能 ID と一致することを確認してください。完了後に再度接続を確認します。"
+  },
+  "rootFound": {
+    "message": "Box Drive フォルダ候補：$1"
+  },
+  "diffFound": {
+    "message": "差分ツール候補：$1"
+  },
+  "notDetected": {
+    "message": "未検出"
+  },
+  "useDiff": {
+    "message": "検出したツールを使う"
+  },
+  "saveHint": {
+    "message": "変更を反映するには保存してください。"
+  },
+  "confirmDiffImport": {
+    "message": "ローカルで実行する差分コマンドを含みます。信頼できる設定の場合だけ取り込んでください。キャンセルするとコマンドを除外します。"
+  },
+  "importError": {
+    "message": "設定を読み込めませんでした。ファイルを確認してください。"
+  },
+  "createHelp": {
+    "message": "名前を入力し、用途を求められたら実際の利用目的に合わせて記入して「作成」を押します。以下の例をコピーして編集できます。"
+  },
+  "appNameLabel": {
+    "message": "アプリ名の例"
+  },
+  "purposeLabel": {
+    "message": "利用目的の例"
+  },
+  "purposeExample": {
+    "message": "Chrome 拡張機能で Box のファイルやフォルダのパスを取得し、コピーするため。"
+  },
+  "keysHelp": {
+    "message": "Box の「構成」から Client ID と Client Secret をそれぞれ下の欄に貼り付けます。"
+  },
+  "adminHelp": {
+    "message": "作成やアクセスが制限されている場合は、Box 管理者にアプリの利用承認を相談してください。シークレットは共有しないでください。"
+  },
+  "boxGuide": {
+    "message": "Box 公式の OAuth 2.0 設定手順"
+  },
+  "corsLabel": {
+    "message": "CORS ドメイン用のオリジン"
+  },
+  "corsHelp": {
+    "message": "初回設定時の推奨項目です。下の値をコピーし、Box の「構成」→「CORS ドメイン」に追加して、この拡張機能からの通信を許可します。"
+  },
+  "saveBoxChanges": {
+    "message": "Box の「構成」画面で必ず「変更を保存」を押してから、次に進んでください。"
+  },
+  "testHelp": {
+    "message": "「認証情報を保存して接続テスト」を押し、Box でアクセスを許可します。権限変更後は「再認証」を押します。"
   }
 }

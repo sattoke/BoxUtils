@@ -487,5 +487,221 @@
   },
   "close": {
     "message": "Close"
+  },
+  "setupTab": {
+    "message": "Setup"
+  },
+  "quickStart": {
+    "message": "Get started with BoxUtils"
+  },
+  "readyHint": {
+    "message": "You can copy a Box URL right away. Choose a task to see only the setup it needs. You can return here at any time."
+  },
+  "goalLabel": {
+    "message": "What would you like to do?"
+  },
+  "allFeatures": {
+    "message": "Show all settings"
+  },
+  "urlGoal": {
+    "message": "Copy a Box URL"
+  },
+  "pathGoal": {
+    "message": "Copy names, paths and links"
+  },
+  "openGoal": {
+    "message": "Open the current file or folder"
+  },
+  "clipboardGoal": {
+    "message": "Open paths from the clipboard"
+  },
+  "diffGoal": {
+    "message": "Compare file versions"
+  },
+  "displayGoal": {
+    "message": "Show timestamps and badges"
+  },
+  "presetTitle": {
+    "message": "Copy presets"
+  },
+  "presetCount": {
+    "message": "$1 copy buttons. Adding a preset opens the editor. Save to apply."
+  },
+  "addPreset": {
+    "message": "Add preset"
+  },
+  "simpleUrlPreset": {
+    "message": "Simple URL"
+  },
+  "winPreset": {
+    "message": "Box Drive (Windows)"
+  },
+  "bothPreset": {
+    "message": "Box Drive and URL"
+  },
+  "markdownPreset": {
+    "message": "Markdown"
+  },
+  "macPreset": {
+    "message": "Box Drive (macOS)"
+  },
+  "webNamePreset": {
+    "message": "Web link with file name"
+  },
+  "webPathPreset": {
+    "message": "Web link with Windows path"
+  },
+  "localPreset": {
+    "message": "Local file link"
+  },
+  "dualPreset": {
+    "message": "Web and local links"
+  },
+  "registerHelp": {
+    "message": "How to register your Box app"
+  },
+  "consoleLink": {
+    "message": "Open the Box Developer Console."
+  },
+  "oauthHelp": {
+    "message": "Select New App → User (OAuth 2.0). If you already have a user authentication app, open it and skip to step 3."
+  },
+  "redirectHelp": {
+    "message": "Copy the complete URI below, including the final slash, into Configuration → OAuth 2.0 Redirect URI in Box. Add a URI for each extension ID."
+  },
+  "scopeHelp": {
+    "message": "Under Application Scopes → Content Actions, allow reading files and folders. Enable write access only for content badges."
+  },
+  "redirectLabel": {
+    "message": "OAuth redirect URI"
+  },
+  "copyValue": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "manualCopy": {
+    "message": "Press Ctrl+C"
+  },
+  "localKeys": {
+    "message": "Enter the credentials from your app. They are stored only in this browser profile and excluded from exports."
+  },
+  "connectTest": {
+    "message": "Save credentials and test connection"
+  },
+  "reauth": {
+    "message": "Sign in again"
+  },
+  "disconnect": {
+    "message": "Disconnect"
+  },
+  "confirmDisconnect": {
+    "message": "Revoke access and remove credentials and tokens from this profile?"
+  },
+  "testing": {
+    "message": "Contacting Box…"
+  },
+  "revoked": {
+    "message": "Disconnected. Box confirmed token revocation."
+  },
+  "removedLocally": {
+    "message": "Credentials removed locally. Token revocation could not be confirmed. Check your Box account."
+  },
+  "verified": {
+    "message": "Connected. Box returned the root folder."
+  },
+  "authStored": {
+    "message": "Sign-in saved. Run the connection test to verify access."
+  },
+  "keysStored": {
+    "message": "Credentials saved. Test the connection to sign in."
+  },
+  "noAccount": {
+    "message": "Not configured. URL copying still works."
+  },
+  "checkingHelper": {
+    "message": "Checking BoxUtilsHelper…"
+  },
+  "helperIntro": {
+    "message": "Needed for opening local paths and comparing versions. Use version 0.5.0 or later for detection. Manual path settings take priority."
+  },
+  "helperMissing": {
+    "message": "Cannot connect. Check the installation and extension ID."
+  },
+  "helperLegacy": {
+    "message": "This helper does not report its version. Update to enable detection."
+  },
+  "helperReady": {
+    "message": "Connected · Version $1"
+  },
+  "probe": {
+    "message": "Check connection"
+  },
+  "unchecked": {
+    "message": "Not checked"
+  },
+  "helperRelease": {
+    "message": "Get the latest installer"
+  },
+  "installHelp": {
+    "message": "Installation and extension ID"
+  },
+  "installSteps": {
+    "message": "Run the installer on Windows and verify the extension ID below. Then check the connection again."
+  },
+  "rootFound": {
+    "message": "Box Drive folder: $1"
+  },
+  "diffFound": {
+    "message": "Diff tool: $1"
+  },
+  "notDetected": {
+    "message": "Not detected"
+  },
+  "useDiff": {
+    "message": "Use detected tool"
+  },
+  "saveHint": {
+    "message": "Save to apply your changes."
+  },
+  "confirmDiffImport": {
+    "message": "The import contains a local command. Import it only if you trust its source. Cancel to skip the command."
+  },
+  "importError": {
+    "message": "Could not import these settings."
+  },
+  "createHelp": {
+    "message": "Enter a name and select Create. If prompted for a purpose, adapt the example to your use case."
+  },
+  "appNameLabel": {
+    "message": "Suggested app name"
+  },
+  "purposeLabel": {
+    "message": "Suggested purpose"
+  },
+  "purposeExample": {
+    "message": "Copy file and folder paths from Box using a Chrome extension."
+  },
+  "keysHelp": {
+    "message": "Paste the Client ID and Client Secret from Box → Configuration into the fields below."
+  },
+  "adminHelp": {
+    "message": "If creation or access is restricted, contact your Box admin about approval. Keep your client secret private."
+  },
+  "boxGuide": {
+    "message": "Box OAuth 2.0 setup guide"
+  },
+  "corsLabel": {
+    "message": "Extension origin for CORS"
+  },
+  "corsHelp": {
+    "message": "Recommended during initial setup. Copy the origin below into Configuration → CORS Domains in Box to allow requests from this extension."
+  },
+  "saveBoxChanges": {
+    "message": "Click Save Changes on the Box Configuration page before continuing."
+  },
+  "testHelp": {
+    "message": "Save your credentials and test the connection, then grant access in Box. Reauthorize after changing scopes."
   }
 }

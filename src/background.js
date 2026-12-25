@@ -1,15 +1,18 @@
 "use strict";
 
 importScripts("drive-path.js");
+importScripts("presets.js");
+importScripts("setup-worker.js");
 
 const STORAGE_VERSION = 2;
 
 chrome.runtime.onInstalled.addListener(async (details) => {
-  if (details.reason === "install" || details.reason === "update") {
-    chrome.tabs.create({
-      url: "chrome-extension://" + chrome.runtime.id + "/README.html",
-    });
-  }
+  await migrateCredentials();
+  await initializeSettings();
+  if (details.reason === "install") chrome.runtime.openOptionsPage();
+});
+
+async function initializeSettings() {
   const options = await chrome.storage.sync.get();
 
   console.log("initialized");
@@ -52,40 +55,10 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
   options["initialized"] = true;
   options["storageVersion"] = STORAGE_VERSION;
-  options["clientId"] = "";
-  options["clientSecret"] = "";
-
-  const defaultCopySettings = [];
-  defaultCopySettings.push({
-    name: "Simple URL",
-    output: "${url_simple}",
-    search: "",
-    replace: "",
-  });
-  defaultCopySettings.push({
-    name: "Box Drive (win)",
-    output: "${boxdrive_win}",
-    search: "",
-    replace: "",
-  });
-  defaultCopySettings.push({
-    name: "Box Drive and Simple URL",
-    output: "[BoxDrive] ${boxdrive_win}\\n[BoxWebUI] ${url_simple}",
-    search: "",
-    replace: "",
-  });
-  defaultCopySettings.push({
-    name: "markdown",
-    output: "[${boxdrive_win}](${url_simple})",
-    search: "",
-    replace: "",
-  });
-  options["copySettings"] = copySettings;
-
-  options["detailedDateTime"] = true;
-
+  options.copySettings = COPY_PRESETS.slice(0, 4);
+  options.detailedDateTime = false;
   await chrome.storage.sync.set(options);
-});
+}
 
 async function getCurrentTabInfo() {
   const tabs = await chrome.tabs.query({
@@ -120,32 +93,35 @@ function unavailableReason(url, output, htmlOutput = "") {
   const [type] = getURLTypeAndIdentifier(url);
   if (!type) return OUTSIDE_BOX;
   if (type !== "box") return "";
-  if (typeof output === "string") {
-    for (const [, name] of [output, htmlOutput]
-      .join("\n")
-      .matchAll(VARIABLE_PATTERN)) {
-      if (name !== "url" && name !== "url_simple") return ITEM_REQUIRED;
-    }
-    return "";
+  return typeof output === "string" && !requiresMetadata(output, htmlOutput)
+    ? ""
+    : ITEM_REQUIRED;
+}
+
+function requiresMetadata(output, htmlOutput) {
+  for (const [, name] of [output, htmlOutput]
+    .join("\n")
+    .matchAll(VARIABLE_PATTERN)) {
+    if (name !== "url" && name !== "url_simple") return true;
   }
-  return ITEM_REQUIRED;
+  return false;
 }
 
 async function getPopupState() {
   const [, url] = await getCurrentTabInfo();
-  const {
-    copySettings = [],
-    clientId,
-    clientSecret,
-  } = await chrome.storage.sync.get([
-    "copySettings",
-    "clientId",
-    "clientSecret",
-  ]);
+  const { copySettings = [] } = await chrome.storage.sync.get("copySettings");
+  const { clientId, clientSecret } = await chrome.storage.local.get(
+    CLIENT_KEYS,
+  );
   const reason = unavailableReason(url);
   return {
     reason,
-    needsSetup: !reason && (!clientId || !clientSecret),
+    needsSetup:
+      !reason &&
+      (!clientId || !clientSecret) &&
+      copySettings.some(({ output, htmlOutput }) =>
+        requiresMetadata(output, htmlOutput),
+      ),
     copies: copySettings.map(({ name, output, htmlOutput }) => ({
       name,
       reason: unavailableReason(url, output, htmlOutput),
@@ -461,7 +437,7 @@ async function refreshAccessToken(step) {
   let refreshDateTime;
 
   await navigator.locks.request("refreshAccessToken", async () => {
-    const options = await chrome.storage.sync.get(["clientId", "clientSecret"]);
+    const options = await chrome.storage.local.get(CLIENT_KEYS);
     const clientId = options["clientId"];
     const clientSecret = options["clientSecret"];
     if (!clientId || !clientSecret) {
@@ -478,7 +454,7 @@ async function refreshAccessToken(step) {
 
     // 直前にリフレッシュされていれば有効なアクセストークンとなっているはずなため
     // ストレージに格納されているアクセストークンをそのまま返却する。
-    if (Date.now() - refreshDateTime < minRefreshInterval) {
+    if (accessToken && Date.now() - refreshDateTime < minRefreshInterval) {
       return;
     }
 
@@ -543,11 +519,14 @@ function getRandomString() {
 
 async function getTokensFromAuthorization(clientId, clientSecret, step) {
   const state = getRandomString();
+  const redirectUri = chrome.identity.getRedirectURL();
 
   step?.(chrome.i18n.getMessage("waitAuth"));
   const responseUrl = await chrome.identity
     .launchWebAuthFlow({
-      url: `https://account.box.com/api/oauth2/authorize?client_id=${clientId}&response_type=code&state=${state}`,
+      url: `https://account.box.com/api/oauth2/authorize?client_id=${encodeURIComponent(
+        clientId,
+      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&state=${state}`,
       interactive: true,
     })
     .catch(() => {
@@ -567,6 +546,7 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
   const params = new URLSearchParams();
   params.append("grant_type", "authorization_code");
   params.append("code", code);
+  params.append("redirect_uri", redirectUri);
   params.append("client_id", clientId);
   params.append("client_secret", clientSecret);
 
@@ -683,6 +663,12 @@ async function resolveVariable(name, taburl, context) {
     return "";
 
   const roots = await context.roots();
+  if (
+    ["boxdrive_win_absolute", "boxdrive_win_file_url"].includes(name) &&
+    !driveRoot(name, roots)
+  ) {
+    roots.boxdrive_win_absolute = await context.detectRoot();
+  }
   if (!driveRoot(name, roots)) {
     context.reportMissingRoot();
     throw new OperationError(chrome.i18n.getMessage("missingRoot"));
@@ -708,13 +694,17 @@ async function replaceAsync(str, regex, asyncFn) {
 
 // プレーンテキストと HTML の両方で、同じ操作中の読み込み結果を共有する。
 function createOutputContext(taburl, step) {
-  let info, roots;
+  let info, roots, detected;
   return {
     info() {
       return (info ??= getInfo(taburl, step).then((data) => {
         step?.(chrome.i18n.getMessage("processPath"));
         return data;
       }));
+    },
+    detectRoot() {
+      if (!detected) step?.(chrome.i18n.getMessage("checkingHelper"));
+      return (detected ??= probeHelper().then((result) => result.root || ""));
     },
     reportMissingRoot() {
       step?.(chrome.i18n.getMessage("checkRoot"));
@@ -840,7 +830,15 @@ async function runPopupAction({ method, index, text }, step) {
     }
     const reason = unavailableReason(url);
     if (reason) throw new OperationError(reason);
-    path = await constructOutput("${boxdrive_win}", "", "", step, url);
+    const context = createOutputContext(url, step);
+    await context.info();
+    const roots = await context.roots();
+    // 共有用のコピーには端末の絶対パスを混ぜない。開くときだけ自動検出する。
+    if (!roots.boxdrive_win) {
+      roots.boxdrive_win =
+        roots.boxdrive_win_absolute || (await context.detectRoot());
+    }
+    path = await resolveVariable("boxdrive_win", url, context);
   }
 
   step(
@@ -856,6 +854,8 @@ async function runPopupAction({ method, index, text }, step) {
   if (
     !result ||
     result.error ||
+    (result.status === "error" &&
+      !result.message?.startsWith("Error in starting Explorer.")) ||
     result?.success === false ||
     result?.ok === false
   ) {
@@ -909,34 +909,49 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // returnがPromiseになってしまい、
   // return trueができず非同期処理を待たなくなることに注意
   (async () => {
-    if (message.method === "getPopupState") {
+    if (message.method === "setup") {
+      if (_sender.url !== chrome.runtime.getURL("src/options.html")) {
+        sendResponse({ ok: false });
+        return;
+      }
+      try {
+        sendResponse({ ok: true, ...(await setupRequest(message)) });
+      } catch (error) {
+        sendResponse({
+          ok: false,
+          error:
+            error instanceof OperationError
+              ? error.message
+              : chrome.i18n.getMessage("operationError"),
+          status: error instanceof OperationError ? error.status : undefined,
+        });
+      }
+    } else if (message.method === "getPopupState") {
       sendResponse(await getPopupState().catch(() => null));
     } else if (message["method"] === "getInfo") {
-      const info = await getInfo(message["url"]);
+      const info = await getInfo(message["url"]).catch(() => null);
       sendResponse({
         body: info,
       });
     } else if (message["method"] === "getBadge") {
-      const badgeInfo = await getBadge(message["url"], message["versionNo"]);
-      sendResponse({ body: badgeInfo });
+      const body = await getCachedBadge(message.url, message.versionNo).catch(
+        () => ({}),
+      );
+      sendResponse({ body });
     } else if (message["method"] === "showDiff") {
       // showDiffは外部アプリにファイルを渡すために基本的にネイティブアプリ側で制御する
       try {
         const options = await chrome.storage.sync.get();
         const accessToken = await getAccessToken();
-        const response = await chrome.runtime.sendNativeMessage(
-          "jp.toke.boxutils_helper",
-          {
-            method: message["method"],
-            accessToken: accessToken,
-            commandOptions: options.diffSettings.diffCommandOptions,
-            url1: message["args"][0]["url"],
-            versionNo1: message["args"][0]["versionNo"],
-            url2: message["args"][1]["url"],
-            versionNo2: message["args"][1]["versionNo"],
-          },
-        );
-        console.log("Response", response);
+        await chrome.runtime.sendNativeMessage("jp.toke.boxutils_helper", {
+          method: message["method"],
+          accessToken: accessToken,
+          commandOptions: options.diffSettings.diffCommandOptions,
+          url1: message["args"][0]["url"],
+          versionNo1: message["args"][0]["versionNo"],
+          url2: message["args"][1]["url"],
+          versionNo2: message["args"][1]["versionNo"],
+        });
       } catch (err) {
         console.log("Error", err);
       }
@@ -950,3 +965,71 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   return true;
 });
+
+/**
+ * バッジ情報をローカルストレージにキャッシュ
+ *
+ * @param {Object} badgeInfo - キャッシュするバッジ情報。
+ */
+async function cacheBadgeInfo(badgeInfo) {
+  const url = badgeInfo.url;
+  const versionNo = badgeInfo.versionNo;
+
+  // 現在のキャッシュを取得
+  const result = await chrome.storage.local.get("cache");
+  const cache = result["cache"] ?? {};
+
+  if (!cache.badgeInfo) {
+    cache.badgeInfo = {};
+  }
+
+  if (!cache.badgeInfo[url]) {
+    cache.badgeInfo[url] = {};
+  }
+
+  cache.badgeInfo[url][versionNo] = badgeInfo;
+
+  // 古いバージョン番号のデータが存在する場合は削除
+  Object.keys(cache.badgeInfo[url]).forEach((existingVersion) => {
+    if (existingVersion !== versionNo) {
+      delete cache.badgeInfo[url][existingVersion];
+    }
+  });
+
+  // キャッシュを更新
+  await chrome.storage.local.set({
+    cache: cache,
+  });
+}
+
+/**
+ * 指定されたURLとバージョン番号に基づいて、バッジ情報をキャッシュから検索
+ *
+ * @param {string} url - 検索対象のURL。
+ * @param {string} versionNo - 検索対象のバージョン番号。"V1" や "V2" という形式で表される。
+ * @returns {Object} - バッジ情報。見つからない場合は空のオブジェクト。
+ */
+async function searchBadgeInfo(url, versionNo) {
+  // 現在のキャッシュを取得
+  const result = await chrome.storage.local.get("cache");
+
+  if (!result || !result["cache"] || !result["cache"]["badgeInfo"]) {
+    return {};
+  }
+
+  const bi = result["cache"]["badgeInfo"];
+
+  if (bi[url] && bi[url][versionNo]) {
+    return bi[url][versionNo];
+  } else {
+    return {};
+  }
+}
+
+async function getCachedBadge(url, versionNo) {
+  const cached = await searchBadgeInfo(url, versionNo);
+  if (Object.keys(cached).length) return cached;
+  const value = await getBadge(url, versionNo);
+  await cacheBadgeInfo(value);
+  return value;
+}

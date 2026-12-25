@@ -1,0 +1,251 @@
+"use strict";
+
+const PORTABLE_KEYS = [
+  "copySettings",
+  "detailedDateTime",
+  "pathConversionRules",
+  "badgeSettings",
+  "diffSettings",
+];
+const byId = (id) => document.getElementById(id);
+const msg = (key, args) => chrome.i18n.getMessage(key, args);
+let credentialsEdited = false;
+let detectedRoot = "";
+
+const rowFields = {
+  copySettings: ["name", "output", "htmlOutput", "search", "replace"],
+  pathConversionRules: ["search", "replace"],
+  badgeSettings: [
+    "badgeSettingId",
+    "start",
+    "length",
+    "search",
+    "sign",
+    "fgColor",
+    "bgColor",
+  ],
+};
+
+function portableSettings(data) {
+  if (!data || typeof data !== "object") throw new Error();
+  const result = {};
+  for (const key of PORTABLE_KEYS) {
+    if (!Object.hasOwn(data, key)) continue;
+    let value = data[key];
+    if (key === "detailedDateTime") {
+      if (typeof value !== "boolean") throw new Error();
+    } else if (key === "diffSettings") {
+      if (typeof value?.diffCommandOptions !== "string") throw new Error();
+      value = { diffCommandOptions: value.diffCommandOptions };
+    } else {
+      if (
+        !Array.isArray(value) ||
+        value.some((row) => !row || typeof row !== "object")
+      )
+        throw new Error();
+      value = value.map((row) =>
+        Object.fromEntries(
+          rowFields[key]
+            .filter((field) => Object.hasOwn(row, field))
+            .map((field) => {
+              if (
+                row[field] != null &&
+                !["string", "number"].includes(typeof row[field])
+              )
+                throw new Error();
+              return [field, row[field]];
+            }),
+        ),
+      );
+      if (
+        key === "copySettings" &&
+        value.some(
+          (row) =>
+            typeof row.name !== "string" ||
+            typeof row.output !== "string" ||
+            (row.htmlOutput != null && typeof row.htmlOutput !== "string"),
+        )
+      )
+        throw new Error();
+    }
+    result[key] = value;
+  }
+  if (!Object.keys(result).length) throw new Error();
+  return result;
+}
+
+function credentials() {
+  return {
+    clientId: byId("clientId").value.trim(),
+    clientSecret: byId("clientSecret").value.trim(),
+  };
+}
+
+async function setupCall(action, fields = {}) {
+  const reply = await chrome.runtime
+    .sendMessage({ method: "setup", action, ...fields })
+    .catch(() => null);
+  if (!reply?.ok)
+    throw new Error(
+      (reply?.error || msg("operationError")) +
+        (reply?.status ? " (HTTP " + reply.status + ")" : ""),
+    );
+  return reply;
+}
+
+async function refreshAuthStatus() {
+  const { clientId, clientSecret, refresh_token } =
+    await chrome.storage.local.get([
+      "clientId",
+      "clientSecret",
+      "refresh_token",
+    ]);
+  byId("clientId").value = clientId ?? "";
+  byId("clientSecret").value = clientSecret ?? "";
+  byId("registration").open = !clientId || !clientSecret;
+  byId("auth-status").textContent = msg(
+    refresh_token
+      ? "authStored"
+      : clientId && clientSecret
+      ? "keysStored"
+      : "noAccount",
+  );
+}
+
+async function handleAuth(action) {
+  if (action === "disconnect" && !confirm(msg("confirmDisconnect"))) return;
+  const controls = document.querySelectorAll(
+    "#auth-actions button,#clientId,#clientSecret",
+  );
+  const status = byId("auth-status");
+  for (const control of controls) control.disabled = true;
+  status.textContent = msg("testing");
+  try {
+    const result = await setupCall(
+      action,
+      action === "disconnect" ? {} : credentials(),
+    );
+    credentialsEdited = false;
+    await refreshAuthStatus();
+    status.textContent = msg(
+      action === "disconnect"
+        ? result.revoked
+          ? "revoked"
+          : "removedLocally"
+        : "verified",
+    );
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    for (const control of controls) control.disabled = false;
+  }
+}
+
+async function checkHelper() {
+  byId("probe").disabled = true;
+  byId("helper-status").textContent = msg("checkingHelper");
+  const result = await setupCall("probe").catch(() => ({
+    state: "helperMissing",
+  }));
+  byId("probe").disabled = false;
+  byId("helper-status").textContent = msg(result.state, result.version);
+  detectedRoot = result.root || "";
+  byId("drive-status").textContent = result.version
+    ? msg("rootFound", detectedRoot || msg("notDetected"))
+    : "";
+  byId("diff-status").textContent = result.version
+    ? msg("diffFound", result.diff || msg("notDetected"))
+    : "";
+  byId("use-diff").hidden = !result.diff;
+  byId("use-diff").onclick = () => {
+    byId("diff-command-options").value = '"' + result.diff + '"';
+    showTab("diff");
+    byId("status").textContent = msg("saveHint");
+  };
+  byId("drive-roots").dispatchEvent(new Event("input"));
+}
+
+function showTab(key) {
+  document.querySelector('.tab[data-i18n="' + key + '"]').click();
+}
+
+function initializeSetup() {
+  const goal = byId("goal");
+  const updatePlan = () => {
+    for (const section of document.querySelectorAll("[data-goals]")) {
+      section.hidden =
+        goal.value !== "all" &&
+        !section.dataset.goals.split(" ").includes(goal.value);
+    }
+    for (const option of byId("quick-preset").options) {
+      option.hidden =
+        goal.value === "url" &&
+        !["${url}", "${url_simple}"].includes(
+          COPY_PRESETS[option.index].output,
+        );
+      if (goal.value === "url" && COPY_PRESETS[option.index].htmlOutput)
+        option.hidden = true;
+    }
+    byId("quick-preset").selectedIndex = goal.value === "path" ? 1 : 0;
+    if (
+      !byId("probe").disabled &&
+      ["open", "clipboard", "diff"].includes(goal.value)
+    )
+      checkHelper();
+  };
+  goal.addEventListener("change", updatePlan);
+  for (const button of document.querySelectorAll("[data-tab]")) {
+    button.onclick = () => showTab(button.dataset.tab);
+  }
+  for (const [field, button, value] of [
+    ["app-name", "copy-name", "BoxUtils"],
+    ["purpose", "copy-purpose", msg("purposeExample")],
+    ["cors-origin", "copy-cors", location.origin],
+    ["redirect-url", "copy-redirect", chrome.identity.getRedirectURL()],
+    ["extension-id", "copy-id", chrome.runtime.id],
+  ]) {
+    byId(field).value = value;
+    byId(button).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(value);
+        byId(button).textContent = msg("copied");
+      } catch {
+        byId(field).select();
+        byId(button).textContent = msg("manualCopy");
+      }
+    };
+  }
+  for (const id of ["clientId", "clientSecret"])
+    byId(id).oninput = () => {
+      credentialsEdited = true;
+      byId("auth-status").textContent = msg("saveHint");
+    };
+  for (const action of ["connect", "reauth", "disconnect"])
+    byId(action).onclick = () => handleAuth(action);
+  byId("probe").onclick = checkHelper;
+  byId("helper-status").textContent = msg("unchecked");
+  const updateCount = () => {
+    byId("preset-count").textContent = msg(
+      "presetCount",
+      String(document.querySelectorAll(".copy-setting").length),
+    );
+  };
+  updateCount();
+  new MutationObserver(updateCount).observe(byId("copy-settings-container"), {
+    childList: true,
+  });
+  for (const [field, button] of [
+    ["quick-preset", "use-preset"],
+    ["preset", "add-preset"],
+  ]) {
+    for (const preset of COPY_PRESETS) byId(field).add(new Option(preset.name));
+    byId(button).onclick = () => {
+      const row = addCopySetting(COPY_PRESETS[byId(field).selectedIndex]);
+      showTab("pathCopy");
+      row.scrollIntoView({ block: "center" });
+      row.querySelector("input").focus();
+      byId("status").textContent = msg("saveHint");
+    };
+  }
+  updatePlan();
+}

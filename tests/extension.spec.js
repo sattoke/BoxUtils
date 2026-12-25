@@ -210,6 +210,7 @@ test("ファイルとフォルダを開く各操作とヘルパーの失敗", as
         });
       globalThis.sent = [];
       chrome.runtime.sendNativeMessage = async (_, message) => {
+        if (message.method === "getStatus") return { status: "error" };
         sent.push(message);
         return { success: false };
       };
@@ -596,7 +597,8 @@ for (const lang of ["ja", "en", "fr"]) {
         ja ? "処理履歴" : "History",
       );
       await popup.close();
-      await worker.evaluate(() => {
+      await worker.evaluate(async () => {
+        await chrome.storage.sync.set({ detailedDateTime: true });
         globalThis.getInfo = async () => ({
           content_modified_at: "2026-12-25T12:00:00",
           modified_by: { name: "Test User" },
@@ -615,3 +617,234 @@ for (const lang of ["ja", "en", "fr"]) {
     }, lang);
   });
 }
+
+test("初期設定、目的別の案内、Helper の検出とプリセットの追加", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(() => {
+      chrome.runtime.sendNativeMessage = async (_, request) =>
+        request.method === "getStatus"
+          ? {
+              status: "success",
+              version: "0.5.0",
+              boxDriveRoot: "D:\\Company\\Box",
+              diffTool: "C:\\Tools\\WinMergeU.exe",
+            }
+          : { status: "success" };
+    });
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await expect(options.locator("#preset-count")).toContainText("4 件");
+    await expect(options.locator("#redirect-url")).toHaveValue(
+      await worker.evaluate(() => chrome.identity.getRedirectURL()),
+    );
+    await expect(options.locator("#registration li:has([data-i18n=redirectHelp]) #redirect-url")).toBeVisible();
+    await expect(options.locator("#registration li:nth-child(5) #cors-origin")).toBeVisible();
+    await expect(options.locator("#registration li:nth-child(6) strong")).toContainText("変更を保存");
+    await expect(options.locator("#cors-origin")).toHaveValue(
+      await worker.evaluate(() => "chrome-extension://" + chrome.runtime.id),
+    );
+    await options.evaluate(() => {
+      navigator.clipboard.writeText = async (value) => {
+        window.lastCopy = value;
+      };
+    });
+    for (const [button, field] of [
+      ["copy-name", "app-name"],
+      ["copy-purpose", "purpose"],
+      ["copy-redirect", "redirect-url"],
+      ["copy-cors", "cors-origin"],
+    ]) {
+      const value = await options.locator("#" + field).inputValue();
+      expect(value).toBeTruthy();
+      await options.locator("#" + button).click();
+      expect(await options.evaluate(() => window.lastCopy)).toBe(value);
+    }
+    await options.locator("#registration > summary").click();
+    await expect(options.locator("#redirect-url")).toBeHidden();
+    for (const field of ["[data-i18n=keysHelp]", "#clientId", "#clientSecret"])
+      await expect(options.locator("#credentials " + field)).toBeVisible();
+    await expect(options.locator("[data-i18n=installSteps]")).toBeVisible();
+    await expect(options.locator("#extension-id")).toBeVisible();
+    await options.locator("#copy-id").click();
+    expect(await options.evaluate(() => window.lastCopy)).toBe(
+      await worker.evaluate(() => chrome.runtime.id),
+    );
+    const goal = options.locator("#goal");
+    await goal.selectOption("url");
+    await expect(options.locator("#connect")).toBeHidden();
+    await expect(options.locator("#probe")).toBeHidden();
+    await expect(options.locator("#extension-id")).toBeHidden();
+    await goal.selectOption("clipboard");
+    await expect(options.locator("#connect")).toBeHidden();
+    await expect(options.locator("#helper-status")).toContainText("0.5.0");
+    await expect(options.locator("#drive-status")).toContainText(
+      "D:\\Company\\Box",
+    );
+    await expect(options.locator("#use-diff")).toBeHidden();
+    await goal.selectOption("diff");
+    await options.locator("#use-diff").click();
+    await expect(options.locator("#diff-command-options")).toHaveValue(
+      '"C:\\Tools\\WinMergeU.exe"',
+    );
+    await options.locator(".tab").first().click();
+    await worker.evaluate(() => {
+      chrome.runtime.sendNativeMessage = async () => ({
+        status: "error",
+        message: "Unimplemented method.",
+      });
+    });
+    await options.locator("#probe").click();
+    await expect(options.locator("#helper-status")).toContainText("更新");
+    await worker.evaluate(() => {
+      chrome.runtime.sendNativeMessage = async () => {
+        throw new Error("missing");
+      };
+    });
+    await options.locator("#probe").click();
+    await expect(options.locator("#helper-status")).toContainText(
+      "接続できません",
+    );
+    await goal.selectOption("path");
+    await options
+      .locator("#quick-preset")
+      .selectOption({ label: "ファイル名付き Web リンク" });
+    await options.locator("#use-preset").click();
+    await expect(options.locator(".copy-setting")).toHaveCount(5);
+    await expect(
+      options.locator(".copy-setting-input-html").last(),
+    ).toHaveValue('<a href="${url_simple}">${file_name}</a>');
+    await options.locator("#save").click();
+    await expect(options.locator("#status")).toContainText("設定を保存");
+    await options.close();
+    await page.goto("https://app.box.com/file/123");
+    const popup = await openPopup();
+    await popup.locator("#name0").dispatchEvent("click");
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    await worker.evaluate(async () => {
+      chrome.runtime.sendNativeMessage = async (_, request) => {
+        if (request.method === "getStatus")
+          return {
+            status: "success",
+            version: "0.5.0",
+            boxDriveRoot: "D:\\Company\\Box",
+          };
+        globalThis.openedPath = request.path;
+        return { status: "success" };
+      };
+      globalThis.getInfo = async () => ({
+        name: "test.txt",
+        path_collection: { entries: [] },
+      });
+    });
+    await worker.evaluate(() =>
+      runPopupAction({ method: "openFile" }, () => {}),
+    );
+    expect(await worker.evaluate(() => openedPath)).toBe(
+      "D:\\Company\\Box\\test.txt",
+    );
+    expect(
+      await worker.evaluate(() => resolveVariable("boxdrive_win_file_url")),
+    ).toBe("file:///D:/Company/Box/test.txt");
+  });
+});
+
+test("認証情報の移行、接続テスト、再認証、設定の配布と接続解除", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      const generated = () => crypto.randomUUID();
+      await chrome.storage.sync.set({
+        clientId: generated(),
+        clientSecret: generated(),
+      });
+      await migrateCredentials();
+      globalThis.signIns = 0;
+      chrome.identity.launchWebAuthFlow = async ({ url }) => {
+        signIns++;
+        const redirect = new URL(chrome.identity.getRedirectURL());
+        if (new URL(url).searchParams.get("redirect_uri") !== redirect.href)
+          throw new Error("Unexpected redirect URI");
+        redirect.searchParams.set(
+          "state",
+          new URL(url).searchParams.get("state"),
+        );
+        redirect.searchParams.set("code", generated());
+        return redirect.href;
+      };
+      globalThis.fetch = async (url) => {
+        if (url.endsWith("/oauth2/token"))
+          return Response.json({
+            access_token: generated(),
+            refresh_token: generated(),
+          });
+        if (url.endsWith("/folders/0")) return Response.json({ id: "0" });
+        if (url.endsWith("/oauth2/revoke")) return new Response("");
+        throw new Error("unexpected");
+      };
+    });
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await expect(options.locator("#auth-status")).toContainText("保存済み");
+    await options.locator("#connect").click();
+    await expect(options.locator("#auth-status")).toContainText("接続済み");
+    await options.locator("#reauth").click();
+    await expect.poll(() => worker.evaluate(() => signIns)).toBe(2);
+    await expect(options.locator("#auth-status")).toContainText("接続済み");
+    expect(
+      await worker.evaluate(async () =>
+        Object.keys(
+          await chrome.storage.sync.get(["clientId", "clientSecret"]),
+        ),
+      ),
+    ).toEqual([]);
+    await options.locator('.tab[data-i18n="transfer"]').click();
+    const download = options.waitForEvent("download");
+    await options.locator("#export").click();
+    // ブラウザの保存先に依存せず、ダウンロードに渡された JSON を検証する。
+    const file = await download;
+    expect(file.suggestedFilename()).toBe("BoxUtilsStorageData.json");
+    const data = await (await fetch(file.url())).json();
+    expect(Object.keys(data).sort()).toEqual([
+      "copySettings",
+      "detailedDateTime",
+    ]);
+    const chooser = options.waitForEvent("filechooser");
+    await options.locator("#import").click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          clientId: "",
+          clientSecret: "",
+          copySettings: [{ name: "Imported", output: "${url}" }],
+        }),
+      ),
+    });
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.sync.get("copySettings")).copySettings.length,
+        ),
+      )
+      .toBe(1);
+    await expect(options.locator("#auth-status")).toContainText("認証済み");
+    options.once("dialog", (dialog) => dialog.accept());
+    await options.locator("#disconnect").click();
+    await expect(options.locator("#auth-status")).toContainText("接続を解除");
+    expect(
+      await worker.evaluate(async () =>
+        Object.keys(
+          await chrome.storage.local.get([
+            "clientId",
+            "clientSecret",
+            "access_token",
+            "refresh_token",
+          ]),
+        ),
+      ),
+    ).toEqual([]);
+  });
+});

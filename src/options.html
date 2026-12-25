@@ -10,7 +10,7 @@
 
     <div>
       <ul class="tab-group">
-        <li class="tab active">Box</li>
+        <li class="tab active" data-i18n="setupTab"></li>
         <li class="tab" data-i18n="pathCopy"></li>
         <li class="tab" data-i18n="conversion"></li>
         <li class="tab" data-i18n="badge"></li>
@@ -21,21 +21,126 @@
       </ul>
 
       <div class="panel-group">
-        <div class="panel show">
-          <h2 class="panel-h2" data-i18n="oauth"></h2>
-          <div>
-            <label class="label-for-text" data-i18n="clientId"></label>
-            <input type="text" id="clientId" size="64" />
-          </div>
-          <div>
-            <label class="label-for-text" data-i18n="clientSecret"></label>
-            <input type="password" id="clientSecret" size="64" />
-          </div>
-          <div class="description">
-            <p><a href="../README.html" data-i18n="help"></a></p>
-          </div>
-        </div>
+        <div class="panel show" id="setup">
+          <h2 data-i18n="quickStart"></h2>
+          <p data-i18n="readyHint"></p>
+          <label for="goal" data-i18n="goalLabel"></label>
+          <select id="goal">
+            <option value="all" data-i18n="allFeatures"></option>
+            <option value="url" data-i18n="urlGoal"></option>
+            <option value="path" data-i18n="pathGoal"></option>
+            <option value="open" data-i18n="openGoal"></option>
+            <option value="clipboard" data-i18n="clipboardGoal"></option>
+            <option value="diff" data-i18n="diffGoal"></option>
+            <option value="display" data-i18n="displayGoal"></option>
+          </select>
+          <section data-goals="url path">
+            <h3 data-i18n="presetTitle"></h3>
+            <p id="preset-count"></p>
+            <select id="quick-preset" data-i18n-title="presetTitle"></select>
+            <button id="use-preset" data-i18n="addPreset"></button>
+          </section>
+          <section data-goals="path open diff display">
+            <h3>Box API</h3>
+            <details id="registration">
+              <summary data-i18n="registerHelp"></summary>
+              <ol>
+                <li>
+                  <a
+                    target="_blank"
+                    href="https://app.box.com/developers/console"
+                    data-i18n="consoleLink"
+                  ></a>
+                  <span data-i18n="oauthHelp"></span>
+                </li>
+                <li>
+                  <span data-i18n="createHelp"></span>
+                  <label for="app-name" data-i18n="appNameLabel"></label>
+                  <div class="setup-row">
+                    <input id="app-name" readonly />
+                    <button id="copy-name" data-i18n="copyValue"></button>
+                  </div>
+                  <label for="purpose" data-i18n="purposeLabel"></label>
+                  <div class="setup-row">
+                    <input id="purpose" readonly />
+                    <button id="copy-purpose" data-i18n="copyValue"></button>
+                  </div>
+                </li>
+                <li>
+                  <span data-i18n="redirectHelp"></span>
+                  <label for="redirect-url" data-i18n="redirectLabel"></label>
+                  <div class="setup-row">
+                    <input id="redirect-url" readonly />
+                    <button id="copy-redirect" data-i18n="copyValue"></button>
+                  </div>
+                </li>
+                <li data-i18n="scopeHelp"></li>
+                <li>
+                  <span data-i18n="corsHelp"></span>
+                  <label for="cors-origin" data-i18n="corsLabel"></label>
+                  <div class="setup-row">
+                    <input id="cors-origin" readonly />
+                    <button id="copy-cors" data-i18n="copyValue"></button>
+                  </div>
+                </li>
+                <li><strong data-i18n="saveBoxChanges"></strong></li>
+              </ol>
+              <a
+                target="_blank"
+                href="https://developer.box.com/guides/authentication/oauth2/oauth2-setup"
+                data-i18n="boxGuide"
+              ></a>
+            </details>
+            <ol start="7" id="connection-steps">
+              <li id="credentials">
+                <p data-i18n="keysHelp"></p>
+                <label for="clientId" data-i18n="clientId"></label>
+                <input id="clientId" autocomplete="off" spellcheck="false" />
+                <label for="clientSecret" data-i18n="clientSecret"></label>
+                <input type="password" id="clientSecret" autocomplete="off" />
+              </li>
+              <li id="auth-actions">
+                <p data-i18n="testHelp"></p>
+                <button id="connect" data-i18n="connectTest"></button>
+                <button id="reauth" data-i18n="reauth"></button>
+                <button id="disconnect" data-i18n="disconnect"></button>
+              </li>
+            </ol>
+            <div id="auth-status" role="status"></div>
+            <p data-i18n="localKeys"></p>
+            <p data-i18n="adminHelp"></p>
+          </section>
+          <section data-goals="open clipboard diff">
+            <h3>BoxUtilsHelper · Windows</h3>
+            <p data-i18n="helperIntro"></p>
+            <div id="helper-status" role="status"></div>
+            <button id="probe" data-i18n="probe"></button>
+            <a
+              href="https://github.com/sattoke/BoxUtilsHelper/releases/latest"
+              target="_blank"
+              data-i18n="helperRelease"
+            ></a>
+            <h4 data-i18n="installHelp"></h4>
+            <p data-i18n="installSteps"></p>
+            <div class="setup-row">
+              <input id="extension-id" readonly data-i18n-title="installHelp" />
+              <button id="copy-id" data-i18n="copyValue"></button>
+            </div>
+            <p id="drive-status"></p>
+            <div data-goals="diff">
+              <p id="diff-status"></p>
+              <button id="use-diff" hidden data-i18n="useDiff"></button>
+              <button data-tab="diff" data-i18n="diffSettings"></button>
+            </div>
+          </section>
+          <section data-goals="display">
+            <h3 data-i18n="appearance"></h3>
+            <button data-tab="appearance" data-i18n="detailed"></button>
+            <button data-tab="badge" data-i18n="badgeSettings"></button>
+          </section>
 
+          <a href="../README.html" target="_blank" data-i18n="help"></a>
+        </div>
         <div class="panel">
           <div class="panel-description" data-i18n="copyIntro"></div>
           <fieldset id="drive-roots">
@@ -52,6 +157,10 @@
               ><span data-i18n="legacy"></span><input id="boxdrive_mac_old"
             /></label>
           </fieldset>
+          <div class="container preset-row">
+            <select id="preset" data-i18n-title="presetTitle"></select>
+            <button id="add-preset" data-i18n="addPreset"></button>
+          </div>
           <div id="copy-settings-container">
             <template id="copy-setting-template">
               <div class="copy-setting">
@@ -311,6 +420,8 @@
     <script src="localize.js"></script>
     <script src="drive-path.js"></script>
     <script src="rich-text.js"></script>
+    <script src="presets.js"></script>
+    <script src="setup.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

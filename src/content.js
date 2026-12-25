@@ -66,12 +66,6 @@ const getBadge = (() => {
       return pendingRequests[cacheKey];
     }
 
-    const badgeInfo = await searchBadgeInfo(url, versionNo);
-
-    if (Object.keys(badgeInfo).length > 0) {
-      return Promise.resolve(badgeInfo);
-    }
-
     const requestPromise = new Promise((resolve) => {
       chrome.runtime.sendMessage(
         {
@@ -81,7 +75,6 @@ const getBadge = (() => {
         },
         (response) => {
           const badgeInfo = response["body"];
-          cacheBadgeInfo(badgeInfo);
           resolve(badgeInfo);
           // リクエスト完了後にpendingRequestsから削除
           delete pendingRequests[cacheKey];
@@ -202,66 +195,6 @@ function getFileVersionNo(element) {
   return spanElement.textContent;
 }
 
-/**
- * バッジ情報をローカルストレージにキャッシュ
- *
- * @param {Object} badgeInfo - キャッシュするバッジ情報。
- */
-async function cacheBadgeInfo(badgeInfo) {
-  const url = badgeInfo.url;
-  const versionNo = badgeInfo.versionNo;
-
-  // 現在のキャッシュを取得
-  const result = await chrome.storage.local.get("cache");
-  const cache = result["cache"] ?? {};
-
-  if (!cache.badgeInfo) {
-    cache.badgeInfo = {};
-  }
-
-  if (!cache.badgeInfo[url]) {
-    cache.badgeInfo[url] = {};
-  }
-
-  cache.badgeInfo[url][versionNo] = badgeInfo;
-
-  // 古いバージョン番号のデータが存在する場合は削除
-  Object.keys(cache.badgeInfo[url]).forEach((existingVersion) => {
-    if (existingVersion !== versionNo) {
-      delete cache.badgeInfo[url][existingVersion];
-    }
-  });
-
-  // キャッシュを更新
-  await chrome.storage.local.set({
-    cache: cache,
-  });
-}
-
-/**
- * 指定されたURLとバージョン番号に基づいて、バッジ情報をキャッシュから検索
- *
- * @param {string} url - 検索対象のURL。
- * @param {string} versionNo - 検索対象のバージョン番号。"V1" や "V2" という形式で表される。
- * @returns {Object} - バッジ情報。見つからない場合は空のオブジェクト。
- */
-async function searchBadgeInfo(url, versionNo) {
-  // 現在のキャッシュを取得
-  const result = await chrome.storage.local.get("cache");
-
-  if (!result || !result["cache"] || !result["cache"]["badgeInfo"]) {
-    return {};
-  }
-
-  const bi = result["cache"]["badgeInfo"];
-
-  if (bi[url] && bi[url][versionNo]) {
-    return bi[url][versionNo];
-  } else {
-    return {};
-  }
-}
-
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.method === "copyToClipboard") {
     let html;
@@ -313,7 +246,10 @@ function modifyPage() {
 
 async function modifyFolderView() {
   // 列書換は時刻詳細表示機能かバッチ追加機能が有効なときのみ処理する
-  const options = await chrome.storage.sync.get();
+  const options = await chrome.storage.sync.get([
+    "detailedDateTime",
+    "badgeSettings",
+  ]);
   const detailedDateTimeEnabled = options.detailedDateTime;
   const badgeEnabled = Object.keys(options.badgeSettings ?? {}).length > 0;
   if (!detailedDateTimeEnabled && !badgeEnabled) {
@@ -421,7 +357,7 @@ async function modifyFileView() {
     const diffButton = document.createElement("button");
     diffButton.id = "diff-button";
 
-    const options = await chrome.storage.sync.get();
+    const options = await chrome.storage.sync.get("diffSettings");
 
     // オプション画面でDiff toolの設定がされていない場合はまずは設定を促す
     if (!options.diffSettings || !options.diffSettings.diffCommandOptions) {
@@ -691,6 +627,7 @@ async function addDetailedDateTime(row) {
       .textContent[0] !== "☆"
   ) {
     const info = await getInfo(rowInfo.url);
+    if (!info) return;
     const modifiedTime = new Date(info["content_modified_at"]);
 
     const modifiedTimeElem = row.querySelectorAll(

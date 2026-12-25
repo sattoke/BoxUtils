@@ -8,11 +8,12 @@ function background(resource, info, driveRoots = {}) {
   const listener = { addListener() {} };
   const context = vm.createContext({
     URL,
+    setTimeout, clearTimeout,
     importScripts: file => vm.runInContext(fs.readFileSync("src/" + file, "utf8"), context),
     chrome: {
       i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
       runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
-      storage: { local: { get: async () => ({ driveRoots }) } },
+      storage: { local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
     },
   });
@@ -70,6 +71,7 @@ test("対話認証の中断時に元のエラーを公開しない", async () =>
   bg.getRandomString = () => "state";
   const steps = [];
   bg.chrome.identity = {
+    getRedirectURL: () => "https://example.invalid/",
     async launchWebAuthFlow() {
       assert.match(steps.at(-1), /認証と許可/);
       throw new Error("PRIVATE_ERROR");
@@ -87,6 +89,7 @@ test("トークン交換の HTTP エラーは応答本文を含めない", async
   bg.getRandomString = () => "state";
   bg.URLSearchParams = URLSearchParams;
   bg.chrome.identity = {
+    getRedirectURL: () => "https://example.invalid/",
     async launchWebAuthFlow() {
       return "https://example.invalid/?state=state&code=test";
     },

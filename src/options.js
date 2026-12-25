@@ -52,9 +52,16 @@ async function saveOptions() {
       chrome.i18n.getMessage("saveRootsError");
     return;
   }
-  // Box設定
-  const clientId = document.getElementById("clientId").value;
-  const clientSecret = document.getElementById("clientSecret").value;
+  if (credentialsEdited) {
+    try {
+      await setupCall("save", credentials());
+      credentialsEdited = false;
+      await refreshAuthStatus();
+    } catch (error) {
+      document.getElementById("status").textContent = error.message;
+      return;
+    }
+  }
 
   // パスコピー設定
   const copySettings = [];
@@ -134,8 +141,6 @@ async function saveOptions() {
     {
       initialized: true,
       storageVersion: STORAGE_VERSION,
-      clientId: clientId,
-      clientSecret: clientSecret,
       copySettings: copySettings,
       detailedDateTime: detailedDateTime,
       pathConversionRules: pathConversionRules,
@@ -236,43 +241,12 @@ async function restoreOptions() {
     field.value = driveRoots[name] ?? "";
     if (fallback) field.placeholder = fallback;
   }
-  const options = await chrome.storage.sync.get();
+  const options = await chrome.storage.sync.get(PORTABLE_KEYS);
 
-  // Box設定
-  document.getElementById("clientId").value = options.clientId;
-  document.getElementById("clientSecret").value = options.clientSecret;
+  await refreshAuthStatus();
 
   // パスコピー設定
-  const copySettings = options.copySettings;
-  const copySettingTemplate = document.getElementById("copy-setting-template");
-  const copySettingsContainer = document.getElementById(
-    "copy-settings-container",
-  );
-
-  if (copySettings && copySettings.length > 0) {
-    for (let i = 0; i < copySettings.length; i++) {
-      const setting = copySettingTemplate.content.cloneNode(true);
-
-      setting.querySelector(".copy-setting-title").textContent =
-        chrome.i18n.getMessage("copySetting", String(i + 1));
-      setting.querySelector(".copy-setting-input-name").value =
-        copySettings[i]["name"];
-      setting.querySelector(".copy-setting-input-output").value =
-        copySettings[i]["output"];
-      setting.querySelector(".copy-setting-input-html").value =
-        copySettings[i].htmlOutput ?? "";
-      setting.querySelector(".copy-setting-input-search").value =
-        copySettings[i]["search"];
-      setting.querySelector(".copy-setting-input-replace").value =
-        copySettings[i]["replace"];
-      setting.querySelector(".copy-setting-remove").onclick = (event) => {
-        console.log(setting);
-        copySettingsContainer.removeChild(event.target.parentNode.parentNode);
-      };
-      setupRichPreview(setting.querySelector(".copy-setting"));
-      copySettingsContainer.appendChild(setting);
-    }
-  }
+  for (const preset of options.copySettings ?? []) addCopySetting(preset);
 
   // 詳細日時表示設定
   document.getElementById("detailed-datetime").checked =
@@ -380,7 +354,7 @@ async function restoreOptions() {
 /**
  * Copy Setting用の入力欄を追加する。
  */
-function addCopySetting() {
+function addCopySetting(preset = {}) {
   const copySettingTemplate = document.getElementById("copy-setting-template");
   const copySettingsContainer = document.getElementById(
     "copy-settings-container",
@@ -410,8 +384,19 @@ function addCopySetting() {
       ).textContent = chrome.i18n.getMessage("copySetting", String(i + 1));
     }
   };
+  for (const [field, key] of Object.entries({
+    name: "name",
+    output: "output",
+    html: "htmlOutput",
+    search: "search",
+    replace: "replace",
+  })) {
+    setting.querySelector(".copy-setting-input-" + field).value =
+      preset[key] ?? "";
+  }
   setupRichPreview(copySettingContainer);
   copySettingsContainer.appendChild(copySettingContainer);
+  return copySettingContainer;
 }
 
 /**
@@ -499,20 +484,15 @@ function generateUUIDv4() {
 
 /**
  * オプションの設定をエクスポートする。
- * 現在の`chrome.storage`の内容をJSONファイルとしてエクスポートする。
+ * 持ち出し可能な設定だけを JSON ファイルに書き出す。
  * @returns {Promise<void>} エクスポートが完了するまでのPromiseオブジェクト。
  */
 async function exportOptions() {
-  const items = await new Promise((resolve) => {
-    chrome.storage.sync.get(null, resolve);
-  });
-
-  const jsonData = JSON.stringify(items);
-  const blob = new Blob([jsonData], { type: "application/json" });
-
-  const url = URL.createObjectURL(blob);
+  const items = await chrome.storage.sync.get(PORTABLE_KEYS);
+  const jsonData = JSON.stringify(portableSettings(items));
   const downloadLink = document.createElement("a");
-  downloadLink.href = url;
+  downloadLink.href =
+    "data:application/json;charset=utf-8," + encodeURIComponent(jsonData);
   downloadLink.download = "BoxUtilsStorageData.json";
 
   downloadLink.click();
@@ -541,13 +521,20 @@ async function importOptions() {
     reader.readAsText(file);
   });
 
-  const jsonData = reader.result;
-  const data = JSON.parse(jsonData);
-
-  await new Promise((resolve) => {
-    chrome.storage.sync.set(data, resolve);
-  });
-
+  try {
+    const data = JSON.parse(reader.result);
+    const settings = portableSettings(data);
+    if (
+      settings.diffSettings?.diffCommandOptions &&
+      !confirm(chrome.i18n.getMessage("confirmDiffImport"))
+    )
+      delete settings.diffSettings;
+    await chrome.storage.sync.set(settings);
+  } catch {
+    document.getElementById("status").textContent =
+      chrome.i18n.getMessage("importError");
+    return;
+  }
   location.reload();
 }
 
@@ -577,7 +564,10 @@ function addTabEvent() {
   }
 }
 
-document.addEventListener("DOMContentLoaded", restoreOptions);
+document.addEventListener("DOMContentLoaded", async () => {
+  await restoreOptions();
+  initializeSetup();
+});
 document.addEventListener("DOMContentLoaded", addTabEvent, false);
 document.getElementById("save").addEventListener("click", saveOptions);
 document
@@ -589,7 +579,7 @@ document
 
 document
   .getElementById("add-copy-setting")
-  .addEventListener("click", addCopySetting);
+  .addEventListener("click", () => addCopySetting());
 document.getElementById("addInputPair").addEventListener("click", addInputPair);
 document
   .getElementById("add-badge-setting")
@@ -613,6 +603,8 @@ function setupRichPreview(setting) {
     if (preview.hidden) return;
     try {
       const roots = readDriveRoots();
+      if (!driveRoot("boxdrive_win_absolute", roots) && detectedRoot)
+        roots.boxdrive_win_absolute = detectedRoot;
       const variables = new Set(
         Array.from(
           input.value.matchAll(/(?<!\$)\${(.*?)}/g),

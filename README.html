@@ -6,13 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>BoxUtils</title>
   <style>
-    code{white-space: pre-wrap;}
-    span.smallcaps{font-variant: small-caps;}
-    span.underline{text-decoration: underline;}
-    div.column{display: inline-block; vertical-align: top; width: 50%;}
-    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-    ul.task-list{list-style: none;}
-  </style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
   <style type="text/css">body {
 padding: 0;
 margin: 0 5%;
@@ -52,67 +60,92 @@ color: #008dcb;
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#注意"><span class="toc-section-number">1</span> 注意</a></li>
-<li><a href="#boxutils"><span class="toc-section-number">2</span> BoxUtils</a></li>
-<li><a href="#拡張機能のインストール方法"><span class="toc-section-number">3</span> 拡張機能のインストール方法</a>
+<li><a href="#注意" id="toc-注意"><span class="toc-section-number">1</span> 注意</a></li>
+<li><a href="#boxutils" id="toc-boxutils"><span class="toc-section-number">2</span> BoxUtils</a></li>
+<li><a href="#拡張機能のインストール方法" id="toc-拡張機能のインストール方法"><span class="toc-section-number">3</span> 拡張機能のインストール方法</a>
 <ul>
-<li><a href="#chrome-ウェブストアからインストール-一般利用者向け通常はこちらを利用すること"><span class="toc-section-number">3.1</span> chrome ウェブストアからインストール (一般利用者向け：通常はこちらを利用すること)</a></li>
-<li><a href="#githubにあるコードからインストール-開発者向け"><span class="toc-section-number">3.2</span> GitHubにあるコードからインストール (開発者向け)</a></li>
+<li><a href="#chrome-ウェブストアからインストール-一般利用者向け通常はこちらを利用すること" id="toc-chrome-ウェブストアからインストール-一般利用者向け通常はこちらを利用すること"><span class="toc-section-number">3.1</span> chrome
+ウェブストアからインストール
+(一般利用者向け：通常はこちらを利用すること)</a></li>
+<li><a href="#githubにあるコードからインストール-開発者向け" id="toc-githubにあるコードからインストール-開発者向け"><span class="toc-section-number">3.2</span> GitHubにあるコードからインストール
+(開発者向け)</a></li>
 </ul></li>
-<li><a href="#初期設定"><span class="toc-section-number">4</span> 初期設定</a>
+<li><a href="#初期設定" id="toc-初期設定"><span class="toc-section-number">4</span> 初期設定</a>
 <ul>
-<li><a href="#初期設定box"><span class="toc-section-number">4.1</span> 初期設定(Box)</a></li>
-<li><a href="#初期設定boxutils拡張機能"><span class="toc-section-number">4.2</span> 初期設定(BoxUtils拡張機能)</a></li>
+<li><a href="#box-への接続" id="toc-box-への接続"><span class="toc-section-number">4.1</span> Box への接続</a></li>
+<li><a href="#windows-との連携" id="toc-windows-との連携"><span class="toc-section-number">4.2</span> Windows との連携</a></li>
 </ul></li>
-<li><a href="#使用方法"><span class="toc-section-number">5</span> 使用方法</a></li>
-<li><a href="#リソース"><span class="toc-section-number">6</span> リソース</a></li>
-<li><a href="#開発者向けテスト"><span class="toc-section-number">7</span> 開発者向けテスト</a></li>
+<li><a href="#使用方法" id="toc-使用方法"><span class="toc-section-number">5</span> 使用方法</a></li>
+<li><a href="#リソース" id="toc-リソース"><span class="toc-section-number">6</span> リソース</a></li>
+<li><a href="#開発者向けテスト" id="toc-開発者向けテスト"><span class="toc-section-number">7</span> 開発者向けテスト</a></li>
 </ul>
 </nav>
 <h1 data-number="1" id="注意"><span class="header-section-number">1</span> 注意</h1>
 <ul>
-<li>BoxUtils v0.5.0で実装されたコンテンツに応じたバッジ表示機能を使うには、Boxアプリケーションのスコープ設定で「Boxに格納されているすべてのファイルとフォルダへの <strong>書き込み</strong> 」を有効にする必要がある。そのため、 <strong><em>v0.4.0以前からバージョンアップした場合</em></strong> 、最初に1回だけ下記手順に従い、スコープの変更およびアクセストークンの再発行を行う必要がある。 ※新規インストールの場合は後述の「初期設定」の手順に従えばよいので本項は無視してよい。
+<li>BoxUtils
+v0.5.0で実装されたコンテンツに応じたバッジ表示機能を使うには、Boxアプリケーションのスコープ設定で「Boxに格納されているすべてのファイルとフォルダへの
+<strong>書き込み</strong> 」を有効にする必要がある。そのため、
+<strong><em>v0.4.0以前からバージョンアップした場合</em></strong>
+、最初に1回だけ下記手順に従い、スコープの変更およびアクセストークンの再発行を行う必要がある。
+※新規インストールの場合は後述の「初期設定」の手順に従えばよいので本項は無視してよい。
 <ul>
 <li>Boxアプリケーションの設定変更
 <ol type="1">
-<li><a href="https://app.box.com/developers/console">Boxの開発者コンソール</a> にアクセスする。</li>
+<li><a href="https://app.box.com/developers/console">Boxの開発者コンソール</a>
+にアクセスする。</li>
 <li>マイアプリの一覧からBoxUtils用に作成したアプリをクリックする。</li>
-<li>当該アプリの画面の「構成」タブの「アプリケーションスコープ」欄の「コンテンツ操作」にある「Boxに格納されているすべてのファイルとフォルダへの <strong>書き込み</strong> 」にチェックを入れる。</li>
+<li>当該アプリの画面の「構成」タブの「アプリケーションスコープ」欄の「コンテンツ操作」にある「Boxに格納されているすべてのファイルとフォルダへの
+<strong>書き込み</strong> 」にチェックを入れる。</li>
 <li>「変更を保存」ボタンをクリックする。</li>
 </ol></li>
-<li>BoxUtils拡張機能の設定変更
-<ol type="1">
-<li>アドレスバーの右の拡張機能のアイコン一覧からBoxUtilsのアイコン(青いフォルダマーク)を右クリックする。</li>
-<li>右クリックして出てきた「オプション」をクリックし、BoxUtilsのオプション画面を表示する。</li>
-<li>BoxUtilsのオプション画面の「デバッグ / Debug」タブにある、「アクセストークンを削除 / Clear Access Token」と「リフレッシュトークンを削除 / Clear Refresh Token」の2つのボタンを両方ともクリックする。</li>
-</ol></li>
+<li>BoxUtils
+のオプションで「セットアップ」を開き、「再認証」を押す。</li>
 </ul></li>
 </ul>
 <h1 data-number="2" id="boxutils"><span class="header-section-number">2</span> BoxUtils</h1>
-<p>BoxUtils は <a href="https://www.box.com/">Box</a> のためのユーティリティソフトウェアとなるChrome拡張機能である。 拡張機能の画面は Chrome の表示言語に合わせて日本語または英語で表示する。未対応の言語では英語を使用する。自分で設定したボタン名やコピー書式は変更されない。</p>
+<p>BoxUtils は <a href="https://www.box.com/">Box</a>
+のためのユーティリティソフトウェアとなるChrome拡張機能である。
+拡張機能の画面は Chrome
+の表示言語に合わせて日本語または英語で表示する。未対応の言語では英語を使用する。自分で設定したボタン名やコピー書式は変更されない。</p>
 <p>現在は主に下記の機能がある。</p>
 <ul>
 <li>BoxのWebサイト上で見ているファイルやフォルダについて、直接ローカルのWindows上のエクスプローラーでフォルダを開いたり、関連付けれらたアプリケーションでファイルを開く機能
 <ul>
-<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a> のインストールが必要</li>
-<li>[目的] フォルダツリーの探索などエクスプローラでの操作の方が慣れている人向け。</li>
+<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a>
+のインストールが必要</li>
+<li>[目的]
+フォルダツリーの探索などエクスプローラでの操作の方が慣れている人向け。</li>
 </ul></li>
 <li>クリップボードにコピーされているパス名から直接ローカルのWindows上のエクスプローラーでフォルダを開いたり、関連付けれらたアプリケーションでファイルを開く機能
 <ul>
-<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a> のインストールが必要</li>
-<li>[目的] この機能にはパスの変換機能が含まれており、主にUNCなどでアクセスする通常のファイルサーバをBoxに移行したとき、その移行先のパスに自動で変換することを目的にしている(例えば、 <code>\\some-server\foo\bar</code> を <code>%USERPROFILE%\Box\foo\bar</code> に変換したりなど)。</li>
+<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a>
+のインストールが必要</li>
+<li>[目的]
+この機能にはパスの変換機能が含まれており、主にUNCなどでアクセスする通常のファイルサーバをBoxに移行したとき、その移行先のパスに自動で変換することを目的にしている(例えば、
+<code>\\some-server\foo\bar</code> を
+<code>%USERPROFILE%\Box\foo\bar</code> に変換したりなど)。</li>
 </ul></li>
-<li>BoxのWebサイト上で見ているファイルやフォルダについて、Box Driveで開くためのパスを取得や変換、クリップボードへコピーする機能
+<li>BoxのWebサイト上で見ているファイルやフォルダについて、Box
+Driveで開くためのパスを取得や変換、クリップボードへコピーする機能
 <ul>
-<li>[目的] この機能にはパスの変換機能が含まれており、主にBoxの「共有」機能の特性より「共有した人」と「共有された人」でパスの見え方が異なることを吸収するためなどに用いる(例えば、URLだけではなくBox Driveでのパス名も他者に伝えたい場合に、 <code>%USERPROFILE%\Box\foo\some-share</code> を <code>%USERPROFILE%\Box\some-share</code> に変換したりなど)。その他、markdown形式のリンク作成などにも用いる(例えば <code>[&lt;Box Driveのパス&gt;](&lt;BoxのWebサイト上でのURL&gt;)</code> ようなリンクを作成するなど)。</li>
+<li>[目的]
+この機能にはパスの変換機能が含まれており、主にBoxの「共有」機能の特性より「共有した人」と「共有された人」でパスの見え方が異なることを吸収するためなどに用いる(例えば、URLだけではなくBox
+Driveでのパス名も他者に伝えたい場合に、
+<code>%USERPROFILE%\Box\foo\some-share</code> を
+<code>%USERPROFILE%\Box\some-share</code>
+に変換したりなど)。その他、markdown形式のリンク作成などにも用いる(例えば
+<code>[&lt;Box Driveのパス&gt;](&lt;BoxのWebサイト上でのURL&gt;)</code>
+ようなリンクを作成するなど)。</li>
 </ul></li>
 <li>BoxのWebサイト上で見ているファイルやフォルダについて、更新日時を常に秒単位まで表示し、更新日時からの経過時間に応じて色付けをする機能
 <ul>
-<li>[目的] BoxのWeb上から見た場合、更新日時が「今日」などと丸められてしまうためそれを詳細表示したい場合に用いる。</li>
+<li>[目的]
+BoxのWeb上から見た場合、更新日時が「今日」などと丸められてしまうためそれを詳細表示したい場合に用いる。</li>
 </ul></li>
 <li>BoxのWebサイト上で見ているファイルについて、ファイルの中身の任意のバイト列に応じて任意のバッジをフォルダビュー上のファイルアイコンに重ねて表示する機能
 <ul>
-<li>[目的] 例えば意図せず暗号化されていたり、意図せず機密情報が含まれているときにそれを簡単に識別するためなどに用いる。</li>
+<li>[目的]
+例えば意図せず暗号化されていたり、意図せず機密情報が含まれているときにそれを簡単に識別するためなどに用いる。</li>
 </ul></li>
 <li>BoxのWebサイトのバージョン履歴画面で、指定した二つのバージョン間のdiffをオプションで指定したローカルのdiffツールを用いて表示する機能
 <ul>
@@ -120,97 +153,191 @@ color: #008dcb;
 </ul></li>
 </ul>
 <h1 data-number="3" id="拡張機能のインストール方法"><span class="header-section-number">3</span> 拡張機能のインストール方法</h1>
-<p>chrome ウェブストアからインストールする方法と、GitHubにあるコードからインストールする方法の2種類がある。 後者は開発者向けの方法のため、通常はchrome ウェブストアからインストールすること(インストールが簡単)。</p>
-<h2 data-number="3.1" id="chrome-ウェブストアからインストール-一般利用者向け通常はこちらを利用すること"><span class="header-section-number">3.1</span> chrome ウェブストアからインストール (一般利用者向け：通常はこちらを利用すること)</h2>
-<p><a href="https://chrome.google.com/webstore/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm">chrome ウェブストア</a> にアクセスし、「Chromeに追加」ボタンをクリックする。</p>
-<h2 data-number="3.2" id="githubにあるコードからインストール-開発者向け"><span class="header-section-number">3.2</span> GitHubにあるコードからインストール (開発者向け)</h2>
+<p>chrome
+ウェブストアからインストールする方法と、GitHubにあるコードからインストールする方法の2種類がある。
+後者は開発者向けの方法のため、通常はchrome
+ウェブストアからインストールすること(インストールが簡単)。</p>
+<h2 data-number="3.1" id="chrome-ウェブストアからインストール-一般利用者向け通常はこちらを利用すること"><span class="header-section-number">3.1</span> chrome
+ウェブストアからインストール
+(一般利用者向け：通常はこちらを利用すること)</h2>
+<p><a href="https://chrome.google.com/webstore/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm">chrome
+ウェブストア</a>
+にアクセスし、「Chromeに追加」ボタンをクリックする。</p>
+<h2 data-number="3.2" id="githubにあるコードからインストール-開発者向け"><span class="header-section-number">3.2</span>
+GitHubにあるコードからインストール (開発者向け)</h2>
 <ol type="1">
-<li><a href="https://github.com/sattoke/BoxUtils" class="uri">https://github.com/sattoke/BoxUtils</a> をgitでcloneするか、当該URLの「Code」ボタンをクリックすると出てくる「Download ZIP」でダウンロードし、ZIPを適当なところに展開する。</li>
-<li>Chromeのアドレスバーに <code>chrome://extensions/</code> と入力するか、Chromeのメニュー（ケバブメニュー）から、「設定」→「拡張機能」と選択することで拡張機能の管理画面を開く</li>
+<li><a href="https://github.com/sattoke/BoxUtils" class="uri">https://github.com/sattoke/BoxUtils</a>
+をgitでcloneするか、当該URLの「Code」ボタンをクリックすると出てくる「Download
+ZIP」でダウンロードし、ZIPを適当なところに展開する。</li>
+<li>Chromeのアドレスバーに <code>chrome://extensions/</code>
+と入力するか、Chromeのメニュー（ケバブメニュー）から、「設定」→「拡張機能」と選択することで拡張機能の管理画面を開く</li>
 <li>「パッケージ化されていない拡張機能を読み込む」ボタンをクリックし、出てくるダイアログでローカルにcloneまたはダウンロードして展開したBoxUtilsのフォルダ(manifest.jsonが含まれるフォルダ)を指定する。</li>
-<li>正常にインストールされれば拡張機能の管理画面に「BoxUtils」が表示される。後述のBoxの初期設定に必要なため、そこに表示されている拡張機能のID(英字32桁)をメモする。</li>
+<li>正常にインストールされれば拡張機能の管理画面に「BoxUtils」が表示される。</li>
 </ol>
 <h1 data-number="4" id="初期設定"><span class="header-section-number">4</span> 初期設定</h1>
-<p>BoxUtilsは利用する前に下記に従いBox側とBoxUtils拡張機能側の両方の初期設定が必要である。</p>
-<h2 data-number="4.1" id="初期設定box"><span class="header-section-number">4.1</span> 初期設定(Box)</h2>
+<p>新規インストール時に「セットアップ」が開く。後から変更する場合は
+BoxUtils
+のアイコンを右クリックし、「オプション」を選ぶ。使いたい機能を選ぶと、必要な設定が表示される。</p>
+<ul>
+<li><strong>Box の URL
+をコピー</strong>するだけなら、そのまま利用できる。コピー形式を増やすにはプリセットを選んで追加し、内容を確認して「保存」を押す。</li>
+<li><strong>パスのコピー、更新日時やバッジの表示</strong>には Box
+への接続が必要。表示機能は必要に応じて個別に設定する。</li>
+<li><strong>Windows で開く</strong>には BoxUtilsHelper が必要。Box
+上の項目を開く場合は Box への接続と Box Drive
+も必要。クリップボードにあるローカルパスを開く場合は Box
+認証を省略できる。</li>
+<li><strong>バージョン間の差分表示</strong>には Box
+への接続、BoxUtilsHelper、比較ツールが必要。</li>
+</ul>
+<h2 data-number="4.1" id="box-への接続"><span class="header-section-number">4.1</span> Box への接続</h2>
 <ol type="1">
-<li><a href="https://app.box.com/developers/console">Boxの開発者コンソール</a> にアクセスする。</li>
-<li>「マイアプリ」にある「アプリの新規作成」をクリック</li>
-<li><a href="https://app.box.com/developers/console/newapp">アプリの新規作成</a> 画面では「カスタムアプリ」をクリック</li>
-<li>ポップアップした「カスタムアプリ」の設定画面で「認証方法」として「ユーザー認証(OAuth 2.0)」の選択と、任意のアプリ名の入力を行い、「アプリの作成」ボタンをクリック</li>
-<li>作成したアプリの画面の「構成」タブで下記を行う。
-<ul>
-<li>「OAuth 2.0資格情報」欄に表示されている「クライアントID」と「クライアントシークレット」をメモする。</li>
-<li>「OAuth 2.0リダイレクトURI欄の「リダイレクトURI」に <code>https://&lt;拡張機能のID&gt;.chromiumapp.org</code> と入力する。
-<ul>
-<li><code>&lt;拡張機能のID&gt;</code> の部分は実際には拡張機能のIDで置き換えることとなるが、当該IDはインストール方法によって異なる。
-<ul>
-<li>chrome ウェブストアからインストールした場合の拡張機能のIDは <code>gagpkhipmdbjnflmcfjjchoielldogmm</code> となる。つまり「リダイレクトURI」には <code>https://gagpkhipmdbjnflmcfjjchoielldogmm.chromiumapp.org</code> と入力する。</li>
-<li>GitHubにあるコードからインストールした場合の拡張機能のIDは、「拡張機能のインストール方法」の「GitHubにあるコードからインストール」の手順の最後にメモした英字32桁のIDである。</li>
-</ul></li>
-</ul></li>
-<li>「アプリケーションスコープ」欄は「コンテンツ操作」にある「Boxに格納されているすべてのファイルとフォルダへの <strong>書き込み</strong> 」にチェックを入れる。</li>
-</ul></li>
-<li>上記が終わったら「変更を保存」ボタンをクリックする。</li>
+<li>「セットアップ」→「Box アプリの登録手順」から <a href="https://app.box.com/developers/console">Box の開発者コンソール</a>
+を開く。既存のユーザー認証アプリを使う場合はそのアプリを開き、手順 3
+へ進む。</li>
+<li>「新規アプリ（New App）」で「ユーザー（User / OAuth
+2.0）」を選ぶ。アプリ名と、求められた場合は利用目的を入力して「作成」を押す。セットアップ画面の例をコピーし、実際の用途に合わせて編集できる。</li>
+<li>「構成（Configuration）」の「OAuth 2.0 リダイレクト
+URI」に、セットアップ画面からコピーした URI を末尾の /
+まで貼り付ける。拡張機能 ID が異なる環境では、その環境の URI
+も追加する。</li>
+<li>「アプリケーションスコープ」→「コンテンツ操作」でファイルとフォルダの読み取りを許可し、内容に応じたバッジを使う場合だけ書き込みも有効にする。</li>
+<li>（推奨）初回設定時に「セットアップ」の CORS
+ドメイン用の値をコピーし、Box の「構成」→「CORS
+ドメイン」に追加する。これで拡張機能からの通信を許可する。</li>
+<li><strong>Box の「構成」画面で必ず「変更を保存」を押す。</strong></li>
+<li>「構成」の Client ID と Client Secret
+を「セットアップ」の各欄に貼り付ける。</li>
+<li>「認証情報を保存して接続テスト」を押す。Box
+でアクセスを許可し、接続結果を確認する。権限を変更した場合は「再認証」を押す。</li>
 </ol>
-<h2 data-number="4.2" id="初期設定boxutils拡張機能"><span class="header-section-number">4.2</span> 初期設定(BoxUtils拡張機能)</h2>
+<p>画面の表記が異なる場合は <a href="https://developer.box.com/guides/authentication/oauth2/oauth2-setup">Box
+公式の OAuth 2.0 設定手順</a>
+を参照する。作成や利用が制限されている場合は Box
+管理者に相談する。シークレットは共有しない。</p>
+<p>認証情報は Chrome
+プロファイルごとに保存する。旧版で同期していた認証情報は更新時に端末に移し、同期領域から削除する。他の端末で未設定の場合は再入力する。設定のエクスポートには認証情報を含めない。旧版の設定ファイルには認証情報が含まれる場合があるため共有しない。比較コマンドなどを含む設定は信頼できるものだけを取り込む。</p>
+<p>「接続解除」は端末の認証情報を削除する。Box
+側での失効が確認できなかった場合は Box
+のアカウント設定でも連携を確認する。</p>
+<h2 data-number="4.2" id="windows-との連携"><span class="header-section-number">4.2</span> Windows との連携</h2>
 <ol type="1">
-<li>Chromeのアドレスバーの右にある拡張機能のアイコン一覧の中にあるジグソーパズルのようなアイコンをクリックし、ポップアップした画面の中からBoxUtilsの右のピンマークをクリックしてアドレスバーの右の拡張機能のアイコン一覧にBoxUtilsのアイコン(青いフォルダマーク)が表示されるようにする</li>
-<li>BoxUtilsのアイコンを右クリックして出てくる「オプション」をクリックし、BoxUtilsのオプション画面を表示する。</li>
-<li>BoxUtilsのオプション画面の「Box」タブの「クライアント ID / Client ID」と「クライアントシークレット / Client Secret」に前述のBoxのアプリの構成でメモした「クライアントID」と「クライアントシークレット」を記入して、オプション画面下の方にある「保存 / Save」ボタンをクリックする。</li>
+<li><a href="https://github.com/sattoke/BoxUtilsHelper/releases">BoxUtilsHelper</a>
+のインストーラーを Windows で実行する。拡張機能 ID
+は「セットアップ」で確認・コピーできる。</li>
+<li>「接続を確認」を押す。バージョン表示と自動検出には Helper 0.5.0
+以降を使う。候補が見つからない場合は「パスのコピー」や差分設定で手動指定できる。</li>
+<li>差分表示を使う場合は、検出した比較ツールのパスを確認して設定に反映し、「保存」を押す。</li>
 </ol>
 <h1 data-number="5" id="使用方法"><span class="header-section-number">5</span> 使用方法</h1>
 <ul>
 <li>BoxのWebサイト上で見ているファイルやフォルダについて、直接ローカルのWindows上のエクスプローラーでフォルダを開いたり、関連付けれらたアプリケーションでファイルを開く機能
 <ul>
-<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a> のインストールが必要</li>
-<li>[目的] フォルダツリーの探索などエクスプローラでの操作の方が慣れている人向け。</li>
-<li><a href="https://www.box.com/">Box</a> へアクセスし通常通りファイルやフォルダのページを表示した状態で、Chromeのアドレスバーの右の拡張機能のアイコン一覧にあるBoxUtilsのアイコン(青いフォルダマーク)をクリックして開くポップアップメニューで、一番上の左にあるフォルダのアイコンをクリックするとエクスプローラー (explorer.exe) で当該フォルダを開く(ファイルのページを表示している場合は当該ファイルを格納しているフォルダを開く）。</li>
+<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a>
+のインストールが必要</li>
+<li>[目的]
+フォルダツリーの探索などエクスプローラでの操作の方が慣れている人向け。</li>
+<li><a href="https://www.box.com/">Box</a>
+へアクセスし通常通りファイルやフォルダのページを表示した状態で、Chromeのアドレスバーの右の拡張機能のアイコン一覧にあるBoxUtilsのアイコン(青いフォルダマーク)をクリックして開くポップアップメニューで、一番上の左にあるフォルダのアイコンをクリックするとエクスプローラー
+(explorer.exe)
+で当該フォルダを開く(ファイルのページを表示している場合は当該ファイルを格納しているフォルダを開く）。</li>
 <li>同様にポップアップメニューの一番上の右にあるファイルのアイコンをクリックするとローカルのWindows上の当該ファイルに関連付けられたアプリケーションでファイルを開く（フォルダのページを開いている場合は当該フォルダをエクスプーラで開く）。</li>
 </ul></li>
 <li>クリップボードにコピーされているパス名から直接ローカルのWindows上のエクスプローラーでフォルダを開いたり、関連付けれらたアプリケーションでファイルを開く機能
 <ul>
-<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a> のインストールが必要</li>
-<li>[目的] この機能にはパスの変換機能が含まれており、主にUNCなどでアクセスする通常のファイルサーバをBoxに移行したとき、その移行先のパスに自動で変換することを目的にしている(例えば、 <code>\\some-server\foo\bar</code> を <code>%USERPROFILE%\Box\foo\bar</code> に変換したりなど)。</li>
+<li><a href="#注意">注意</a> この機能には別途 <a href="https://www.box.com/ja-jp/drive">Box Drive</a> および <a href="https://github.com/sattoke/BoxUtilsHelper">BoxUtilsHelper</a>
+のインストールが必要</li>
+<li>[目的]
+この機能にはパスの変換機能が含まれており、主にUNCなどでアクセスする通常のファイルサーバをBoxに移行したとき、その移行先のパスに自動で変換することを目的にしている(例えば、
+<code>\\some-server\foo\bar</code> を
+<code>%USERPROFILE%\Box\foo\bar</code> に変換したりなど)。</li>
 <li>使用方法は上述のBoxのWebサイト上で見ているファイルやフォルダを開く機能とほぼ同等である。フォルダとファイルのアイコンの意味も同様である。ただし、成就の機能が現在開いているBoxのWebサイトに対応するファイルやフォルダを開くのに対し、当機能はクリップボードにコピーされているパスに対して動作することが異なる。</li>
-<li>オプション画面の [パス変換 / Path Conversion] タブの箇所で[目的]に記載した内容の設定を行うことができる。</li>
+<li>オプション画面の [パス変換 / Path Conversion]
+タブの箇所で[目的]に記載した内容の設定を行うことができる。</li>
 </ul></li>
-<li>BoxのWebサイト上で見ているファイルやフォルダについて、Box Driveで開くためのパスを取得や変換、クリップボードへコピーする機能
+<li>BoxのWebサイト上で見ているファイルやフォルダについて、Box
+Driveで開くためのパスを取得や変換、クリップボードへコピーする機能
 <ul>
-<li>[目的] この機能にはパスの変換機能が含まれており、主にBoxの「共有」機能の特性より「共有した人」と「共有された人」でパスの見え方が異なることを吸収するためなどに用いる(例えば、URLだけではなくBox Driveでのパス名も他者に伝えたい場合に、 <code>%USERPROFILE%\Box\foo\some-share</code> を <code>%USERPROFILE%\Box\some-share</code> に変換したりなど)。その他、markdown形式のリンク作成などにも用いる(例えば <code>[&lt;Box Driveのパス&gt;](&lt;BoxのWebサイト上でのURL&gt;)</code> ようなリンクを作成するなど)。</li>
-<li><a href="https://www.box.com/">Box</a> へアクセスし通常通りファイルやフォルダのページを表示した状態で、Chromeのアドレスバーの右の拡張機能のアイコン一覧にあるBoxUtilsのアイコン(青いフォルダマーク)をクリックして開くポップアップメニューで、設定したボタンから所望のコピー方式をクリックするとクリップボードにパス等がコピーされる。</li>
-<li>オプション画面の [パスのコピー / Path Copy] タブで、ボタンごとにコピー内容を設定できる。プレーンテキストだけをコピーする場合は [HTML 出力 / HTML Output] を空欄にする。</li>
-<li>Box Driveのパスをリンクとして共有するには、[プレーンテキスト出力 / Plain text output] に <code>${boxdrive_win}</code> を入力し、[Box Drive リンクを挿入 / Use Box Drive link] で [HTML 出力 / HTML Output] に <code>&lt;a href="${url_simple}"&gt;${boxdrive_win}&lt;/a&gt;</code> を挿入する。サンプルのプレビューを確認して [保存 / Save] を押す。コピーすると、貼り付け先に応じてリンクまたはパスが挿入される。</li>
-<li>オプションの [パスのコピー / Path Copy] → [Box Drive のルートフォルダ / Box Drive root folders] で、Windows、macOS、旧macOSのルートを端末別に指定できる。空欄では従来の既定値を使う。ルートはこの端末だけに保存し、設定の同期やエクスポートには含めない。</li>
-<li>[Windows] は <code>${boxdrive_win}</code> と、現在のページからファイルやフォルダを開く操作に使う。共有用に <code>%USERPROFILE%\Box</code> を維持しつつ、このPCのリンクを作るには [Windows の絶対パス / Windows absolute] に <code>C:\Users\ユーザー名\Box</code> などを指定する。[Windows] が <code>D:\Box</code> などの絶対パスなら [Windows の絶対パス / Windows absolute] は省略できる。</li>
-<li>このPC用のコピー設定では、[プレーンテキスト出力 / Plain text output] に <code>${boxdrive_win_absolute}</code>、[HTML 出力 / HTML Output] に <code>&lt;a href="${boxdrive_win_file_url}"&gt;${file_name}&lt;/a&gt;</code> を入力する。絶対パスにはユーザー名などが含まれる場合があり、他の端末では同じ場所を開けるとは限らない。</li>
-<li>HTMLのリンク先にはHTTPSまたは <code>file://</code> を使える。貼り付け先によってはファイルリンクが削除されたり、開けなかったりする。検索と置換はタグで区切られた表示文字列ごとに適用され、リンク先は変わらない。</li>
+<li>[目的]
+この機能にはパスの変換機能が含まれており、主にBoxの「共有」機能の特性より「共有した人」と「共有された人」でパスの見え方が異なることを吸収するためなどに用いる(例えば、URLだけではなくBox
+Driveでのパス名も他者に伝えたい場合に、
+<code>%USERPROFILE%\Box\foo\some-share</code> を
+<code>%USERPROFILE%\Box\some-share</code>
+に変換したりなど)。その他、markdown形式のリンク作成などにも用いる(例えば
+<code>[&lt;Box Driveのパス&gt;](&lt;BoxのWebサイト上でのURL&gt;)</code>
+ようなリンクを作成するなど)。</li>
+<li><a href="https://www.box.com/">Box</a>
+へアクセスし通常通りファイルやフォルダのページを表示した状態で、Chromeのアドレスバーの右の拡張機能のアイコン一覧にあるBoxUtilsのアイコン(青いフォルダマーク)をクリックして開くポップアップメニューで、設定したボタンから所望のコピー方式をクリックするとクリップボードにパス等がコピーされる。</li>
+<li>オプション画面の [パスのコピー / Path Copy]
+タブで、ボタンごとにコピー内容を設定できる。プレーンテキストだけをコピーする場合は
+[HTML 出力 / HTML Output] を空欄にする。</li>
+<li>Box Driveのパスをリンクとして共有するには、[プレーンテキスト出力 /
+Plain text output] に <code>${boxdrive_win}</code> を入力し、[Box Drive
+リンクを挿入 / Use Box Drive link] で [HTML 出力 / HTML Output] に
+<code>&lt;a href=&quot;${url_simple}&quot;&gt;${boxdrive_win}&lt;/a&gt;</code>
+を挿入する。サンプルのプレビューを確認して [保存 / Save]
+を押す。コピーすると、貼り付け先に応じてリンクまたはパスが挿入される。</li>
+<li>オプションの [パスのコピー / Path Copy] → [Box Drive
+のルートフォルダ / Box Drive root folders]
+で、Windows、macOS、旧macOSのルートを端末別に指定できる。Windows
+で開く操作と絶対パスの生成では手動設定を優先し、未指定の場合は Helper
+による自動検出を試みる。共有用の <code>${boxdrive_win}</code> の既定値は
+<code>%USERPROFILE%\Box</code>。ルートはこの端末だけに保存し、設定の同期やエクスポートには含めない。</li>
+<li>[Windows] は <code>${boxdrive_win}</code>
+と、現在のページからファイルやフォルダを開く操作に使う。共有用に
+<code>%USERPROFILE%\Box</code> を維持しつつ、このPCのリンクを作るには
+[Windows の絶対パス / Windows absolute] に
+<code>C:\Users\ユーザー名\Box</code> などを指定する。[Windows] が
+<code>D:\Box</code> などの絶対パスなら [Windows の絶対パス / Windows
+absolute] は省略できる。</li>
+<li>このPC用のコピー設定では、[プレーンテキスト出力 / Plain text output]
+に <code>${boxdrive_win_absolute}</code>、[HTML 出力 / HTML Output] に
+<code>&lt;a href=&quot;${boxdrive_win_file_url}&quot;&gt;${file_name}&lt;/a&gt;</code>
+を入力する。絶対パスにはユーザー名などが含まれる場合があり、他の端末では同じ場所を開けるとは限らない。</li>
+<li>HTMLのリンク先にはHTTPSまたは <code>file://</code>
+を使える。貼り付け先によってはファイルリンクが削除されたり、開けなかったりする。検索と置換はタグで区切られた表示文字列ごとに適用され、リンク先は変わらない。</li>
 </ul></li>
 <li>BoxのWebサイト上で見ているファイルやフォルダについて、更新日時を常に秒単位まで表示し、更新日時からの経過時間に応じて色付けをする機能
 <ul>
-<li>[目的] BoxのWeb上から見た場合、更新日時が「今日」などと丸められてしまうためそれを詳細表示したい場合に用いる。</li>
-<li>特に操作は不要でデフォルトで詳細表示が有効になっている。オプション画面の設定で詳細表示の有効/無効を切り替えできる。</li>
+<li>[目的]
+BoxのWeb上から見た場合、更新日時が「今日」などと丸められてしまうためそれを詳細表示したい場合に用いる。</li>
+<li>新規インストール時は無効。Box
+への接続後、オプション画面で詳細表示を有効にする。</li>
 </ul></li>
 <li>BoxのWebサイト上で見ているファイルについて、ファイルの中身の任意のバイト列に応じて任意のバッジをフォルダビュー上のファイルアイコンに重ねて表示する機能
 <ul>
-<li>[目的] 例えば意図せず暗号化されていたり、意図せず機密情報が含まれているときにそれを簡単に識別するためなどに用いる。</li>
-<li>特に操作は不要で、オプション画面の [バッジ / Badge] タブで、ファイル中の検索開始バイト位置、検索終了バイト位置、検索文字列(バイト列)、バッジに表示するテキスト・文字色・背景色を設定すると、検索条件にファイル内のバイト列がマッチしたときに指定したバッジがフォルダビュー上のファイルのアイコンに重ねて表示される。</li>
+<li>[目的]
+例えば意図せず暗号化されていたり、意図せず機密情報が含まれているときにそれを簡単に識別するためなどに用いる。</li>
+<li>特に操作は不要で、オプション画面の [バッジ / Badge]
+タブで、ファイル中の検索開始バイト位置、検索終了バイト位置、検索文字列(バイト列)、バッジに表示するテキスト・文字色・背景色を設定すると、検索条件にファイル内のバイト列がマッチしたときに指定したバッジがフォルダビュー上のファイルのアイコンに重ねて表示される。</li>
 </ul></li>
 <li>BoxのWebサイトのバージョン履歴画面で、指定した二つのバージョン間のdiffをオプションで指定したローカルのdiffツールを用いて表示する機能
 <ul>
 <li>[目的] バージョン間の差分を見るのに用いる。</li>
-<li>BoxのWebサイトのバージョン履歴画面で、表示されているバージョン番号のバッジ(V1やV2などと表示されている)をクリックすると選択した順に[1]、[2]と番号が表示されるようになる。2つ目を選択したときに「差分を表示 / Show diff」というボタンが表示されるためそれをクリックするとオプション画面で設定したローカルのdiffツールが起動されdiffを見ることができる。オプション画面でのdiffツールの設定は例えば <code>&quot;C:\Program Files\WinMerge\WinMergeU.exe&quot; /e /maximize</code> などと設定する。</li>
+<li>BoxのWebサイトのバージョン履歴画面で、表示されているバージョン番号のバッジ(V1やV2などと表示されている)をクリックすると選択した順に[1]、[2]と番号が表示されるようになる。2つ目を選択したときに「差分を表示
+/ Show
+diff」というボタンが表示されるためそれをクリックするとオプション画面で設定したローカルのdiffツールが起動されdiffを見ることができる。オプション画面でのdiffツールの設定は例えば
+<code>&quot;C:\Program Files\WinMerge\WinMergeU.exe&quot; /e /maximize</code>
+などと設定する。</li>
 </ul></li>
 </ul>
-<p>初回実行時やトークンの有効期限が切れた場合などは、Boxの認証画面と認可画面が表示されることがあるので適宜BoxのIDパスワードの入力を行うこと。一度認可した後は、本拡張機能を最後に利用してから最大60日間(リフレッシュトークンの有効期限)はユーザによる認証や認可の操作は不要となる (cf. <a href="https://ja.developer.box.com/guides/authentication/tokens/">トークン - Box開発者向けドキュメントポータル</a> )。</p>
+<p>初回実行時やトークンの有効期限が切れた場合などは、Boxの認証画面と認可画面が表示されることがあるので適宜BoxのIDパスワードの入力を行うこと。一度認可した後は、本拡張機能を最後に利用してから最大60日間(リフレッシュトークンの有効期限)はユーザによる認証や認可の操作は不要となる
+(cf. <a href="https://ja.developer.box.com/guides/authentication/tokens/">トークン
+- Box開発者向けドキュメントポータル</a> )。</p>
 <h1 data-number="6" id="リソース"><span class="header-section-number">6</span> リソース</h1>
 <ul>
-<li>アイコンは下記の <a href="https://icon-rainbow.com/">icon rainbow</a> や <a href="https://fonts.google.com/">Google Fonts</a> の素材を使用。
+<li>アイコンは下記の <a href="https://icon-rainbow.com/">icon
+rainbow</a> や <a href="https://fonts.google.com/">Google Fonts</a>
+の素材を使用。
 <ul>
-<li><a href="https://icon-rainbow.com/%e3%82%b7%e3%83%b3%e3%83%97%e3%83%ab%e3%81%aa%e3%83%95%e3%82%a9%e3%83%ab%e3%83%80%e3%81%ae%e3%82%a2%e3%82%a4%e3%82%b3%e3%83%b3%e7%b4%a0%e6%9d%90-4/">シンプルなフォルダのアイコン素材 4</a></li>
-<li><a href="https://fonts.google.com/icons?icon.query=folder+open&amp;icon.style=Rounded">Folder Open</a></li>
-<li><a href="https://fonts.google.com/icons?icon.query=file+open&amp;icon.style=Rounded">File Open</a></li>
-<li><a href="https://fonts.google.com/icons?icon.query=content+copy&amp;icon.style=Rounded">Content Copy</a></li>
+<li><a href="https://icon-rainbow.com/%e3%82%b7%e3%83%b3%e3%83%97%e3%83%ab%e3%81%aa%e3%83%95%e3%82%a9%e3%83%ab%e3%83%80%e3%81%ae%e3%82%a2%e3%82%a4%e3%82%b3%e3%83%b3%e7%b4%a0%e6%9d%90-4/">シンプルなフォルダのアイコン素材
+4</a></li>
+<li><a href="https://fonts.google.com/icons?icon.query=folder+open&amp;icon.style=Rounded">Folder
+Open</a></li>
+<li><a href="https://fonts.google.com/icons?icon.query=file+open&amp;icon.style=Rounded">File
+Open</a></li>
+<li><a href="https://fonts.google.com/icons?icon.query=content+copy&amp;icon.style=Rounded">Content
+Copy</a></li>
 </ul></li>
 </ul>
 <h1 data-number="7" id="開発者向けテスト"><span class="header-section-number">7</span> 開発者向けテスト</h1>

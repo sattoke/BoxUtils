@@ -215,3 +215,98 @@ dd span + code,
 dd code + span {
   margin-inline-start: 0.4em;
 }
+
+#setup {
+  padding: 18px 22px;
+  line-height: 1.6;
+  background: #24272b;
+}
+
+#setup h2,
+#setup h3 {
+  margin: 0 0 6px;
+}
+#setup p {
+  margin: 6px 0;
+}
+#setup a {
+  color: #92cdff;
+}
+#setup section {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #535d68;
+  border-radius: 8px;
+  background: #30363d;
+}
+
+#setup input,
+#setup select,
+.preset-row select {
+  padding: 7px;
+  border: 1px solid #8797a6;
+  border-radius: 4px;
+  font: inherit;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#setup input {
+  width: 100%;
+  min-width: 0;
+}
+#setup summary {
+  cursor: pointer;
+  color: #a9d7ff;
+}
+#setup details {
+  margin: 8px 0;
+}
+#setup [role="status"] {
+  color: #bce4ff;
+  overflow-wrap: anywhere;
+}
+#setup button,
+.preset-row button {
+  border: 1px solid #92a4b4;
+  color: white;
+  background: #34475b;
+  padding: 7px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin: 5px 4px 5px 0;
+}
+#setup button:hover,
+.preset-row button:hover {
+  background: #425d79;
+}
+#setup button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#setup #connect,
+#setup #use-preset {
+  background: #0961aa;
+}
+#setup .setup-row,
+.preset-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#setup .setup-row button {
+  flex-shrink: 0;
+}
+#drive-status,
+#diff-status {
+  overflow-wrap: anywhere;
+}
+
+#registration li + li {
+  margin-top: 10px;
+}
+
+#registration:not([open]) + #connection-steps {
+  list-style: none;
+  padding-inline-start: 0;
+}
