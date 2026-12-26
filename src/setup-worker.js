@@ -1,11 +1,7 @@
 "use strict";
 
 const CLIENT_KEYS = ["clientId", "clientSecret"];
-const TOKEN_KEYS = [
-  "access_token",
-  "refresh_token",
-  "refreshDateTime",
-];
+const TOKEN_KEYS = ["access_token", "refresh_token", "refreshDateTime"];
 
 const localAccess = chrome.storage.local.setAccessLevel({
   accessLevel: "TRUSTED_CONTEXTS",
@@ -29,7 +25,7 @@ async function updateCredentials(clientId, clientSecret, reset = false) {
       old.clientId !== clientId ||
       old.clientSecret !== clientSecret
     ) {
-      await chrome.storage.session.remove("apiCheck");
+      await chrome.storage.session.remove(["apiCheck", "diffSource"]);
       await invalidateBadges();
       await chrome.storage.local.remove(TOKEN_KEYS);
       await chrome.storage.local.set({ clientId, clientSecret });
@@ -58,7 +54,7 @@ async function disconnectBox() {
     } catch {
       // 通信障害時も端末から削除する。サーバーでの失効は保証しない。
     }
-    await chrome.storage.session.remove("apiCheck");
+    await chrome.storage.session.remove(["apiCheck", "diffSource"]);
     await invalidateBadges();
     await chrome.storage.local.remove([...TOKEN_KEYS, ...CLIENT_KEYS]);
     return { revoked };

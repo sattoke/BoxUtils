@@ -55,6 +55,33 @@ function createBatchCopy() {
   button.append(label);
   addIcon(button, "pathCopy", 17);
   group.append(button);
+  const compare = document.createElement("button");
+  compare.type = "button";
+  compare.textContent = msg("showDiff");
+  addIcon(compare, "diff", 17);
+  compare.onclick = async (event) => {
+    const urls = selection();
+    if (
+      !event.isTrusted ||
+      job ||
+      compare.disabled ||
+      !sameItems(urls, displayed) ||
+      urls.length !== 2
+    )
+      return;
+    compare.disabled = true;
+    showLinkFeedback({ message: msg("diffStarting"), started: Date.now() });
+    const result = await chrome.runtime
+      .sendMessage({ method: "compareFiles", urls })
+      .catch(() => null);
+    compare.disabled = false;
+    showLinkFeedback({
+      message: result?.ok
+        ? msg("success")
+        : result?.error || msg("operationError"),
+      error: !result?.ok,
+    });
+  };
   let settings,
     job,
     displayed = [];
@@ -140,6 +167,12 @@ function createBatchCopy() {
       host.remove();
       return;
     }
+    if (
+      urls.length === 2 &&
+      urls.every((url) => new URL(url).pathname.startsWith("/file/"))
+    ) {
+      if (!compare.isConnected) group.append(compare);
+    } else compare.remove();
     const title = msg("batchCount", String(urls.length));
     if (count.textContent !== title) count.textContent = title;
     if (!host.isConnected) document.body.append(host);

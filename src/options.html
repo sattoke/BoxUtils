@@ -524,24 +524,32 @@
           </dl>
         </div>
 
-        <div class="panel">
-          <div class="panel-description" data-i18n="diffIntro"></div>
+        <div class="panel" id="diff-panel">
           <h2 class="panel-h2" data-i18n="diffSettings"></h2>
-          <div>
-            <label class="label-for-text" data-i18n="command"></label>
-            <input type="text" id="diff-command-options" size="64" />
+          <div class="panel-description" data-i18n="diffIntro"></div>
+          <label
+            for="diff-command-options"
+            class="label-for-text"
+            data-i18n="diffDefault"
+          ></label>
+          <div class="diff-command-group">
+            <input
+              type="text"
+              id="diff-command-options"
+              aria-describedby="diff-command-help"
+              data-i18n-placeholder="diffCommandHint"
+            />
           </div>
-          <div class="description">
-            <p data-i18n="commandHelp"></p>
-          </div>
-          <h3 data-i18n="commandExample"></h3>
-          <ul>
-            <li>
-              <code
-                >"C:\Program Files\WinMerge\WinMergeU.exe" /e /maximize</code
-              >
-            </li>
-          </ul>
+          <p id="diff-command-help" data-i18n="commandHelp"></p>
+          <h3 data-i18n="diffRules"></h3>
+          <p id="diff-rule-help" data-i18n="diffRuleHelp"></p>
+          <div id="diff-rules"></div>
+          <button type="button" id="add-diff-rule" data-i18n="diffAdd"></button>
+          <details>
+            <summary data-i18n="diffPreDetails"></summary>
+            <p data-i18n="diffPreHelp"></p>
+            <p data-i18n="diffExcelHelp"></p>
+          </details>
         </div>
 
         <div class="panel">

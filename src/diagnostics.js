@@ -57,7 +57,9 @@ function initializeDiagnostics(updatePlan) {
         showConnection("box", api.state, api.state === "checkedNow");
       const ready = helper.state === "helperReady";
       const root = driveRoot("boxdrive_win_absolute", driveRoots);
-      const diff = Boolean(diffSettings?.diffCommandOptions?.trim());
+      const diff = Boolean(
+        diffSettings?.diffCommandOptions?.trim() || diffSettings?.rules?.length,
+      );
       const version = /^\d+(?:\.\d+){1,3}(?:-(?:dev|(?:beta|rc)\.\d+))?$/.test(
         helper.version,
       )

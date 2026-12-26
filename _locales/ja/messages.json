@@ -186,7 +186,7 @@
     "message": "バッジの背景色です。"
   },
   "diffIntro": {
-    "message": "バージョン間の比較に使用するツールを設定します。"
+    "message": "バージョン履歴で2つの版を選ぶか、一覧でファイルを2件選んで「差分を表示」を押します。別のフォルダと比較するには、右クリックの BoxUtils で「比較元に設定」し、もう一方で「比較元と比較」を選びます。"
   },
   "diffSettings": {
     "message": "差分ツールの設定"
@@ -195,10 +195,10 @@
     "message": "コマンドとオプション"
   },
   "commandHelp": {
-    "message": "比較するファイルは、ブラウザで選択した順にコマンドとオプションの末尾に追加されます。"
+    "message": "「設定例」から選ぶとコマンドが入ります。実際のインストール先に合わせてパスを変更してください。空白を含むパスは二重引用符で囲みます。比較する2つのパスは Helper が追加します。"
   },
   "commandExample": {
-    "message": "コマンドとオプションの例"
+    "message": "比較コマンドの設定例"
   },
   "appearanceIntro": {
     "message": "Box の Web サイトの表示をカスタマイズします。"
@@ -1183,5 +1183,149 @@
   },
   "listReady": {
     "message": "$1 件を取得しました。「一覧をコピー」を押してください。"
+  },
+  "diffDefault": {
+    "message": "既定のコマンドとオプション"
+  },
+  "diffRules": {
+    "message": "拡張子別の比較ツール"
+  },
+  "diffRuleHelp": {
+    "message": "拡張子はカンマで区切ります。大文字・小文字を区別せず、両方のファイルが同じ行に該当するときに適用します。コマンド欄を空にすると上の既定コマンドを使います。"
+  },
+  "diffAdd": {
+    "message": "＋ ルールを追加"
+  },
+  "diffInvalid": {
+    "message": "拡張子の重複や形式を確認してください。Excel 専用モードには xlsx だけを指定します。"
+  },
+  "diffExtensions": {
+    "message": "拡張子"
+  },
+  "diffMark": {
+    "message": "比較元に設定"
+  },
+  "diffMarked": {
+    "message": "比較元を設定しました。もう一方のファイルで「比較元と比較」を選んでください。"
+  },
+  "diffCompare": {
+    "message": "比較元と比較"
+  },
+  "diffClear": {
+    "message": "比較元を解除"
+  },
+  "diffCleared": {
+    "message": "比較元を解除しました。"
+  },
+  "diffMissing": {
+    "message": "先にファイルを右クリックし「比較元に設定」を選んでください。"
+  },
+  "diffFilesOnly": {
+    "message": "異なるファイルを2件指定してください。"
+  },
+  "diffStarting": {
+    "message": "比較するファイルを準備しています…"
+  },
+  "diffFailed": {
+    "message": "比較できませんでした。Helper の接続、比較コマンド、ダウンロード権限を確認してください。"
+  },
+  "diffPageChanged": {
+    "message": "比較対象と表示中のページが一致しません。ページを再読み込みして選び直してください。"
+  },
+  "diffInvalidVersions": {
+    "message": "異なる2つのバージョン番号を確認できませんでした。履歴から選び直してください。"
+  },
+  "diffPreprocess": {
+    "message": "前処理"
+  },
+  "diffMode_none": {
+    "message": "なし（原本）"
+  },
+  "diffMode_text": {
+    "message": "テキスト抽出"
+  },
+  "diffMode_image": {
+    "message": "画像変換"
+  },
+  "diffMode_both": {
+    "message": "テキスト＋画像"
+  },
+  "diffInherit": {
+    "message": "既定のコマンドを使用"
+  },
+  "diffPreHelp": {
+    "message": "pptx、docx、xlsx のテキスト抽出には対応版 Helper、画像変換にはさらに LibreOffice とフォルダ比較対応ツールが必要です。"
+  },
+  "diffNeedCommand": {
+    "message": "既定またはこの行に比較コマンドを入力してください。"
+  },
+  "diffUpdateHelper": {
+    "message": "選択した前処理に対応した BoxUtilsHelper に更新し、接続を確認してください。"
+  },
+  "diffConverting": {
+    "message": "比較用のファイルを変換しています…"
+  },
+  "diffNoOffice": {
+    "message": "LibreOffice が見つかりません。標準の場所にインストールするか、テキスト抽出を選んでください。"
+  },
+  "diffRenderFailed": {
+    "message": "ページを画像に変換できません。LibreOffice で開けるか、Windows の PDF 描画と PowerShell が使えるか確認してください。"
+  },
+  "diffExtractFailed": {
+    "message": "前処理できません。ファイル形式、パスワード保護、破損、サイズを確認してください。"
+  },
+  "diffOfficePart": {
+    "message": "文書内の必要なデータが見つかりません。LibreOffice で開き、別名で保存したコピーをお試しください。"
+  },
+  "diffOfficeLimit": {
+    "message": "展開対象の XML が 64 MiB を超えました。"
+  },
+  "diffOfficeEmpty": {
+    "message": "ファイルが 0 バイトです。空白のスライドとは異なり、文書データがありません。"
+  },
+  "diffOfficeCache": {
+    "message": "比較用ファイルを読み書きできません。空き容量とアクセス権を確認してください。"
+  },
+  "diffOfficeZip": {
+    "message": "Office 文書として開けません。暗号化、破損、拡張子と実際の形式を確認してください。"
+  },
+  "diffOfficeStructure": {
+    "message": "文書の構成を読み取れません。LibreOffice で開き、別名で保存したコピーをお試しください。"
+  },
+  "diffOfficeXML": {
+    "message": "文書内の XML の展開または解析に失敗しました。"
+  },
+  "diffOfficeItem": {
+    "message": "$1 件目（$2）: $3"
+  },
+  "diffMode_sheets": {
+    "message": "Excel：シート別比較（値）"
+  },
+  "diffMode_cells": {
+    "message": "Excel：セル差分レポート"
+  },
+  "diffBrowser": {
+    "message": "既定のブラウザで表示"
+  },
+  "diffExcelHelp": {
+    "message": "xlsx のシート別比較は、元の行と列を保った TSV をフォルダ比較ツールで開きます。「値」は保存値、「数式」は式があるセルに数式を表示します。セル差分レポートはブラウザで開きます。"
+  },
+  "diffMode_sheetFormulas": {
+    "message": "Excel：シート別比較（数式）"
+  },
+  "diffGridLimit": {
+    "message": "空白を含む表の出力範囲が大きすぎます。セル差分レポートをお試しください。"
+  },
+  "diffExamples": {
+    "message": "設定例"
+  },
+  "diffReplace": {
+    "message": "入力済みのコマンドを $1 の設定例で置き換えますか？"
+  },
+  "diffCommandHint": {
+    "message": "比較ツールの実行ファイルのパスと起動オプション"
+  },
+  "diffPreDetails": {
+    "message": "Office ファイルの前処理と Excel 比較について"
   }
 }

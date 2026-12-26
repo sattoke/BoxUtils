@@ -722,3 +722,105 @@ a[href^="https:"] .boxutils-icon {
 .sheet-preview th {
   background: var(--soft);
 }
+
+#diff-panel {
+  container-type: inline-size;
+}
+#diff-panel h3 {
+  border-top: 1px solid var(--border);
+  margin-top: 22px;
+  padding-top: 18px;
+}
+#diff-panel details {
+  margin-top: 18px;
+}
+#diff-panel summary {
+  margin-bottom: 8px;
+}
+#diff-command-help {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.diff-command-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 6px;
+}
+.diff-command-group label {
+  grid-column: 1 / -1;
+}
+#diff-panel select {
+  min-height: 39px;
+}
+#diff-panel .diff-examples {
+  width: 8em;
+  cursor: pointer;
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+}
+#diff-panel:lang(ja) .diff-examples {
+  width: 6.6em;
+}
+#diff-panel :disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+#diff-rules > div {
+  display: grid;
+  grid-template-columns: minmax(104px, 1fr) minmax(222px, 1.75fr) minmax(0, 3fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+#diff-rules label {
+  display: block;
+  font-weight: 600;
+}
+#diff-rules .diff-mode {
+  width: 100%;
+}
+#diff-rules > div > div {
+  min-width: 0;
+}
+#diff-rules > div:not(:first-child) label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#diff-rules > div > div:not(.diff-command-group) label {
+  margin-bottom: 4px;
+}
+#diff-rules > div > button {
+  min-height: 39px;
+}
+@container (max-width: 715px) {
+  #diff-rules > div {
+    grid-template-columns: 1fr 1.6fr;
+    padding: 12px;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  #diff-rules > div:not(:first-child) label {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+  #diff-rules .diff-command-group {
+    grid-column: 1 / -1;
+  }
+  #diff-rules > div > button {
+    grid-column: -2 / -1;
+    justify-self: end;
+  }
+}
+@container (max-width: 420px) {
+  #diff-rules > div,
+  .diff-command-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

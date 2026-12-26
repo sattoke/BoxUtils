@@ -167,7 +167,7 @@ Box Drive の操作ができます。表示は「外観・Web
 <td><a href="https://www.box.com/ja-jp/drive">Box Drive</a></td>
 </tr>
 <tr class="even">
-<td>2 つのバージョンを比較</td>
+<td>ファイル間・バージョン間の比較</td>
 <td>必要</td>
 <td>必要</td>
 <td>比較ツール</td>
@@ -598,9 +598,135 @@ HTTPS と <code>file://</code>
 <p>フォルダのページではどちらのボタンでも対象フォルダが開きます。旧ファイルサーバーのパスを使う場合は「パス変換」で変換規則を設定します。例えば
 <code>\\some-server\foo\bar</code> を
 <code>%USERPROFILE%\Box\foo\bar</code> に変換できます。</p>
-<p><strong>差分表示</strong>　Box のバージョン履歴で比較したい 2
-つのバージョン番号を順に押します。<code>[1]</code> と <code>[2]</code>
-が付いたら「差分を表示」を押します。比較ツールは「差分」で手動指定もできます。</p>
+<h3 id="差分表示">差分表示</h3>
+<p>「オプション」→「差分」で既定の比較コマンドを保存します。既定欄と拡張子別の各行で「設定例」から
+WinMerge、Beyond Compare 5・4、KDiff3
+を選ぶと、その欄にコマンドが入ります。実際のインストール先に合わせて編集してください。比較ファイルのパスは
+Helper が追加します。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>比較対象</th>
+<th>操作</th>
+<th>ツールに渡す順序</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>同じフォルダのファイル</td>
+<td>ファイルだけを 2
+件選択し、画面下部の一括コピーバーで「差分を表示」</td>
+<td>一覧の上から順</td>
+</tr>
+<tr class="even">
+<td>別のフォルダやタブのファイル</td>
+<td>1 件目を右クリック → BoxUtils →「比較元に設定」。移動後、2
+件目を右クリック → BoxUtils →「比較元と比較」</td>
+<td>比較元、比較先</td>
+</tr>
+<tr class="odd">
+<td>同じファイルの過去の版</td>
+<td>バージョン履歴で番号を 2 つ押し、[1] と [2]
+が付いたら「差分を表示」</td>
+<td>番号を押した順</td>
+</tr>
+</tbody>
+</table>
+<p>ファイル間では比較実行時の最新版を使います。比較元は同じ Chrome
+プロファイル内で 1
+件だけ保持し、続けて別のファイルとも比較できます。右クリックの「比較元を解除」、Box
+の接続解除、ブラウザの再起動で消えます。一括コピーバーを非表示にしている場合も右クリックから比較できます。</p>
+<p><strong>拡張子別のツール</strong>　「ルールを追加」で「拡張子」に
+<code>doc, docx</code>
+のように入力し、「前処理」を選びます。「コマンドとオプション」が空欄なら既定のコマンドを使います。大文字と小文字は区別しません。例えば
+<code>A.DOC</code> と <code>B.docx</code>
+はこのルール、<code>A.doc</code> と <code>C.txt</code>
+は既定のツールを使います。版の比較では現在のファイル名で判定します。既定のコマンドが空で該当ルールもないときは起動しません。</p>
+<h4 id="microsoft-office-を使わずに比較する">Microsoft Office
+を使わずに比較する</h4>
+<ol type="1">
+<li>Office 前処理に対応した BoxUtilsHelper に上書き更新し、BoxUtils
+と開いていた Box タブを再読み込みします。</li>
+<li>「オプション」→「差分」で、既定のコマンドに WinMerge
+などの比較ツールを指定します。</li>
+<li>「ルールを追加」で拡張子に
+<code>pptx</code>、前処理に「テキスト抽出」を選びます。右のコマンドを空欄にすると既定を使います。保存後、通常どおり
+2 版または 2 ファイルを比較してください。</li>
+<li>レイアウトも確認する場合は LibreOffice
+を標準の場所にインストールし、「テキスト＋画像」を選びます。WinMerge
+のフォルダ比較で <code>content.txt</code> や <code>page-0001.png</code>
+を開いてください。</li>
+</ol>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>前処理</th>
+<th>比較ツールに渡すもの</th>
+<th>必要なもの</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>なし（原本）</td>
+<td>元ファイル 2 件</td>
+<td>その形式に対応したツール</td>
+</tr>
+<tr class="even">
+<td>テキスト抽出</td>
+<td>UTF-8 テキスト 2 件</td>
+<td>対応版 Helper</td>
+</tr>
+<tr class="odd">
+<td>画像変換</td>
+<td>ページごとの PNG が入ったフォルダ 2 件</td>
+<td>対応版 Helper、LibreOffice、Windows
+PowerShell、フォルダ比較ツール</td>
+</tr>
+<tr class="even">
+<td>テキスト＋画像</td>
+<td>テキストと PNG が入ったフォルダ 2 件</td>
+<td>画像変換と同じ</td>
+</tr>
+</tbody>
+</table>
+<p>対象は
+<code>pptx</code>（スライドとノート）、<code>docx</code>（本文と表内の文字）、<code>xlsx</code>（シート名・セル番地・保存値・数式）です。書式、画像内の文字、グラフなどはテキストに反映されない場合があります。Excel
+の日付は数値で表示されることがあります。LibreOffice
+の画像は印刷レイアウトに基づき、フォントや改ページが Microsoft Office
+と異なる場合があります。</p>
+<h4 id="excel-のセルを比較する">Excel のセルを比較する</h4>
+<p>「差分」の「ルールを追加」で拡張子に <code>xlsx</code>
+だけを入力し、次のいずれかを選びます。既存のルールに <code>xlsx</code>
+があれば、その行を編集してください。表形式の TSV に対応した Helper
+に更新してください。Excel や LibreOffice は不要です。</p>
+<ul>
+<li><strong>Excel：セル差分レポート</strong>　コマンド欄は不要です。保存後に
+2
+つの版またはファイルを比較すると、ブラウザに変更箇所だけが表示されます。シートと変更の種類で絞り込めます。検索欄には
+<code>B2</code> のようなセル番地や、値、数式を入力します。</li>
+<li><strong>Excel：シート別比較（値）</strong>　各セルの保存値を元の行と列に配置した
+TSV
+をシートごとに比較します。従来のシート別比較設定はこのモードで引き継ぎます。</li>
+<li><strong>Excel：シート別比較（数式）</strong>　数式があるセルは保存された式を、ほかのセルは値を表示します。式として実行されないよう、数式の先頭にアポストロフィを付けます。</li>
+</ul>
+<p>シート別比較では、既定またはこの行に WinMerge
+などのフォルダ比較ツールを設定します。比較画面で対象の TSV
+を開きます。テキスト表示になる場合は、<a href="https://manual.winmerge.org/en/Compare_table.html">WinMerge
+の表形式比較</a>で「ファイル」→「形式を指定して再比較」から表形式とタブ区切りを選びます。TSV
+は A1
+から始まり、見出し行は追加しません。途中の空行や空の列は残し、最後のデータより後の空行は省きます。</p>
+<p>比較元と比較先は選択した順（一覧の 2
+件選択では上から順）です。同じシート名とセル番地で照合するため、シートの並べ替えは無視されます。シート名の変更は削除と追加になり、行や列の挿入後は番地がずれたセルも差分になります。保存値を使い、数式の再計算や共有数式の展開はしません。日付が数値で表示される場合があります。書式やグラフの変化は「画像変換」で確認してください。</p>
 <p>WinMerge の設定例</p>
 <pre class="text"><code>&quot;C:\Program Files\WinMerge\WinMergeU.exe&quot; /e /maximize</code></pre>
 <h2 id="外観と-box-の表示">外観と Box の表示</h2>

@@ -7,6 +7,7 @@ importScripts("copy-data.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
 importScripts("context-menu.js");
+importScripts("diff-worker.js");
 importScripts("folder-worker.js");
 
 const STORAGE_VERSION = 2;
@@ -503,7 +504,9 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
     .launchWebAuthFlow({
       url: `https://account.box.com/api/oauth2/authorize?client_id=${encodeURIComponent(
         clientId,
-      )}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&state=${state}`,
+      )}&redirect_uri=${encodeURIComponent(
+        redirectUri,
+      )}&response_type=code&state=${state}`,
       interactive: true,
     })
     .catch(() => {
@@ -1010,10 +1013,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const { copySettings = [] } = await chrome.storage.sync.get(
           "copySettings",
         );
-        const folder = getURLTypeAndIdentifier(message.linkUrl)[0] === "folder";
+        const [kind] = getURLTypeAndIdentifier(message.linkUrl);
+        const folder = kind === "folder";
+        const { diffSource } = await chrome.storage.session.get("diffSource");
         sendResponse(
           menuActions(copySettings).filter((item) =>
-            folder ? item.id !== "openFile" : item.id !== "folderList",
+            item.id.startsWith("diff")
+              ? kind === "file" && (item.id === "diffMark" || !!diffSource)
+              : folder
+              ? item.id !== "openFile"
+              : item.id !== "folderList",
           ),
         );
       } else {
@@ -1055,43 +1064,53 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       );
       sendResponse({ body });
     } else if (message["method"] === "showDiff") {
-      // showDiffは外部アプリにファイルを渡すために基本的にネイティブアプリ側で制御する
       try {
-        const [type] = getURLTypeAndIdentifier(_sender.url);
+        const page = diffPage(_sender, "file");
+        const args = message.args;
         if (
-          type !== "file" ||
-          !Array.isArray(message.args) ||
-          message.args.length !== 2 ||
-          !message.args.every(
-            (arg) =>
-              arg?.url ===
-                new URL(_sender.url).origin + new URL(_sender.url).pathname &&
-              /^V[0-9]+$/.test(arg.versionNo),
-          )
+          !Array.isArray(args) ||
+          args.length !== 2 ||
+          !args.every((arg) => arg?.url === page.origin + page.pathname)
+        )
+          throw new OperationError(chrome.i18n.getMessage("diffPageChanged"));
+        const versions = args.map((arg) => arg.versionNo);
+        if (
+          !versions.every(
+            (v) => typeof v === "string" && /^V[1-9][0-9]*$/.test(v),
+          ) ||
+          versions[0] === versions[1]
+        )
+          throw new OperationError(
+            chrome.i18n.getMessage("diffInvalidVersions"),
+          );
+        await launchDiff([page.href, page.href], versions);
+        sendResponse({ ok: true });
+      } catch (error) {
+        sendResponse({
+          ok: false,
+          error:
+            error instanceof OperationError
+              ? error.message
+              : chrome.i18n.getMessage("diffFailed"),
+        });
+      }
+    } else if (message.method === "compareFiles") {
+      try {
+        const page = diffPage(_sender, "folder");
+        if (
+          !Array.isArray(message.urls) ||
+          message.urls.length !== 2 ||
+          !message.urls.every((url) => new URL(url).origin === page.origin)
         )
           throw new Error();
-        const options = await chrome.storage.sync.get("diffSettings");
-        if (!options.diffSettings?.diffCommandOptions) throw new Error();
-        const accessToken = await getAccessToken();
-        const reply = await chrome.runtime.sendNativeMessage(
-          "jp.toke.boxutils_helper",
-          {
-            method: message["method"],
-            accessToken: accessToken,
-            commandOptions: options.diffSettings.diffCommandOptions,
-            url1: message["args"][0]["url"],
-            versionNo1: message["args"][0]["versionNo"],
-            url2: message["args"][1]["url"],
-            versionNo2: message["args"][1]["versionNo"],
-          },
-        );
-        if (reply?.status === "error") throw new Error();
-      } catch {
-        sendResponse({ ok: false });
-        return;
+        await launchDiff(message.urls);
+        sendResponse({ ok: true });
+      } catch (error) {
+        sendResponse({
+          ok: false,
+          error: error instanceof OperationError ? error.message : null,
+        });
       }
-
-      sendResponse({ ok: true });
     } else if (message["method"] === "openOptionPage") {
       chrome.runtime.openOptionsPage();
       sendResponse({});

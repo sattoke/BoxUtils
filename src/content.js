@@ -218,6 +218,19 @@ async function modifyFolderView() {
   }
 }
 
+function historyVersion(element) {
+  const label = element.textContent.trim();
+  const match = label.match(/^v?\s*([1-9]\d*)$/i);
+  if (match) return "V" + match[1];
+  // Box may add accessible status text next to the version span.
+  const versions = new Set();
+  for (const span of element.querySelectorAll("span")) {
+    const version = span.textContent.trim().match(/^v\s*([1-9]\d*)$/i);
+    if (version) versions.add("V" + version[1]);
+  }
+  return versions.size === 1 ? [...versions][0] : null;
+}
+
 async function modifyFileView() {
   const clickedElements = []; // クリックされたdiff対象バージョンを示す要素を保存する配列
 
@@ -305,7 +318,10 @@ async function modifyFileView() {
       return;
 
     // オプション画面でDiff toolの設定がされていない場合はまずは設定を促す
-    if (!options.diffSettings || !options.diffSettings.diffCommandOptions) {
+    if (
+      !options.diffSettings?.diffCommandOptions &&
+      !options.diffSettings?.rules?.length
+    ) {
       diffButton.textContent = chrome.i18n.getMessage("setupDiff") + " ";
 
       const optionLink = document.createElement("a");
@@ -367,39 +383,48 @@ async function modifyFileView() {
       if (
         !event.isTrusted ||
         filePage !== location.pathname ||
-        !options.diffSettings?.diffCommandOptions ||
+        (!options.diffSettings?.diffCommandOptions &&
+          !options.diffSettings?.rules?.length) ||
         !element1.isConnected ||
         !element2.isConnected
       )
         return;
-      // span 要素の中にバージョン番号が表示されている
-      if (element1.querySelector("span") && element2.querySelector("span")) {
-        const text1 = element1.querySelector("span").textContent;
-        const text2 = element2.querySelector("span").textContent;
-
-        chrome.runtime.sendMessage(
-          {
-            method: "showDiff",
-            args: [
-              {
-                url: location.origin + location.pathname,
-                versionNo: text1,
-              },
-              {
-                url: location.origin + location.pathname,
-                versionNo: text2,
-              },
-            ],
-          },
-          (reply) => {
-            if (chrome.runtime.lastError || !reply?.ok)
-              showLinkFeedback({
-                message: chrome.i18n.getMessage("operationError"),
-                error: true,
-              });
-          },
-        );
-      }
+      const text1 = historyVersion(element1);
+      const text2 = historyVersion(element2);
+      if (!text1 || !text2 || text1 === text2)
+        return showLinkFeedback({
+          message: chrome.i18n.getMessage("diffInvalidVersions"),
+          error: true,
+        });
+      diffButton.disabled = true;
+      showLinkFeedback({
+        message: chrome.i18n.getMessage("diffStarting"),
+        started: Date.now(),
+      });
+      chrome.runtime.sendMessage(
+        {
+          method: "showDiff",
+          args: [
+            {
+              url: location.origin + location.pathname,
+              versionNo: text1,
+            },
+            {
+              url: location.origin + location.pathname,
+              versionNo: text2,
+            },
+          ],
+        },
+        (reply) => {
+          diffButton.disabled = false;
+          if (chrome.runtime.lastError || !reply?.ok)
+            showLinkFeedback({
+              message: reply?.error || chrome.i18n.getMessage("operationError"),
+              error: true,
+            });
+          else showLinkFeedback({ message: chrome.i18n.getMessage("success") });
+        },
+      );
     });
 
     // クローズボタンがクリックされたときはdiffボタンの削除およびファイル選択をクリアする

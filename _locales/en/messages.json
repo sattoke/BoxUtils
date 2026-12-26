@@ -186,7 +186,7 @@
     "message": "Background color of the badge sign."
   },
   "diffIntro": {
-    "message": "Choose a tool to compare file versions."
+    "message": "Select two versions in history or two files in a folder and choose Show diff. Across folders, right-click a file and choose BoxUtils → Set comparison source, then Compare with source on the other file."
   },
   "diffSettings": {
     "message": "Diff Tool Settings"
@@ -195,10 +195,10 @@
     "message": "Command and Options"
   },
   "commandHelp": {
-    "message": "The files are appended to the command in the order you select them in the browser."
+    "message": "Choose an example, then adjust the executable path to match your installation. Quote paths containing spaces. Helper appends both paths to compare."
   },
   "commandExample": {
-    "message": "Command and Options Examples"
+    "message": "Comparison command examples"
   },
   "appearanceIntro": {
     "message": "Customize the appearance of the Box website."
@@ -1183,5 +1183,149 @@
   },
   "listReady": {
     "message": "$1 items ready. Click Copy list."
+  },
+  "diffDefault": {
+    "message": "Default command and options"
+  },
+  "diffRules": {
+    "message": "Comparison tools by extension"
+  },
+  "diffRuleHelp": {
+    "message": "Separate extensions with commas. Both files must match the same row, ignoring case. Leave the command blank to use the default above."
+  },
+  "diffAdd": {
+    "message": "＋ Add rule"
+  },
+  "diffInvalid": {
+    "message": "Check for duplicate or unsupported extensions. Excel modes require xlsx alone."
+  },
+  "diffExtensions": {
+    "message": "Extensions"
+  },
+  "diffMark": {
+    "message": "Set comparison source"
+  },
+  "diffMarked": {
+    "message": "Source set. Choose Compare with source on the other file."
+  },
+  "diffCompare": {
+    "message": "Compare with source"
+  },
+  "diffClear": {
+    "message": "Clear comparison source"
+  },
+  "diffCleared": {
+    "message": "Comparison source cleared."
+  },
+  "diffMissing": {
+    "message": "Right-click a file and choose Set comparison source first."
+  },
+  "diffFilesOnly": {
+    "message": "Choose two different files."
+  },
+  "diffStarting": {
+    "message": "Preparing files for comparison…"
+  },
+  "diffFailed": {
+    "message": "Check the Helper connection, comparison command and download permissions."
+  },
+  "diffPageChanged": {
+    "message": "The comparison target does not match the current page. Reload and select again."
+  },
+  "diffInvalidVersions": {
+    "message": "Could not identify two distinct version numbers. Select them again in version history."
+  },
+  "diffPreprocess": {
+    "message": "Preprocessing"
+  },
+  "diffMode_none": {
+    "message": "None (original)"
+  },
+  "diffMode_text": {
+    "message": "Text"
+  },
+  "diffMode_image": {
+    "message": "Images"
+  },
+  "diffMode_both": {
+    "message": "Text + images"
+  },
+  "diffInherit": {
+    "message": "Use default command"
+  },
+  "diffPreHelp": {
+    "message": "Extract text from pptx, docx and xlsx files with an updated Helper. Image conversion also requires LibreOffice and a folder comparison tool."
+  },
+  "diffNeedCommand": {
+    "message": "Set the default command or a command for this rule."
+  },
+  "diffUpdateHelper": {
+    "message": "Update BoxUtilsHelper to support this preprocessing mode and check the connection."
+  },
+  "diffConverting": {
+    "message": "Converting files for comparison…"
+  },
+  "diffNoOffice": {
+    "message": "LibreOffice was not found. Install it in its default location or choose text extraction."
+  },
+  "diffRenderFailed": {
+    "message": "Cannot render pages. Check LibreOffice, Windows PDF rendering and PowerShell availability."
+  },
+  "diffExtractFailed": {
+    "message": "Cannot preprocess the document. Check the format, password protection, integrity and size."
+  },
+  "diffOfficePart": {
+    "message": "Required document parts are missing. Try saving a copy in LibreOffice."
+  },
+  "diffOfficeLimit": {
+    "message": "The XML to extract exceeds 64 MiB."
+  },
+  "diffOfficeEmpty": {
+    "message": "The file is empty (0 bytes). It contains no document data."
+  },
+  "diffOfficeCache": {
+    "message": "Cannot read or write comparison files. Check disk space and permissions."
+  },
+  "diffOfficeZip": {
+    "message": "Cannot open the Office archive. Check for encryption, damage or an incorrect extension."
+  },
+  "diffOfficeStructure": {
+    "message": "Cannot resolve the document structure. Try saving a copy in LibreOffice."
+  },
+  "diffOfficeXML": {
+    "message": "Cannot unpack or parse the document XML."
+  },
+  "diffOfficeItem": {
+    "message": "Item $1 ($2): $3"
+  },
+  "diffMode_sheets": {
+    "message": "Excel: sheets (values)"
+  },
+  "diffMode_cells": {
+    "message": "Excel: cell report"
+  },
+  "diffBrowser": {
+    "message": "Open in default browser"
+  },
+  "diffExcelHelp": {
+    "message": "For xlsx, compare sheets as TSV grids using stored values or formulas. Cells without formulas show values. The cell report opens in your browser."
+  },
+  "diffMode_sheetFormulas": {
+    "message": "Excel: sheets (formulas)"
+  },
+  "diffGridLimit": {
+    "message": "The sheet grid including empty cells is too large. Try the cell report."
+  },
+  "diffExamples": {
+    "message": "Examples"
+  },
+  "diffReplace": {
+    "message": "Replace the current command with the $1 example?"
+  },
+  "diffCommandHint": {
+    "message": "Path to the comparison tool and optional arguments"
+  },
+  "diffPreDetails": {
+    "message": "Office preprocessing and Excel comparisons"
   }
 }

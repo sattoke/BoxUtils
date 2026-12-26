@@ -2417,3 +2417,439 @@ test("名前変更ボタンのない行でも設定を有効にすると秒ま�
     await expect(cells).toHaveText([/\d\d:\d\d:37/, /\d\d:\d\d:49/]);
   });
 });
+
+test("差分ツールの拡張子ルールを正規化し、重複を拒否して設定を復元する", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto(new URL("options.html", worker.url()).href);
+    const tab = page.locator('.tab[data-i18n="diff"]');
+    await tab.click();
+    await page.locator("#diff-command-options").fill("default.exe");
+    await page.locator("#add-diff-rule").click();
+    const fields = page.locator("#diff-rules input");
+    await fields.first().fill("DOC, .docx, doc");
+    await fields.last().fill('"C:\\My Tools\\compare.exe" /view');
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeVisible();
+    await fields.first().fill("DOC, .docx");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(fields.first()).toHaveValue("doc, docx");
+    await expect(fields.last()).toHaveValue(
+      '"C:\\My Tools\\compare.exe" /view',
+    );
+    expect(
+      await page.evaluate(
+        async () =>
+          portableSettings(await chrome.storage.sync.get("diffSettings"))
+            .diffSettings.rules[0].extensions,
+      ),
+    ).toEqual(["doc", "docx"]);
+    await page.locator("#diff-rules button").click();
+    await expect(page.locator("#unsaved")).toBeVisible();
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+  });
+});
+
+test("差分表示で同じ一覧、別フォルダ、履歴の比較に応じてツールと版を選択する", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        diffSettings: {
+          diffCommandOptions: "fallback",
+          rules: [{ extensions: ["doc", "docx"], command: "word" }],
+        },
+      });
+      globalThis.getAccessToken = async () => "";
+      globalThis.getInfo = async (url) => ({
+        name: { 1: "Sample.DOC", 2: "Other.docx", 3: "Other.txt" }[
+          url.split("/").pop()
+        ],
+      });
+      globalThis.getVersions = async (_, url) => ({
+        total_count: url.endsWith("/1") ? 3 : 0,
+      });
+      globalThis.comparisons = [];
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "showDiff")
+          comparisons.push([
+            m.commandOptions,
+            m.url1,
+            m.versionNo1,
+            m.url2,
+            m.versionNo2,
+          ]);
+        return { status: "success" };
+      };
+    });
+    const root = "https://app.box.com";
+    const file = root + "/file/";
+    await page.goto(root + "/folder/10");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row is-selected" data-resin-file_id="1">A</div><div class="table-row is-selected" data-resin-file_id="2">B</div></div>';
+    });
+    await page.getByRole("button", { name: "差分を表示" }).click();
+    const calls = () => worker.evaluate(() => comparisons);
+    await expect
+      .poll(calls)
+      .toEqual([["word", file + "1", "V4", file + "2", "V1"]]);
+    const menu = (menuItemId, id) =>
+      worker.evaluate(
+        async ({ menuItemId, linkUrl }) => {
+          const [tab] = await chrome.tabs.query({
+            active: true,
+            currentWindow: true,
+          });
+          await onChromeMenu({ menuItemId, linkUrl }, tab);
+        },
+        { menuItemId, linkUrl: file + id },
+      );
+    await menu("diffMark", 1);
+    await page.goto(root + "/folder/20");
+    await menu("diffCompare", 1);
+    expect(await calls()).toHaveLength(1);
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row" data-resin-file_id="3">Other</div></div>';
+      document.oncontextmenu = (event) => {
+        event.preventDefault();
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<div role="menu" style="position:fixed;top:10px;left:10px"><button role="menuitem">Share</button></div>',
+        );
+      };
+    });
+    await page
+      .getByText("Other", { exact: true })
+      .click({ button: "right", position: { x: 4, y: 4 } });
+    await page
+      .locator("[data-boxutils-menu] #trigger")
+      .hover({ timeout: 3500 });
+    await page.getByRole("menuitem", { name: "比較元と比較" }).click();
+    await expect.poll(async () => (await calls()).length).toBe(2);
+    expect((await calls())[1]).toEqual([
+      "fallback",
+      file + "1",
+      "V4",
+      file + "3",
+      "V1",
+    ]);
+    await menu("diffClear", 3);
+    await menu("diffCompare", 3);
+    expect(await calls()).toHaveLength(2);
+    await page.goto(file + "2");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<button class="bcs-VersionsItemBadge"><span>V2</span></button><button class="bcs-VersionsItemBadge"><span>V1</span></button>';
+    });
+    const badges = page.locator(".bcs-VersionsItemBadge");
+    await expect(badges.first()).toHaveCSS("cursor", "pointer");
+    await badges.first().click();
+    await badges.last().click();
+    await page.locator("#diff-button").click({ timeout: 3500 });
+    await expect
+      .poll(async () => (await calls())[2])
+      .toEqual(["word", file + "2", "V2", file + "2", "V1"]);
+  });
+});
+
+test("フォルダからプレビューへ遷移した履歴で版番号を読み取り、無効な版は起動前に拒否する", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        diffSettings: { diffCommandOptions: "compare" },
+      });
+      globalThis.getAccessToken = async () => "";
+      globalThis.sentVersions = [];
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "showDiff")
+          sentVersions.push([m.url1, m.versionNo1, m.url2, m.versionNo2]);
+        return { status: "success" };
+      };
+    });
+    await page.goto("https://app.box.com/folder/8");
+    await page.evaluate(() => {
+      history.pushState({}, "", "/file/123/version/999?foo=1");
+      document.body.innerHTML =
+        '<div><button class="bcs-VersionsItemBadge"><span>V12</span></button></div><div><button class="bcs-VersionsItemBadge"><span>V3</span></button></div>';
+    });
+    const badges = page.locator(".bcs-VersionsItemBadge");
+    await expect(badges.first()).toHaveCSS("cursor", "pointer");
+    await badges.first().click();
+    await badges.last().click();
+    const diff = page.locator("#diff-button");
+    await diff.click();
+    const calls = () => worker.evaluate(() => sentVersions);
+    const url = "https://app.box.com/file/123";
+    await expect
+      .poll(calls, { timeout: 1800 })
+      .toEqual([[url, "V12", url, "V3"]]);
+    await badges
+      .first()
+      .evaluate(
+        (el) => (el.innerHTML = "<span>Current</span><span> v 12 </span>"),
+      );
+    await badges.last().evaluate((el) => (el.innerHTML = "<span> 3 </span>"));
+    await diff.click();
+    await expect.poll(calls, { timeout: 1800 }).toHaveLength(2);
+    await badges
+      .last()
+      .evaluate((el) => (el.innerHTML = "<span>2026/11/20</span>"));
+    await diff.click();
+    await expect(page.getByRole("alert")).toContainText("バージョン番号");
+    expect(await calls()).toHaveLength(2);
+  });
+});
+
+test("Office 前処理の選択・既定コマンドの継承・旧 Helper の案内", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto(new URL("options.html", worker.url()).href);
+    const tab = page.locator('.tab[data-i18n="diff"]');
+    await tab.click();
+    await page.locator("#diff-command-options").fill("default.exe");
+    await page.locator("#add-diff-rule").click();
+    const mode = page.locator("#diff-rules .diff-mode");
+    await expect(mode).toHaveValue("none");
+    const exts = page.locator("#diff-rules input").first();
+    await exts.fill("ppt");
+    await mode.selectOption("both");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeVisible();
+    await exts.fill("PPTX");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(mode).toHaveValue("both");
+    await mode.selectOption("text");
+    await expect(page.locator("#unsaved")).toBeVisible();
+    expect(
+      await page.evaluate(
+        async () =>
+          portableSettings(await chrome.storage.sync.get("diffSettings"))
+            .diffSettings.rules[0],
+      ),
+    ).toEqual({ extensions: ["pptx"], preprocess: "both", command: "" });
+    await mode.selectOption("both");
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.setViewportSize({ width: 900, height: 720 });
+    expect(
+      await page
+        .locator("#diff-rules")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    await worker.evaluate(() => {
+      globalThis.getInfo = async () => ({ name: "slide.PPTX" });
+      globalThis.getAccessToken = async () => "";
+      globalThis.getVersions = async () => ({ total_count: 0 });
+      globalThis.modes = [];
+      globalThis.supported = false;
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "getStatus")
+          return {
+            status: "success",
+            capabilities: supported ? ["officeDiff"] : [],
+          };
+        modes.push([m.preprocess, m.commandOptions]);
+        return { status: "success" };
+      };
+    });
+    await page.goto("https://app.box.com/folder/10");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row is-selected" data-resin-file_id="1">A</div><div class="table-row is-selected" data-resin-file_id="2">B</div></div>';
+    });
+    const diff = page.getByRole("button", { name: "差分を表示" });
+    await diff.click();
+    await expect(page.getByRole("alert")).toContainText("選択した前処理");
+    expect(await worker.evaluate(() => modes)).toEqual([]);
+    await worker.evaluate(() => {
+      globalThis.supported = true;
+    });
+    await diff.click();
+    await expect
+      .poll(() => worker.evaluate(() => modes))
+      .toEqual([["both", "default.exe"]]);
+    await worker.evaluate(() => {
+      chrome.runtime.sendNativeMessage = async (_, m) =>
+        m.method === "getStatus"
+          ? { status: "success", capabilities: ["officeDiff"] }
+          : { status: "error", code: "diffOfficeEmpty", item: 2 };
+    });
+    await diff.click();
+    await expect(page.getByRole("alert")).toContainText(
+      "2 件目（V1）: ファイルが 0 バイト",
+    );
+  });
+});
+
+test("Excel 専用モードの保存と旧 Helper の拒否、コマンドなしのセル比較", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto(new URL("options.html", worker.url()).href);
+    const tab = page.locator('.tab[data-i18n="diff"]');
+    await tab.click();
+    await page.locator("#add-diff-rule").click();
+    const select = page.locator("#diff-rules .diff-mode"),
+      fields = page.locator("#diff-rules input");
+    await fields.first().fill("docx");
+    await select.selectOption("cells");
+    await expect(fields.last()).toBeDisabled();
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeVisible();
+    await fields.first().fill(".XLSX");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(select).toHaveValue("cells");
+    expect(
+      await page.evaluate(
+        async () =>
+          portableSettings(await chrome.storage.sync.get("diffSettings"))
+            .diffSettings.rules[0],
+      ),
+    ).toEqual({ extensions: ["xlsx"], preprocess: "cells", command: "" });
+    const launches = await worker.evaluate(async () => {
+      globalThis.getInfo = async () => ({ name: "Book.XLSX" });
+      globalThis.getAccessToken = async () => "";
+      const calls = [];
+      let capabilities = ["officeDiff"];
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "getStatus") return { capabilities };
+        calls.push([m.preprocess, m.commandOptions]);
+        return { status: "success" };
+      };
+      const compare = () =>
+        launchDiff(
+          ["https://app.box.com/file/123", "https://app.box.com/file/123"],
+          ["V1", "V2"],
+        );
+      await compare().catch((e) =>
+        calls.push(e.message === chrome.i18n.getMessage("diffUpdateHelper")),
+      );
+      capabilities.push("excelDiff");
+      await compare();
+      return calls;
+    });
+    expect(launches).toEqual([true, ["cells", ""]]);
+    await select.selectOption("sheets");
+    await expect(fields.last()).toBeEnabled();
+    await fields.last().fill("compare.exe");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(select).toHaveValue("sheets");
+    await expect(select.locator("option:checked")).toHaveText(
+      "Excel：シート別比較（値）",
+    );
+    await select.selectOption("sheetFormulas");
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(select).toHaveValue("sheetFormulas");
+    expect(
+      await page.evaluate(
+        async () =>
+          portableSettings(await chrome.storage.sync.get("diffSettings"))
+            .diffSettings.rules[0].preprocess,
+      ),
+    ).toBe("sheetFormulas");
+    const results = await worker.evaluate(async () => {
+      const actions = [];
+      let capabilities = ["excelDiff"];
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "getStatus") return { capabilities };
+        actions.push([m.preprocess, m.commandOptions]);
+        return { status: "success" };
+      };
+      const compare = () =>
+        launchDiff(
+          ["https://app.box.com/file/123", "https://app.box.com/file/123"],
+          ["V1", "V2"],
+        );
+      await compare().catch((e) =>
+        actions.push(e.message === chrome.i18n.getMessage("diffUpdateHelper")),
+      );
+      capabilities.push("sheetGrid");
+      await compare();
+      return actions;
+    });
+    expect(results).toEqual([true, ["sheetFormulas", "compare.exe"]]);
+  });
+});
+
+test("差分の列見出しとコマンド設定例は対象欄だけに反映し、手入力を保護する", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto(new URL("options.html", worker.url()).href);
+    const tab = page.locator('.tab[data-i18n="diff"]');
+    await tab.click();
+    const base = page.locator("#diff-command-options");
+    const sample = page.locator(
+      "#diff-panel > .diff-command-group .diff-examples",
+    );
+    await expect(sample).toHaveValue("");
+    await sample.selectOption("WinMerge");
+    await expect(base).toHaveValue(
+      '"C:\\Program Files\\WinMerge\\WinMergeU.exe" /e /maximize',
+    );
+    await expect(page.locator("#unsaved")).toBeVisible();
+    await page.locator("#add-diff-rule").click();
+    const row = page.locator("#diff-rules > div").first();
+    await expect(row.locator("label")).toHaveText([
+      "拡張子",
+      "前処理",
+      "コマンドとオプション",
+    ]);
+    await row.getByLabel("拡張子", { exact: true }).fill("txt, md");
+    const command = row.getByLabel("コマンドとオプション", { exact: true });
+    const tool = row.locator(".diff-examples");
+    await tool.selectOption("Beyond Compare 5");
+    await expect(command).toHaveValue(
+      '"C:\\Program Files\\Beyond Compare 5\\BCompare.exe"',
+    );
+    await expect(base).toHaveValue(/WinMergeU/);
+    await command.fill("custom.exe /view");
+    page.once("dialog", (d) => d.dismiss());
+    await tool.selectOption("KDiff3");
+    await expect(command).toHaveValue("custom.exe /view");
+    page.once("dialog", (d) => d.accept());
+    await tool.selectOption("KDiff3");
+    await expect(command).toHaveValue(
+      '"C:\\Program Files\\KDiff3\\kdiff3.exe"',
+    );
+    await expect(tool).toHaveValue("");
+    await page.locator("#add-diff-rule").click();
+    const second = page.locator("#diff-rules > div").nth(1);
+    await second.locator(".diff-extensions").fill("xlsx");
+    await second.locator(".diff-mode").selectOption("cells");
+    await expect(second.locator(".diff-examples")).toBeDisabled();
+    await page.locator("#save").click();
+    await expect(page.locator("#unsaved")).toBeHidden();
+    await page.reload();
+    await tab.click();
+    await expect(command).toHaveValue(/KDiff3/);
+    await expect(second.locator(".diff-command")).toBeDisabled();
+    for (const width of [1280, 920, 540, 380]) {
+      await page.setViewportSize({ width, height: 820 });
+      expect(
+        await page
+          .locator("#diff-panel")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
+      if (width === 920)
+        await expect(second.locator("label").first()).toHaveCSS(
+          "position",
+          "static",
+        );
+      if (process.env.BU_DIFF_PREVIEW && [1280, 920].includes(width))
+        await page
+          .locator("#diff-panel")
+          .screenshot({ path: "/tmp/bu-diff" + width + ".png" });
+    }
+  });
+});

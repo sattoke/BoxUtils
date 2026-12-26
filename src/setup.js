@@ -41,6 +41,49 @@ const rowFields = {
   ],
 };
 
+const diffModes = [
+  "none",
+  "text",
+  "image",
+  "both",
+  "sheets",
+  "sheetFormulas",
+  "cells",
+];
+
+function normalizeDiffRule(rule, seen) {
+  const preprocess = rule.preprocess ?? "none";
+  if (
+    !Array.isArray(rule.extensions) ||
+    !rule.extensions.length ||
+    typeof rule.command !== "string" ||
+    !diffModes.includes(preprocess) ||
+    /[\r\n\0]/.test(rule.command)
+  )
+    throw new Error();
+  const extensions = rule.extensions.map((raw) => {
+    const ext = raw.trim().replace(/^\./, "").toLowerCase();
+    if (!/^[\p{L}\p{N}_+-]+$/u.test(ext) || seen.has(ext)) throw new Error();
+    seen.add(ext);
+    return ext;
+  });
+  if (
+    preprocess !== "none" &&
+    extensions.some((ext) => !["pptx", "docx", "xlsx"].includes(ext))
+  )
+    throw new Error();
+  if (
+    ["sheets", "sheetFormulas", "cells"].includes(preprocess) &&
+    extensions.some((ext) => ext !== "xlsx")
+  )
+    throw new Error();
+  return {
+    extensions,
+    command: preprocess === "cells" ? "" : rule.command.trim(),
+    preprocess,
+  };
+}
+
 function portableSettings(data) {
   if (!data || typeof data !== "object") throw new Error();
   const result = {};
@@ -62,7 +105,11 @@ function portableSettings(data) {
       if (typeof value !== "boolean") throw new Error();
     } else if (key === "diffSettings") {
       if (typeof value?.diffCommandOptions !== "string") throw new Error();
-      value = { diffCommandOptions: value.diffCommandOptions };
+      const seen = new Set();
+      const rules = (value.rules ?? []).map((rule) =>
+        normalizeDiffRule(rule, seen),
+      );
+      value = { diffCommandOptions: value.diffCommandOptions, rules };
     } else {
       if (
         !Array.isArray(value) ||

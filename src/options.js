@@ -10,7 +10,7 @@ let previousAuthStatus;
 function panelValues(panel) {
   return Array.from(
     panel.querySelectorAll(
-      "input:not([readonly]), textarea, #theme, #row-mode, .copy-width, .copy-menu",
+      "input:not([readonly]), textarea, #theme, #row-mode, .copy-width, .copy-menu, .diff-mode",
     ),
     (field) => (field.type === "checkbox" ? field.checked : field.value),
   );
@@ -68,8 +68,115 @@ function trackChanges() {
     "copy-settings-container",
     "search-replace-container",
     "badge-settings-container",
+    "diff-rules",
   ])
     rows.observe(byId(id), { childList: true });
+}
+
+// Examples populate editable text only. The Helper supplies both file paths.
+const diffExamples = new Map([
+  ["WinMerge", '"C:\\Program Files\\WinMerge\\WinMergeU.exe" /e /maximize'],
+  ["Beyond Compare 5", '"C:\\Program Files\\Beyond Compare 5\\BCompare.exe"'],
+  ["Beyond Compare 4", '"C:\\Program Files\\Beyond Compare 4\\BCompare.exe"'],
+  ["KDiff3", '"C:\\Program Files\\KDiff3\\kdiff3.exe"'],
+]);
+
+function commandExamples(input) {
+  const select = document.createElement("select");
+  select.className = "diff-examples";
+  select.setAttribute("aria-label", msg("commandExample"));
+  select.add(new Option(msg("diffExamples"), ""));
+  select.options[0].disabled = true;
+  for (const [tool, command] of diffExamples) {
+    const option = new Option(tool, tool);
+    option.title = command;
+    select.add(option);
+  }
+  select.value = "";
+  select.onchange = () => {
+    const tool = select.value;
+    const command = diffExamples.get(tool);
+    select.value = "";
+    if (!command || input.disabled || command === input.value) return;
+    if (
+      input.value.trim() &&
+      !Array.from(diffExamples.values()).includes(input.value) &&
+      !confirm(msg("diffReplace", tool))
+    )
+      return;
+    input.value = command;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.focus();
+    input.select();
+  };
+  return select;
+}
+
+const defaultCommand = byId("diff-command-options");
+defaultCommand.after(commandExamples(defaultCommand));
+
+let diffRowNumber = 0;
+function diffField(control, key) {
+  const field = document.createElement("div");
+  const label = document.createElement("label");
+  control.id = "diff-" + key + "-" + diffRowNumber;
+  label.htmlFor = control.id;
+  label.textContent = msg(key);
+  field.append(label, control);
+  return field;
+}
+
+function addDiffRule(rule) {
+  diffRowNumber++;
+  const row = document.createElement("div");
+  const extensions = document.createElement("input");
+  extensions.type = "text";
+  extensions.placeholder = "doc, docx";
+  extensions.className = "diff-extensions";
+  extensions.value = rule?.extensions.join(", ") ?? "";
+  const command = document.createElement("input");
+  command.type = "text";
+  command.className = "diff-command";
+  const mode = document.createElement("select");
+  mode.className = "diff-mode";
+  const examples = commandExamples(command);
+  for (const name of diffModes)
+    mode.add(new Option(msg("diffMode_" + name), name));
+  mode.value = rule?.preprocess ?? "none";
+  mode.onchange = () => {
+    examples.disabled = command.disabled = mode.value === "cells";
+    command.placeholder = msg(command.disabled ? "diffBrowser" : "diffInherit");
+  };
+  mode.onchange();
+  command.setAttribute("aria-describedby", "diff-rule-help");
+  command.value = rule?.command ?? "";
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.textContent = msg("remove");
+  remove.onclick = () => row.remove();
+  const commandField = diffField(command, "command");
+  commandField.className = "diff-command-group";
+  commandField.append(examples);
+  row.append(
+    diffField(extensions, "diffExtensions"),
+    diffField(mode, "diffPreprocess"),
+    commandField,
+    remove,
+  );
+  byId("diff-rules").append(row);
+  if (!rule) extensions.focus();
+}
+byId("add-diff-rule").onclick = () => addDiffRule();
+
+function readDiffRule(row) {
+  return {
+    extensions: row
+      .querySelector(".diff-extensions")
+      .value.trim()
+      .split(/[,、，\s]+/),
+    command: row.querySelector(".diff-command").value,
+    preprocess: row.querySelector(".diff-mode").value,
+  };
 }
 
 function readDriveRoots() {
@@ -113,6 +220,33 @@ function validateDriveRoots(roots) {
  * オプション設定の画面の値をchrome.storageに保存する。
  */
 async function saveOptions() {
+  const seen = new Set();
+  const rules = [];
+  for (const row of byId("diff-rules").children) {
+    try {
+      const rule = normalizeDiffRule(readDiffRule(row), seen);
+      if (
+        rule.preprocess !== "cells" &&
+        !rule.command &&
+        !byId("diff-command-options").value.trim()
+      ) {
+        showTab("diff");
+        const command = row.querySelector(".diff-command");
+        command.setCustomValidity(msg("diffNeedCommand"));
+        command.reportValidity();
+        command.setCustomValidity("");
+        return;
+      }
+      rules.push(rule);
+    } catch {
+      showTab("diff");
+      const field = row.querySelector(".diff-extensions");
+      field.setCustomValidity(msg("diffInvalid"));
+      field.reportValidity();
+      field.setCustomValidity("");
+      return;
+    }
+  }
   const driveRoots = readDriveRoots();
   if (!validateDriveRoots(driveRoots)) return;
   for (const field of document.querySelectorAll(
@@ -131,7 +265,7 @@ async function saveOptions() {
   panels.inert = true;
   byId("save").disabled = true;
   try {
-    await persistOptions(driveRoots);
+    await persistOptions(driveRoots, rules);
   } catch {
     byId("status").textContent = msg("saveError");
   } finally {
@@ -140,7 +274,7 @@ async function saveOptions() {
   }
 }
 
-async function persistOptions(driveRoots) {
+async function persistOptions(driveRoots, rules) {
   try {
     await chrome.storage.local.set({ driveRoots });
   } catch {
@@ -211,7 +345,8 @@ async function persistOptions(driveRoots) {
 
   // Diff設定
   const diffSettings = {
-    diffCommandOptions: document.getElementById("diff-command-options").value,
+    diffCommandOptions: byId("diff-command-options").value.trim(),
+    rules,
   };
 
   await chrome.storage.sync.set({
@@ -364,6 +499,8 @@ async function restoreOptions() {
   }
 
   // Diff設定
+  byId("diff-rules").replaceChildren();
+  for (const rule of options.diffSettings?.rules ?? []) addDiffRule(rule);
   if (!options.diffSettings || !options.diffSettings.diffCommandOptions) {
     document.getElementById("diff-command-options").value = "";
   } else {
@@ -498,7 +635,8 @@ async function importOptions() {
     const data = JSON.parse(reader.result);
     const settings = portableSettings(data);
     if (
-      settings.diffSettings?.diffCommandOptions &&
+      (settings.diffSettings?.diffCommandOptions ||
+        settings.diffSettings?.rules?.length) &&
       !confirm(chrome.i18n.getMessage("confirmDiffImport"))
     )
       delete settings.diffSettings;

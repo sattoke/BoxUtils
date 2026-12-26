@@ -19,6 +19,8 @@ function menuActions(settings) {
     },
   ];
   items.push({ id: "folderList", title: msg("folderList"), icon: "pathCopy" });
+  for (const id of ["diffMark", "diffCompare", "diffClear"])
+    items.push({ id, title: msg(id), icon: "diff" });
   const primary = defaultCopyIndex(settings);
   const visible = settings
     .map((s, i) => ({ s, i }))
@@ -48,12 +50,13 @@ function linkMenuItems(settings) {
   return items.map(({ icon, ...item }) => ({
     contexts: ["link"],
     documentUrlPatterns: boxDocuments,
-    targetUrlPatterns:
-      item.id === "folderList"
-        ? folderLinks
-        : item.id === "openFile"
-        ? fileLinks
-        : itemLinks,
+    targetUrlPatterns: item.id.startsWith("diff")
+      ? [fileLinks[0]]
+      : item.id === "folderList"
+      ? folderLinks
+      : item.id === "openFile"
+      ? fileLinks
+      : itemLinks,
     ...(item.id === "boxutils" ? {} : { parentId: "boxutils" }),
     ...item,
   }));
@@ -127,11 +130,12 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
       update(msg("operationError"), true),
     );
   }
+  const diff = ["diffMark", "diffCompare", "diffClear"].includes(menuItemId);
   const copy = /^copy-(default|quick|\d+)$/.exec(menuItemId);
   if (
     !["file", "folder", "notes"].includes(type) ||
     !boxPage(linkUrl) ||
-    (!copy && menuItemId !== "openFolder" && menuItemId !== "openFile")
+    (!diff && !copy && menuItemId !== "openFolder" && menuItemId !== "openFile")
   )
     return update(msg("unsupported"), true);
   const request = copy
@@ -151,9 +155,10 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
     visible = true;
     step(label);
   }, 250);
-  let failure;
+  let failure, result;
   try {
-    await runPopupAction(request, step, { tabId: tab.id, url: linkUrl });
+    if (diff) result = await diffMenu(menuItemId, linkUrl, step);
+    else await runPopupAction(request, step, { tabId: tab.id, url: linkUrl });
   } catch (error) {
     failure =
       error instanceof OperationError ? error.message : msg("operationError");
@@ -161,7 +166,7 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
     clearTimeout(timer);
     await progress;
     await update(
-      failure || msg(copy ? "copyDone" : "success"),
+      failure || result || msg(copy ? "copyDone" : "success"),
       Boolean(failure),
     );
     busyMenuTabs.delete(tab.id);
