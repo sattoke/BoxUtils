@@ -1639,3 +1639,98 @@ test("Box list row buttons share open, quick copy and menu actions and follow li
     await expect(page.locator("[data-boxutils-actions]")).toHaveCount(0);
   });
 });
+
+test("複数選択を一覧順に一括コピーし、選択変更や途中の失敗では上書きしない", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "Hidden", hidden: true, output: "no" },
+          { name: "URL", isDefault: true, output: "${url_simple}" },
+          {
+            name: "Link",
+            output: "${file_name}",
+            htmlOutput: '<a href="${url_simple}">${file_name}</a>',
+          },
+        ],
+      });
+      globalThis.requests = [];
+      globalThis.getInfo = async (url) => {
+        requests.push(url);
+        return { name: url.includes("/file/") ? "A&B" : "Folder" };
+      };
+    });
+    await page.goto("https://app.box.com/folder/456");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row is-selected" data-resin-file_id="123">A</div><div class="table-row" data-resin-folder_id="987"><input type="checkbox">B</div><div class="table-row" data-resin-file_id="456">C</div></div><textarea></textarea>';
+      window.writes = 0;
+      document.addEventListener("copy", () => window.writes++, true);
+      document.querySelector("textarea").onpaste = (e) => {
+        e.preventDefault();
+        window.lastPaste = [
+          e.clipboardData.getData("text/plain"),
+          e.clipboardData.getData("text/html"),
+        ];
+      };
+    });
+    const bar = page.locator('[data-boxutils-actions="batch"]'),
+      copy = bar.locator("button"),
+      check = page.locator("input");
+    await expect(bar).toHaveCount(0);
+    await check.check();
+    await expect(bar.locator("select").first().locator("option")).toHaveCount(
+      2,
+    );
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => window.writes)).toBe(1);
+    const paste = async () => {
+      await page.locator("textarea").press("Control+v");
+      return page.evaluate(() => window.lastPaste);
+    };
+    expect((await paste())[0]).toBe(
+      "https://app.box.com/file/123\nhttps://app.box.com/folder/987",
+    );
+    expect(await worker.evaluate(() => requests.length)).toBe(0);
+    await bar.locator("select").first().selectOption("2");
+    await bar.locator("select").last().selectOption("tabs");
+    await copy.click();
+    await expect.poll(() => page.evaluate(() => window.writes)).toBe(2);
+    const [text, html] = await paste();
+    expect(text).toBe("A&B\tFolder");
+    expect(html).toContain("A&amp;B");
+    expect(html).toContain("https://app.box.com/folder/987");
+    expect(await worker.evaluate(() => requests.length)).toBe(2);
+    await worker.evaluate(() => {
+      globalThis.getInfo = async (url) => {
+        if (url.includes("/folder/")) throw new Error();
+        return { name: "A" };
+      };
+    });
+    await copy.click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    expect(await page.evaluate(() => window.writes)).toBe(2);
+    await worker.evaluate(() => {
+      globalThis.getInfo = async (url) => {
+        if (url.includes("/folder/"))
+          await new Promise((r) => setTimeout(r, 600));
+        return { name: "A" };
+      };
+    });
+    await copy.click();
+    await expect(copy).toHaveText("1 / 2");
+    await check.uncheck();
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("中止");
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.writes)).toBe(2);
+    await page.locator(".table-row").last().evaluate((row) =>
+      row.setAttribute("aria-selected", "true"),
+    );
+    await expect(bar).toBeVisible();
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({ rowActions: { mode: "hover", copy: false } }),
+    );
+    await expect(bar).toHaveCount(0);
+  });
+});

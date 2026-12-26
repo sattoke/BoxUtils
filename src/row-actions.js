@@ -4,6 +4,7 @@
 if (typeof boxRowMenu !== "undefined") {
   const rowSelector = "[data-resin-file_id], [data-resin-folder_id]";
   const msg = chrome.i18n.getMessage;
+  const updateBatch = createBatchCopy();
   const bars = new Map();
   const css = new CSSStyleSheet();
   css.replaceSync(`
@@ -130,6 +131,8 @@ if (typeof boxRowMenu !== "undefined") {
 
   function refresh() {
     scheduled = null;
+    if (selectionDirty) updateBatch(settings);
+    selectionDirty = false;
     const folder = location.pathname.startsWith("/folder/");
     for (const [row, bar] of bars) {
       if (
@@ -202,14 +205,14 @@ if (typeof boxRowMenu !== "undefined") {
     for (const [row, bar] of bars)
       if (!shown.has(row)) bar.host.style.display = "none";
   }
-  let hovered;
+  let hovered,
+    selectionDirty = false;
+  function selectionChanged() {
+    selectionDirty = true;
+    schedule();
+  }
   function schedule() {
-    if (
-      settings &&
-      settings.mode !== "off" &&
-      !scheduled &&
-      (bars.size || location.pathname.startsWith("/folder/"))
-    )
+    if (settings && settings.mode !== "off" && !scheduled)
       scheduled = requestAnimationFrame(refresh);
   }
   async function load() {
@@ -219,6 +222,7 @@ if (typeof boxRowMenu !== "undefined") {
       .catch(() => null);
     if (version !== revision) return;
     settings = prefs;
+    updateBatch(settings);
     boxRowMenu.closeButtonMenu();
     for (const bar of bars.values()) bar.host.remove();
     bars.clear();
@@ -248,14 +252,33 @@ if (typeof boxRowMenu !== "undefined") {
     },
     true,
   );
-  for (const name of ["focusin", "focusout", "scroll", "resize", "popstate"])
+  for (const name of ["focusin", "focusout", "scroll", "resize"])
     window.addEventListener(name, schedule, true);
-  window.navigation?.addEventListener("currententrychange", schedule);
-  new MutationObserver(schedule).observe(document.body, {
+  window.navigation?.addEventListener("currententrychange", selectionChanged);
+  window.addEventListener("popstate", selectionChanged);
+  document.addEventListener("change", selectionChanged, true);
+  new MutationObserver((records) => {
+    if (
+      records.some(
+        (record) =>
+          record.attributeName !== "class" ||
+          record.target.matches(".table-row,[role=row]"),
+      )
+    )
+      selectionChanged();
+  }).observe(document.body, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["data-resin-file_id", "data-resin-folder_id"],
+    attributeFilter: [
+      "data-resin-file_id",
+      "data-resin-folder_id",
+      "aria-selected",
+      "aria-checked",
+      "data-selected",
+      "checked",
+      "class",
+    ],
   });
   load();
 }

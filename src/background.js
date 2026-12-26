@@ -780,6 +780,66 @@ async function convertPath(path) {
   return path;
 }
 
+async function prepareCopy(setting, url, step) {
+  const { output, htmlOutput, search, replace } = setting;
+  const reason = unavailableReason(url, output, htmlOutput);
+  if (reason) throw new OperationError(reason);
+  const context = createOutputContext(url, step);
+  const message = await constructOutput(
+    output,
+    search,
+    replace,
+    step,
+    url,
+    context,
+  );
+  let rich;
+  if (htmlOutput?.trim()) {
+    step?.(chrome.i18n.getMessage("expandHtml"));
+    const names = new Set(
+      Array.from(htmlOutput.matchAll(VARIABLE_PATTERN), (match) => match[1]),
+    );
+    const values = Object.create(null);
+    for (const name of names) {
+      values[name] = await resolveVariable(name, url, context);
+    }
+    rich = { format: htmlOutput, values, search, replace };
+  }
+  return { message, rich };
+}
+
+// Resolve in order, with one metadata request at a time. Only a complete
+// result is sent back to the originating document for a single clipboard write.
+async function prepareBatch({ urls, index }, page, send, connected) {
+  const { copySettings = [], rowActions = {} } = await chrome.storage.sync.get([
+    "copySettings",
+    "rowActions",
+  ]);
+  if (
+    rowActions.mode === "off" ||
+    rowActions.copy === false ||
+    !Number.isInteger(index) ||
+    !copySettings[index] ||
+    copySettings[index].hidden ||
+    !Array.isArray(urls) ||
+    urls.length < 2 ||
+    !urls.every(
+      (url) =>
+        typeof url === "string" &&
+        url.startsWith(page.origin + "/") &&
+        /^\/(file|folder)\/\d+$/.test(url.slice(page.origin.length)),
+    )
+  )
+    throw new OperationError(chrome.i18n.getMessage("unsupported"));
+  const items = [];
+  for (const url of urls) {
+    if (!connected()) return;
+    items.push(await prepareCopy(copySettings[index], url));
+    send({ completed: items.length });
+  }
+  send({ items });
+}
+
 async function runPopupAction({ method, index, text }, step, linkTarget) {
   let path;
   if (method === "openFolderFromText" || method === "openFileFromText") {
@@ -804,33 +864,11 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
         )
           throw new OperationError(chrome.i18n.getMessage("unsupported"));
       }
-      const { output, htmlOutput, search, replace } = copySettings[index];
-      const reason = unavailableReason(url, output, htmlOutput);
-      if (reason) throw new OperationError(reason);
-      const context = createOutputContext(url, step);
-      const message = await constructOutput(
-        output,
-        search,
-        replace,
-        step,
+      const { message, rich } = await prepareCopy(
+        copySettings[index],
         url,
-        context,
+        step,
       );
-      let rich;
-      if (htmlOutput?.trim()) {
-        step(chrome.i18n.getMessage("expandHtml"));
-        const names = new Set(
-          Array.from(
-            htmlOutput.matchAll(VARIABLE_PATTERN),
-            (match) => match[1],
-          ),
-        );
-        const values = Object.create(null);
-        for (const name of names) {
-          values[name] = await resolveVariable(name, url, context);
-        }
-        rich = { format: htmlOutput, values, search, replace };
-      }
       step(chrome.i18n.getMessage("copying"));
       const result = await chrome.tabs
         .sendMessage(
@@ -887,7 +925,15 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
 
 // 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
 chrome.runtime.onConnect.addListener((port) => {
-  if (
+  const batch = port.name === "batchCopy";
+  if (batch) {
+    if (
+      port.sender.frameId !== 0 ||
+      !boxPage(port.sender.url) ||
+      !new URL(port.sender.url).pathname.startsWith("/folder/")
+    )
+      return;
+  } else if (
     port.name !== "popup" ||
     port.sender.url !== chrome.runtime.getURL("src/popup.html")
   )
@@ -909,6 +955,13 @@ chrome.runtime.onConnect.addListener((port) => {
     port.onMessage.removeListener(start);
     const step = (label, previousError) => send({ label, previousError });
     try {
+      if (batch)
+        return await prepareBatch(
+          request,
+          new URL(port.sender.url),
+          send,
+          () => connected,
+        );
       await runPopupAction(request, step);
       send({ done: true });
     } catch (error) {
@@ -939,16 +992,22 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const { rowActions = {}, copySettings = [] } =
         await chrome.storage.sync.get(["rowActions", "copySettings"]);
       const index = defaultCopyIndex(copySettings);
-      const primary = copySettings[index];
+      const formats = copySettings
+        .map((item, i) => ({
+          index: i,
+          name:
+            item.name?.trim() ||
+            chrome.i18n.getMessage("copySetting", String(i + 1)),
+        }))
+        .filter((item) => copySettings[item.index].hidden !== true);
       sendResponse({
         mode: rowActions.mode ?? "hover",
         open: rowActions.open !== false,
         copy: rowActions.copy !== false,
         more: rowActions.more !== false,
-        defaultName: primary
-          ? primary.name?.trim() ||
-            chrome.i18n.getMessage("copySetting", String(index + 1))
-          : null,
+        formats,
+        defaultIndex: index,
+        defaultName: formats.find((item) => item.index === index)?.name ?? null,
       });
     } else if (
       message.method === "boxRowMenu" ||

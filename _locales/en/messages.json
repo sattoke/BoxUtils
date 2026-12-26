@@ -1023,6 +1023,30 @@
     "message": "More actions"
   },
   "rowHint": {
-    "message": "Buttons appear in available space. More actions uses the same items as the context menu."
+    "message": "Buttons appear in available space. More actions shows the context menu items. Enable the default copy button to copy multiple selected items."
+  },
+  "batchCount": {
+    "message": "$1 items detected in list"
+  },
+  "batchFormat": {
+    "message": "Copy format"
+  },
+  "batchSeparator": {
+    "message": "Item separator"
+  },
+  "batchLines": {
+    "message": "New line"
+  },
+  "batchTabs": {
+    "message": "Tab"
+  },
+  "batchCopy": {
+    "message": "Copy selected"
+  },
+  "batchChanged": {
+    "message": "Selection changed. Copy canceled."
+  },
+  "batchDone": {
+    "message": "Copied $1 items"
   }
 }

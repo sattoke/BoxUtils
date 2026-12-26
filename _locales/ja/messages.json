@@ -1023,6 +1023,30 @@
     "message": "その他の操作"
   },
   "rowHint": {
-    "message": "一覧の空きスペースに表示します。「その他の操作」では右クリックメニューと同じ項目を選べます。"
+    "message": "一覧の空きスペースに表示します。「その他の操作」では右クリックメニューと同じ項目を選べます。「既定の形式でコピー」を有効にすると、複数選択時に一括コピーも表示します。"
+  },
+  "batchCount": {
+    "message": "一覧で検出した $1 件"
+  },
+  "batchFormat": {
+    "message": "コピー形式"
+  },
+  "batchSeparator": {
+    "message": "項目の区切り"
+  },
+  "batchLines": {
+    "message": "改行"
+  },
+  "batchTabs": {
+    "message": "タブ"
+  },
+  "batchCopy": {
+    "message": "一括コピー"
+  },
+  "batchChanged": {
+    "message": "選択が変わったため、一括コピーを中止しました。"
+  },
+  "batchDone": {
+    "message": "$1 件をコピーしました"
   }
 }
