@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="366" viewBox="0 0 800 366" role="img" aria-labelledby="title">
+  <title id="title">BoxUtils から Box へ URI と CORS ドメインをコピーし、変更を保存。Box から BoxUtils へ Client ID と Client Secret をコピーして接続テスト。</title>
+  <rect width="800" height="366" rx="18" fill="#f2f6fc"/>
+  <rect x="20" y="20" width="342" height="326" rx="12" fill="#fff" stroke="#ccdcef"/>
+  <rect x="438" y="20" width="342" height="326" rx="12" fill="#fff" stroke="#ccdcef"/>
+  <g font-family="'Yu Gothic UI','Noto Sans CJK JP',sans-serif" font-size="18" text-anchor="middle" fill="#193352">
+    <g font-size="21" font-weight="bold">
+      <text x="191" y="59">BoxUtils</text>
+      <text x="609" y="59">Box 開発者コンソール</text>
+    </g>
+    <g fill="#506582">
+      <text x="191" y="88">セットアップ</text>
+      <text x="609" y="88">構成</text>
+    </g>
+    <path stroke="#dbe5f1" d="M42 104H340M460 104H758"/>
+    <text x="191" y="139">リダイレクト URI</text>
+    <text x="609" y="139">OAuth 2.0 リダイレクト URI</text>
+    <text x="191" y="181">CORS ドメイン用のオリジン</text>
+    <text x="609" y="181">CORS ドメイン（推奨）</text>
+    <path d="M333 132H466l-11-8m11 8-11 8M333 174H466l-11-8m11 8-11 8" fill="none" stroke="#1166cd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="458" y="201" width="302" height="46" rx="8" fill="#fff0d6"/>
+    <text x="609" y="231" fill="#89480c" font-weight="bold">権限を選び「変更を保存」</text>
+    <text x="609" y="282">Client ID と Client Secret</text>
+    <text x="191" y="282">各入力欄に貼り付け</text>
+    <path d="M466 275H333l11-8m-11 8 11 8" fill="none" stroke="#08755a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="40" y="294" width="302" height="40" rx="8" fill="#1063c6"/>
+    <text x="191" y="321" fill="#fff" font-weight="bold">認証情報を保存して接続テスト</text>
+  </g>
+</svg>
