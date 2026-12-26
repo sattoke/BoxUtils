@@ -27,6 +27,9 @@ Most features, including retrieving paths, require a Box account and a Box API c
 
 Copying links and lists requires no additional Windows software. Opening a Box file on your PC requires Box Drive and BoxUtilsHelper for Windows. Comparisons require a compatible version of BoxUtilsHelper. Some comparison modes also require an external comparison tool or LibreOffice.
 
+Privacy
+The personally identifiable information BoxUtils handles includes the display names of people who created or last modified files and folders in Box. BoxUtils uses these names to show who last updated an item and to include names in your chosen copy formats and Excel lists. It does not send these names to the BoxUtils developer or use them for advertising or marketing.
+
 Upgrading from 0.9.0
 Reload any open Box tabs. Your copy formats are preserved. Box connection settings are now stored separately on each device, so check Setup on each one.
 
