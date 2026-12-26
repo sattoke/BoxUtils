@@ -1,60 +1,21 @@
 "use strict";
 
-function getInfo(taburl) {
-  return new Promise((resolve) => {
-    chrome.runtime.sendMessage(
-      {
-        method: "getInfo",
-        url: taburl,
-      },
-      (response) => {
-        resolve(response["body"]);
-      },
-    );
-  });
+// One pending operation per rendered item, even if Box updates other rows.
+const rowRequests = new Map();
+async function rowRequest(method, url, versionNo) {
+  const key = JSON.stringify([method, url, versionNo]);
+  if (rowRequests.has(key)) return rowRequests.get(key);
+  const job = chrome.runtime
+    .sendMessage({ method, url, versionNo })
+    .then((reply) => reply?.body)
+    .catch(() => null);
+  rowRequests.set(key, job);
+  try {
+    return await job;
+  } finally {
+    rowRequests.delete(key);
+  }
 }
-
-/**
- * 指定されたURLとバージョン番号に基づいてバッジ情報を取得
- *
- * @param {string} url - バッジ情報を取得する対象のURL。
- * @param {string} versionNo - バージョン番号。"V1" や "V2" という形式で表される。
- * @returns {Promise<Object>} - バッジ情報のPromise。バッジ情報が見つからない場合は空のオブジェクトを含むPromise。
- */
-const getBadge = (() => {
-  // 複数回呼び出し防止用のキャッシュ変数
-  const pendingRequests = {};
-
-  return async (url, versionNo) => {
-    const cacheKey = `${url}-${versionNo}`;
-
-    // すでに同じリクエストが処理中の場合は、Box APIを複数呼び出さないように完了するまで待つ
-    if (pendingRequests[cacheKey]) {
-      return pendingRequests[cacheKey];
-    }
-
-    const requestPromise = new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        {
-          method: "getBadge",
-          url: url,
-          versionNo: versionNo,
-        },
-        (response) => {
-          const badgeInfo = response["body"];
-          resolve(badgeInfo);
-          // リクエスト完了後にpendingRequestsから削除
-          delete pendingRequests[cacheKey];
-        },
-      );
-    });
-
-    // pendingRequestsに追加して重複呼び出しを防ぐ
-    pendingRequests[cacheKey] = requestPromise;
-
-    return requestPromise;
-  };
-})();
 
 /**
  * ファイルリストのアイコンにバッジを追加
@@ -108,8 +69,6 @@ function addBadgeToSVG(row, sign, foregroundColor, backgroundColor) {
       // フラグをセットして重複追加を防ぐ
       svgElement.dataset.badgeAdded = true;
     }
-  } else {
-    console.error("Error: .file-list-icon element not found");
   }
 }
 
@@ -117,49 +76,16 @@ function addBadgeToSVG(row, sign, foregroundColor, backgroundColor) {
  * 指定された要素からファイルバージョン番号を取得
  *
  * @param {Element} element - バージョン情報を検索する要素。
- * @throws {Error} リネームボタンおよびバージョン番号バッジが表示されていない場合にエラーをスローします。
- * @throws {Error} バージョン番号が想定しない形式の時にエラーをスローします。
- * @returns {number} バージョン番号。"V1" や "V2" という形式で表される。
+ * @returns {string | undefined} V1、V2 など。判定できない場合は未定義。
  */
 function getFileVersionNo(element) {
-  // バージョン番号バッジは当該ファイルがV2以降の場合にしか表示されないため、
-  // 表示されていないときはV1とみなす。
-  // しかしバージョン番号バッジはページのロード直後は表示されていないため、
-  // バージョン番号バッジの表示有無チェックのタイミングは要注意。
-  // ここでは同じく遅延表示されかつバージョン番号バッジよりも右側に表示されるリネームボタンは、
-  // バージョン番号バッジよりも後に表示されることを期待し(未検証)、
-  // リネームボタンが表示されていてバージョン番号バッジが表示されていない場合はV1、
-  // リネームボタンが表示されていない場合はまだバージョン番号不定としてエラーとし、
-  // 呼び出し側ではそのイベントを無視することとする
-  // (次のDOM変更イベントで再度バージョン番号確認をする)。
-
-  // リネームボタンを検索
-  const renameBtn = element.querySelector(".rename-btn");
-
-  // リネームボタンが見つからない場合はエラーをスロー
-  if (!renameBtn) {
-    throw new Error(
-      "The element does not contain a button with the class 'rename-btn'",
-    );
+  const badge = element.querySelector(".version-history-badge");
+  if (badge) {
+    const label = badge.querySelector("span")?.textContent;
+    return label?.startsWith("V") ? label : undefined;
   }
-
-  // バージョン番号ボタンを検索
-  const versionBadgeBtn = element.querySelector(".version-history-badge");
-
-  // 最初のバージョンのときは "version-history-badge" が表示されないのでV1を返す
-  if (!versionBadgeBtn) {
-    return "V1";
-  }
-
-  // "version-history-badge" が存在する場合、その中の span 要素を検索
-  const spanElement = versionBadgeBtn.querySelector("span");
-
-  // span 要素が見つからないか、内容が "V" で始まらない場合はエラーをスロー
-  if (!spanElement || !spanElement.textContent.startsWith("V")) {
-    throw new Error("Invalid version history badge");
-  }
-
-  return spanElement.textContent;
+  // バージョン表示は遅れて描画されるため、名前変更ボタンが出るまで V1 と判定しない。
+  return element.querySelector(".rename-btn") ? "V1" : undefined;
 }
 
 let dismissFeedback;
@@ -276,17 +202,9 @@ async function modifyFolderView() {
     return;
   }
 
-  const filesList = document.getElementsByClassName("files-list")[0];
-
-  if (filesList === undefined) {
-    // ファイルのリストは遅延して作成されるため
-    // タイミングによっては存在しない場合がある。
-    // その場合は単純に無視する
-    console.info("Information: files-list was not found");
-    return;
-  }
-
-  const rows = filesList.querySelectorAll(".table-row");
+  const rows = document.querySelectorAll(
+    ".files-list .table-row, [role=row][data-resin-file_id], [role=row][data-resin-folder_id]",
+  );
   for (const row of rows) {
     // バッジ追加処理
     if (badgeEnabled) {
@@ -377,7 +295,14 @@ async function modifyFileView() {
     const diffButton = document.createElement("button");
     diffButton.id = "diff-button";
 
+    const filePage = location.pathname;
     const options = await chrome.storage.sync.get("diffSettings");
+    if (
+      filePage !== location.pathname ||
+      clickedElements[0] !== element1 ||
+      clickedElements[1] !== element2
+    )
+      return;
 
     // オプション画面でDiff toolの設定がされていない場合はまずは設定を促す
     if (!options.diffSettings || !options.diffSettings.diffCommandOptions) {
@@ -388,15 +313,11 @@ async function modifyFileView() {
       optionLink.id = "openOptionPageLink";
       optionLink.textContent = chrome.i18n.getMessage("options");
 
-      optionLink.addEventListener("click", () => {
-        chrome.runtime.sendMessage(
-          {
-            method: "openOptionPage",
-          },
-          () => {
-            console.log("");
-          },
-        );
+      optionLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.isTrusted)
+          chrome.runtime.sendMessage({ method: "openOptionPage" });
       });
 
       diffButton.appendChild(optionLink);
@@ -442,7 +363,15 @@ async function modifyFileView() {
     document.body.appendChild(diffButton);
 
     // diff ボタンがクリックされたときの処理を追加
-    diffButton.addEventListener("click", () => {
+    diffButton.addEventListener("click", (event) => {
+      if (
+        !event.isTrusted ||
+        filePage !== location.pathname ||
+        !options.diffSettings?.diffCommandOptions ||
+        !element1.isConnected ||
+        !element2.isConnected
+      )
+        return;
       // span 要素の中にバージョン番号が表示されている
       if (element1.querySelector("span") && element2.querySelector("span")) {
         const text1 = element1.querySelector("span").textContent;
@@ -462,12 +391,14 @@ async function modifyFileView() {
               },
             ],
           },
-          () => {
-            console.log("");
+          (reply) => {
+            if (chrome.runtime.lastError || !reply?.ok)
+              showLinkFeedback({
+                message: chrome.i18n.getMessage("operationError"),
+                error: true,
+              });
           },
         );
-      } else {
-        console.log("One or both elements do not have a span element.");
       }
     });
 
@@ -574,43 +505,26 @@ async function modifyFileView() {
  * @property {string} type - リソースの種類。"folder" または "file"。
  * @property {string} id - リソースタイプ毎のID。
  * @property {string} url - リソースのURL。
- * @property {string | undefined} versionNo - ファイルのバージョン番号。フォルダの場合は未定義。
  */
 function getRowInfo(row) {
   let type;
-  let versionNo;
-
   if (row.hasAttribute("data-resin-folder_id")) {
     type = "folder";
   } else if (row.hasAttribute("data-resin-file_id")) {
     type = "file";
-    try {
-      versionNo = getFileVersionNo(row);
-    } catch (error) {
-      if (error.message.includes("rename-btn")) {
-        console.info(
-          "Information: The element does not contain a 'rename' button. This is an expected error and is ignored.",
-        );
-      } else if (error.message.includes("Invalid version history badge")) {
-        console.error("Error: Invalid version history badge. Ignored.");
-      } else {
-        console.error("Error:", error.message);
-      }
-      return {};
-    }
   } else {
     // 多分存在しないはず
     return {};
   }
 
   const id = row.getAttribute(`data-resin-${type}_id`);
+  if (!/^\d+$/.test(id)) return {};
   const url = `${location.origin}/${type}/${id}`;
 
   return {
     type: type,
     id: id,
     url: url,
-    versionNo: versionNo,
   };
 }
 
@@ -629,69 +543,81 @@ async function addBadge(row) {
     return;
   }
 
-  try {
-    const badgeInfo = await getBadge(rowInfo.url, rowInfo.versionNo);
-    if (badgeInfo.matched) {
-      addBadgeToSVG(row, badgeInfo.sign, badgeInfo.fgColor, badgeInfo.bgColor);
-    }
-  } catch (error) {
-    console.error("Error:", error.message);
-  }
+  const versionNo = getFileVersionNo(row);
+  if (!versionNo) return;
+  const icon = row.querySelector(".file-list-icon svg");
+  if (!icon || icon.dataset.badgeAdded) return;
+  const badgeInfo = await rowRequest("getBadge", rowInfo.url, versionNo);
+  const current = getRowInfo(row);
+  if (
+    badgeInfo?.matched &&
+    row.isConnected &&
+    current.url === rowInfo.url &&
+    getFileVersionNo(row) === versionNo
+  )
+    addBadgeToSVG(row, badgeInfo.sign, badgeInfo.fgColor, badgeInfo.bgColor);
 }
 
 async function addDetailedDateTime(row) {
-  const rowInfo = getRowInfo(row);
-
+  const elem = row.querySelector("[data-testid='item-last-updated']");
+  if (!elem || elem.textContent.startsWith("☆")) return;
+  const { url } = getRowInfo(row);
+  if (!url) return;
+  const info = await rowRequest("getInfo", url);
+  const current = getRowInfo(row);
   if (
-    row.querySelectorAll("span[data-testid='item-last-updated']")[0]
-      .textContent[0] !== "☆"
-  ) {
-    const info = await getInfo(rowInfo.url);
-    if (!info) return;
-    const modifiedTime = new Date(info["content_modified_at"]);
-
-    const modifiedTimeElem = row.querySelectorAll(
-      "span[data-testid='item-last-updated']",
-    )[0];
-
-    modifiedTimeElem.textContent = chrome.i18n.getMessage("updatedBy", [
-      formatDate(modifiedTime),
-      info["modified_by"]["name"],
-    ]);
-
-    const time1HourAgo = new Date();
-    time1HourAgo.setHours(time1HourAgo.getHours() - 1);
-
-    const time24HoursAgo = new Date();
-    time24HoursAgo.setHours(time24HoursAgo.getHours() - 24);
-
-    if (modifiedTime > time1HourAgo) {
-      modifiedTimeElem.style.color = "red";
-    } else if (modifiedTime > time24HoursAgo) {
-      modifiedTimeElem.style.color = "orange";
-    }
-  }
+    !info?.content_modified_at ||
+    !elem.isConnected ||
+    !row.contains(elem) ||
+    current.url !== url ||
+    elem.textContent.startsWith("☆")
+  )
+    return;
+  const modifiedTime = new Date(info.content_modified_at);
+  if (!Number.isFinite(modifiedTime.getTime())) return;
+  elem.textContent = chrome.i18n.getMessage("updatedBy", [
+    formatDate(modifiedTime),
+    info.modified_by?.name ?? "",
+  ]);
+  const age = Date.now() - modifiedTime.getTime();
+  if (age < 3600000) elem.style.color = "red";
+  else if (age < 86400000) elem.style.color = "orange";
 }
 
 function observe() {
+  let scheduled;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = requestAnimationFrame(() => {
+      scheduled = null;
+      modifyPage();
+    });
+  }
   const observer = new MutationObserver((records) => {
     // Row controls do not change the file list or its metadata.
     if (
-      records.every((record) =>
-        [...record.addedNodes, ...record.removedNodes].every((node) =>
-          node.hasAttribute?.("data-boxutils-actions"),
-        ),
+      records.every(
+        (record) =>
+          record.type === "childList" &&
+          [...record.addedNodes, ...record.removedNodes].every((node) =>
+            node.hasAttribute?.("data-boxutils-actions"),
+          ),
       )
     )
       return;
-    modifyPage();
+    schedule();
   });
 
   const config = {
     childList: true,
     subtree: true,
+    attributeFilter: ["data-resin-file_id", "data-resin-folder_id"],
   };
   observer.observe(document.body, config);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && changes.detailedDateTime?.newValue) schedule();
+  });
+  schedule();
 }
 
 if (document.readyState === "loading") {

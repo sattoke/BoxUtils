@@ -301,3 +301,59 @@ test("表の展開は値の改行やタブを列にせず数式の先頭を保�
     {file_name:"=1+2\tx\ny",modified_by:" @name"});
   assert.equal(bg.sheetText(row),"名前\t更新者\n'=1+2 x y\t' @name");
 });
+
+test("一覧は 2,505 件を 3 ページで取得し、項目ごとの API 呼び出しを行わない", async () => {
+  const bg = background("");
+  const target = new URL("https://app.box.com/folder/0");
+  let requests = 0,
+    count = 0;
+  const request = async (href) => {
+    const url = new URL(href);
+    assert.equal(url.searchParams.get("limit"), "1000");
+    const start = Number(url.searchParams.get("marker") ?? 0);
+    assert.equal(start, requests++ * 1000);
+    return {
+      json: async () => ({
+        entries: Array.from(
+          { length: Math.min(1000, 2505 - start) },
+          (_, i) => ({
+            type: "file",
+            id: String(start + i + 1),
+            name: "Sample" + (start + i + 1),
+          }),
+        ),
+        next_marker: start === 2000 ? null : String(start + 1000),
+      }),
+    };
+  };
+  await bg.collectFolderRows(
+    target,
+    { id: "0", name: "All" },
+    {
+      depth: 1,
+      kind: "file",
+      setting: {
+        output: "${file_name}\\t${url_simple}",
+        sheet: true,
+        sheetHeader: true,
+      },
+    },
+    request,
+    new AbortController().signal,
+    (data) => {
+      if (data.rows) {
+        assert.ok(data.rows.length <= 100);
+        for (const row of data.rows) {
+          count++;
+          assert.equal(row.rich.sheet.cells[0], "Sample" + count);
+          assert.equal(
+            row.rich.sheet.cells[1],
+            "https://app.box.com/file/" + count,
+          );
+        }
+      }
+    },
+  );
+  assert.equal(count, 2505);
+  assert.equal(requests, 3);
+});

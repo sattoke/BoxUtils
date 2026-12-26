@@ -68,6 +68,7 @@ th, td { padding: 6px; min-width: 68px; font-size: 14px; }
 <li><a href="#boxutils">BoxUtils</a>
 <ul>
 <li><a href="#はじめに">はじめに</a></li>
+<li><a href="#から更新する方へ">0.9.0 から更新する方へ</a></li>
 <li><a href="#目的別の早見表">目的別の早見表</a></li>
 <li><a href="#初期設定">初期設定</a></li>
 <li><a href="#コピー形式を選ぶ">コピー形式を選ぶ</a></li>
@@ -108,6 +109,16 @@ Windows パス付き Web リンクがあります。</figcaption>
 </figure>
 <p>上のようにクライアント ID
 の設定を求められたら、右上の「オプション」から「セットアップ」を開いてください。</p>
+<h2 id="から更新する方へ">0.9.0 から更新する方へ</h2>
+<ul>
+<li>更新後は、開いていた Box
+のタブを再読み込みしてください。フォルダの右クリックや一覧上のボタンからも、パスのコピーや
+Box Drive の操作ができます。表示は「外観・Web
+表示」で変更できます。</li>
+<li>設定済みのコピー形式は引き継ぎます。新しい形式は「パスのコピー」から追加できます。フォルダ全体の一覧は、ポップアップの「フォルダ内の一覧をコピー」から直接作れます。</li>
+<li>Box
+の接続情報は端末ごとの保存に変わります。複数の端末を使う場合は、それぞれで「セットアップ」を確認してください。旧版の設定ファイルは認証情報を含む場合があるため、共有しないでください。</li>
+</ul>
 <h2 id="目的別の早見表">目的別の早見表</h2>
 <table>
 <colgroup>
@@ -187,7 +198,7 @@ CORS ドメインを登録して保存し、Box
 URI を末尾の <code>/</code> までコピーします。拡張機能 ID
 が異なる場合は環境ごとに追加します。CORS
 ドメインも同時に登録しておくことをおすすめします。</li>
-<li><strong>権限を設定する</strong>　「アプリケーションスコープ」→「コンテンツ操作」でファイルとフォルダの読み取りを許可します。内容に応じたバッジを使う場合は書き込みも許可します。</li>
+<li><strong>権限を設定する</strong>　「アプリケーションスコープ」→「コンテンツ操作」でファイルとフォルダの読み取りを許可します。内容に応じたバッジや差分比較を使う場合は、<a href="https://developer.box.com/guides/api-calls/permissions-and-errors/scopes">ファイルのダウンロードに必要な書き込み権限</a>も許可します。</li>
 <li><strong>Box 側で「変更を保存」を押します。</strong></li>
 <li><strong>接続を確認する</strong>　Client ID と Client Secret
 を「セットアップ」に貼り付け、「認証情報を保存して接続テスト」を押し、Box
@@ -695,8 +706,14 @@ BoxUtils の「再認証」を一度実行してください。</p>
 <code>version_name</code>
 が付きます。同じ数値の試験版から正式版には自動更新できないため、同じストア掲載先に両方を提出しないでください。</p>
 <p><code>make package</code> で配布用 ZIP（例
-<code>dist/BoxUtils-0.10.0-dev.zip</code>）を作成できます。zip
+<code>dist/BoxUtils-0.10.0-beta.1.zip</code>）を作成できます。zip
 と、README.html の生成に Pandoc が必要です。</p>
+<p>ビルド後は <code>node dev/check-upgrade.cjs</code> で、Git の
+<code>v0.9.0</code> から ZIP
+展開版への移行をテストできます。Git、tar、unzip、Playwright と Chromium
+が必要です。専用の一時プロファイルと生成したテスト値を使用します。ZIP
+を展開したディレクトリを <code>BOXUTILS_TEST_ROOT</code>
+に指定すると、その配布物を対象にブラウザテストを実行できます。</p>
 <h3 id="ソースから読み込む">ソースから読み込む</h3>
 <ol type="1">
 <li><a href="https://github.com/sattoke/BoxUtils">GitHub</a>

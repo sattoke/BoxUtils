@@ -209,10 +209,6 @@ async function persistOptions(driveRoots) {
     badgeSettings.push(rowData);
   }
 
-  // 変更されたバッジ設定に関連するキャッシュは削除する
-  const modifiedBadgeIds = await findModifiedBadgeIds(badgeSettings);
-  removeBadgeInfoCache(modifiedBadgeIds);
-
   // Diff設定
   const diffSettings = {
     diffCommandOptions: document.getElementById("diff-command-options").value,
@@ -243,76 +239,6 @@ async function persistOptions(driveRoots) {
   setTimeout(() => {
     if (status.textContent === msg("saved")) status.textContent = "";
   }, 750);
-}
-
-/**
- * 指定された新しいバッジ設定配列に対し、現在のバッジ設定から変更または削除された設定のバッジID配列を検索
- *
- * @param {Object[]} newSettings - 新しいバッジ設定を示すオブジェクト配列
- * @returns {string[]} 変更があったバッジ設定のIDの配列。
- */
-async function findModifiedBadgeIds(newSettings) {
-  const result = await chrome.storage.sync.get("badgeSettings");
-  const previousSettings = result.badgeSettings ?? [];
-
-  const modifiedIds = [];
-
-  for (const prevSetting of previousSettings) {
-    const newSetting = newSettings.find(
-      (item) => item.badgeSettingId === prevSetting.badgeSettingId,
-    );
-
-    if (
-      !newSetting ||
-      JSON.stringify(sortObject(prevSetting)) !==
-        JSON.stringify(sortObject(newSetting))
-    ) {
-      modifiedIds.push(prevSetting.badgeSettingId);
-    }
-  }
-
-  return modifiedIds;
-}
-
-/**
- * オブジェクトのプロパティをソートして新しいオブジェクトを返却
- *
- * @param {Object} obj - ソート対象のオブジェクト
- * @returns {Object} ソートされた新しいオブジェクト
- */
-function sortObject(obj) {
-  return Object.fromEntries(Object.entries(obj).sort());
-}
-
-/**
- * 指定したbadgeSettingId配列を含むバッジ情報キャッシュを削除
- *
- * @param {string[]} badgeSettingIds - 削除対象の badgeSettingId の配列
- */
-async function removeBadgeInfoCache(badgeSettingIds) {
-  // 現在のキャッシュを取得
-  const result = await chrome.storage.local.get("cache");
-  const cache = result["cache"] ?? {};
-
-  if (!cache.badgeInfo) {
-    return;
-  }
-
-  // cache内の各エントリを調査し、指定したbadgeSettingIdを含むエントリを削除
-  for (const url in cache.badgeInfo) {
-    for (const version in cache.badgeInfo[url]) {
-      const badgeCache = cache.badgeInfo[url][version];
-      if (badgeSettingIds.includes(badgeCache.badgeSettingId)) {
-        // 実際には1URL、1versionしか保存していないはずなのでURLエントリ毎削除
-        delete cache.badgeInfo[url];
-      }
-    }
-  }
-
-  // キャッシュを更新
-  await chrome.storage.local.set({
-    cache: cache,
-  });
 }
 
 /**
@@ -431,7 +357,6 @@ async function restoreOptions() {
         inputs[j].value = badgeSettings[i][key];
       }
       setting.querySelector(".badge-setting-remove").onclick = (event) => {
-        console.log(setting);
         badgeSettingsContainer.removeChild(event.target.parentNode.parentNode);
       };
       badgeSettingsContainer.appendChild(setting);

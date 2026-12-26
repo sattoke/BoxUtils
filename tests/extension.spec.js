@@ -2,7 +2,7 @@ const { test, expect, chromium } = require("@playwright/test");
 const path = require("node:path");
 
 async function withExtension(run, lang = "ja") {
-  const root = path.resolve(__dirname, "..");
+  const root = process.env.BOXUTILS_TEST_ROOT || path.resolve(__dirname, "..");
   const context = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
@@ -666,9 +666,17 @@ test("初期設定、目的別の案内、Helper の検出とプリセットの�
     await expect(options.locator("#redirect-url")).toHaveValue(
       await worker.evaluate(() => chrome.identity.getRedirectURL()),
     );
-    await expect(options.locator("#registration li:has([data-i18n=redirectHelp]) #redirect-url")).toBeVisible();
-    await expect(options.locator("#registration li:nth-child(5) #cors-origin")).toBeVisible();
-    await expect(options.locator("#registration li:nth-child(6) strong")).toContainText("変更を保存");
+    await expect(
+      options.locator(
+        "#registration li:has([data-i18n=redirectHelp]) #redirect-url",
+      ),
+    ).toBeVisible();
+    await expect(
+      options.locator("#registration li:nth-child(5) #cors-origin"),
+    ).toBeVisible();
+    await expect(
+      options.locator("#registration li:nth-child(6) strong"),
+    ).toContainText("変更を保存");
     await expect(options.locator("#cors-origin")).toHaveValue(
       await worker.evaluate(() => "chrome-extension://" + chrome.runtime.id),
     );
@@ -937,12 +945,16 @@ test("未保存のタブを示し、閉じる操作のキャンセルと保存�
     const dialog = await closing;
     expect(dialog.type()).toBe("beforeunload");
     await dialog.dismiss();
-    await expect(options.locator("#diff-command-options")).toHaveValue("compare");
+    await expect(options.locator("#diff-command-options")).toHaveValue(
+      "compare",
+    );
     await options.locator("#save").click();
     await expect(indicator).toBeHidden();
     await expect(options.locator(".tab.modified")).toHaveCount(0);
     await options.reload();
-    await expect(options.locator("#diff-command-options")).toHaveValue("compare");
+    await expect(options.locator("#diff-command-options")).toHaveValue(
+      "compare",
+    );
     await expect(indicator).toBeHidden();
   });
 });
@@ -968,7 +980,9 @@ test("コピー設定は2列で並び、多いときだけコピー欄がスク�
         const [first, second] = list.children;
         return {
           height: document.body.offsetHeight,
-          columns: first.offsetTop === second.offsetTop && first.offsetLeft < second.offsetLeft,
+          columns:
+            first.offsetTop === second.offsetTop &&
+            first.offsetLeft < second.offsetLeft,
           fullWidth: list.lastElementChild.offsetWidth === list.clientWidth,
           horizontal: list.scrollWidth > list.clientWidth,
           vertical: list.scrollHeight > list.clientHeight,
@@ -1002,7 +1016,7 @@ test("コピー設定の並べ替え・複製・復元とテーマを保存し�
     await expect(first.locator(".row-editor")).toBeVisible();
     await first.locator(".toggle").click();
     await expect(options.locator("#unsaved")).toBeHidden();
-    await first.evaluate((row) => row.scrollIntoView({block:"center"}));
+    await first.evaluate((row) => row.scrollIntoView({ block: "center" }));
     await first.locator(".grip").dragTo(rows.nth(2).locator(".row-head"), {
       targetPosition: { x: 60, y: 6 },
     });
@@ -1017,14 +1031,17 @@ test("コピー設定の並べ替え・複製・復元とテーマを保存し�
     await last.locator(".copy-setting-input-output").fill("");
     await last.locator(".variable").first().selectOption("${file_name}");
     await expect(last.locator(".plain-preview")).toHaveText("設計仕様書.xlsx");
-    await expect(last.locator(".preview-body a")).toHaveAttribute("href","https://app.box.com/file/123");
+    await expect(last.locator(".preview-body a")).toHaveAttribute(
+      "href",
+      "https://app.box.com/file/123",
+    );
     await last.locator(".copy-setting-remove").click();
     await options.locator("#undo-remove").click();
     await expect(names.last()).toHaveText("Sample");
     await last.locator(".up").click();
     await options.locator('.tab[data-i18n="appearance"]').click();
     await options.locator("#theme").selectOption("dark");
-    await expect(options.locator("html")).toHaveCSS("color-scheme","dark");
+    await expect(options.locator("html")).toHaveCSS("color-scheme", "dark");
     await expect(options.locator(".tab.modified")).toHaveCount(2);
     await options.locator("#save").click();
     await expect(options.locator("#unsaved")).toBeHidden();
@@ -1033,7 +1050,7 @@ test("コピー設定の並べ替え・複製・復元とテーマを保存し�
     await expect(names.nth(4)).toHaveText("Sample");
     await page.goto("https://app.box.com/file/123");
     const popup = await openPopup();
-    await expect(popup.locator("html")).toHaveCSS("color-scheme","dark");
+    await expect(popup.locator("html")).toHaveCSS("color-scheme", "dark");
     await expect(popup.locator("#name4")).toHaveText("Sample");
   });
 });
@@ -1046,13 +1063,19 @@ test("Chrome のツールバーからポップアップが開き、表示が完�
     await page.goto("https://app.box.com/file/123");
     await page.bringToFront();
     await worker.evaluate(() => chrome.action.openPopup());
-    await expect.poll(() => options.evaluate(() => {
-      const [popup] = chrome.extension.getViews({ type: "popup" });
-      return popup?.document.readyState === "complete" &&
-        popup.document.visibilityState === "visible" &&
-        popup.document.querySelector("#open-options")?.offsetWidth > 0 &&
-        popup.document.querySelector(".copy-type")?.offsetHeight > 0;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        options.evaluate(() => {
+          const [popup] = chrome.extension.getViews({ type: "popup" });
+          return (
+            popup?.document.readyState === "complete" &&
+            popup.document.visibilityState === "visible" &&
+            popup.document.querySelector("#open-options")?.offsetWidth > 0 &&
+            popup.document.querySelector(".copy-type")?.offsetHeight > 0
+          );
+        }),
+      )
+      .toBe(true);
   });
 });
 
@@ -1166,22 +1189,30 @@ test("Box の差分ボタンを SVG から閉じると選択が解除される",
     const badges = page.locator(".bcs-VersionsItemBadge");
     await badges.first().click();
     await badges.last().click();
-    await page.locator('#diff-button [data-icon="close"]').click({ timeout: 4000 });
+    await page
+      .locator('#diff-button [data-icon="close"]')
+      .click({ timeout: 4000 });
     await expect(page.locator("#diff-button, body svg")).toHaveCount(0);
   });
 });
 
 test("コピーの表示、幅、既定、ショートカットは同じ設定を使う", async () => {
   await withExtension(async ({ worker, page, openPopup }) => {
-    await worker.evaluate(() => chrome.storage.sync.set({
-      copySettings: ["A", "B", "C", "D"].map(name => ({ name, output: name })),
-    }));
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({
+        copySettings: ["A", "B", "C", "D"].map((name) => ({
+          name,
+          output: name,
+        })),
+      }),
+    );
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
     await options.locator('.tab[data-i18n="pathCopy"]').click();
     await expect(options.locator("#key-list dt")).toHaveCount(4);
     const rows = options.locator(".copy-setting");
-    for (const toggle of await rows.locator(".toggle").all()) await toggle.click();
+    for (const toggle of await rows.locator(".toggle").all())
+      await toggle.click();
     await rows.nth(2).locator(".copy-width").selectOption("full");
     await expect(options.locator("#unsaved")).toBeVisible();
     await rows.nth(3).locator(".copy-width").selectOption("half");
@@ -1196,15 +1227,20 @@ test("コピーの表示、幅、既定、ショートカットは同じ設定�
     await expect(rows.nth(2).locator(".copy-default")).toBeChecked();
     await expect(rows.first().locator(".copy-visible")).not.toBeChecked();
     await expect(rows.nth(3).locator(".copy-width")).toHaveValue("half");
-    const portable = await options.evaluate(async () => portableSettings(
-      await chrome.storage.sync.get("copySettings")
-    ));
+    const portable = await options.evaluate(async () =>
+      portableSettings(await chrome.storage.sync.get("copySettings")),
+    );
     expect(portable.copySettings[0].hidden).toBe(true);
-    expect(portable.copySettings[2]).toMatchObject({ width:"full", isDefault:true });
+    expect(portable.copySettings[2]).toMatchObject({
+      width: "full",
+      isDefault: true,
+    });
     await page.goto("https://app.box.com/file/123");
-    await page.evaluate(() => document.addEventListener("copy", () => {
-      window.copied = document.activeElement.value;
-    }));
+    await page.evaluate(() =>
+      document.addEventListener("copy", () => {
+        window.copied = document.activeElement.value;
+      }),
+    );
     const popup = await openPopup();
     await expect(popup.locator(".copy-type")).toHaveText(["B", "C", "D"]);
     await expect(popup.locator(".wide")).toHaveText(["B", "C"]);
@@ -1212,66 +1248,115 @@ test("コピーの表示、幅、既定、ショートカットは同じ設定�
     await popup.close();
     await page.bringToFront();
     await worker.evaluate(async () => {
-      const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-      await runShortcut("copy-default",tab);
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      await runShortcut("copy-default", tab);
     });
     await expect.poll(() => page.evaluate(() => window.copied)).toBe("C");
   });
 });
 
 test("環境診断は保存済みの情報を確認し、匿名化した結果と一時的な状態だけを共有する", async () => {
-  await withExtension(async ({worker,page,openPopup})=>{
-    await worker.evaluate(()=>{
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(() => {
       globalThis.diagnosticCalls = [];
-      chrome.runtime.sendNativeMessage=async ()=>{
+      chrome.runtime.sendNativeMessage = async () => {
         diagnosticCalls.push("helper");
-        return {status:"success",version:"0.5.0",capabilities:["openFolder","openFile","showDiff"],boxDriveRoot:"D:\\PrivateFolder\\Box",diffTool:"D:\\PrivateFolder\\Compare.exe"};
+        return {
+          status: "success",
+          version: "0.5.0",
+          capabilities: ["openFolder", "openFile", "showDiff"],
+          boxDriveRoot: "D:\\PrivateFolder\\Box",
+          diffTool: "D:\\PrivateFolder\\Compare.exe",
+        };
       };
-      globalThis.fetch=async ()=>{
+      globalThis.fetch = async () => {
         diagnosticCalls.push("api");
-        return Response.json({id:"0",name:"PrivateFolder"});
+        return Response.json({ id: "0", name: "PrivateFolder" });
       };
-      chrome.identity.launchWebAuthFlow=async ()=>{diagnosticCalls.push("auth");throw new Error()};
+      chrome.identity.launchWebAuthFlow = async () => {
+        diagnosticCalls.push("auth");
+        throw new Error();
+      };
     });
-    const options=await page.context().newPage();
-    await options.goto(new URL("options.html",worker.url()).href);
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
     await expect(options.locator("#preset-count")).toContainText("5 件");
     await options.locator("#diagnostics summary").click();
-    const run=options.locator("#diagnose"),results=options.locator("#diagnostic-results");
+    const run = options.locator("#diagnose"),
+      results = options.locator("#diagnostic-results");
     await run.click();
     await expect(results).toContainText("未設定");
-    expect(await worker.evaluate(()=>diagnosticCalls)).toEqual(["helper"]);
-    await worker.evaluate(()=>chrome.storage.local.set({
-      clientId:crypto.randomUUID(),clientSecret:crypto.randomUUID(),access_token:crypto.randomUUID()
-    }));
+    expect(await worker.evaluate(() => diagnosticCalls)).toEqual(["helper"]);
+    await worker.evaluate(() =>
+      chrome.storage.local.set({
+        clientId: crypto.randomUUID(),
+        clientSecret: crypto.randomUUID(),
+        access_token: crypto.randomUUID(),
+      }),
+    );
     await run.click();
     await expect(results).toContainText("0.5.0");
     await expect(results).toContainText("フォルダ・ファイル・差分に対応");
     await expect(results.locator("dd").nth(2)).toContainText("接続済み");
-    await options.evaluate(()=>navigator.clipboard.writeText=async value=>{window.report=value});
+    await options.evaluate(
+      () =>
+        (navigator.clipboard.writeText = async (value) => {
+          window.report = value;
+        }),
+    );
     await options.locator("#copy-report").click();
-    expect(await options.evaluate(()=>window.report.includes("0.5.0") && !/PrivateFolder|Compare.exe|[a-f0-9]{8}-[a-f0-9]{4}/.test(window.report))).toBe(true);
+    expect(
+      await options.evaluate(
+        () =>
+          window.report.includes("0.5.0") &&
+          !/PrivateFolder|Compare.exe|[a-f0-9]{8}-[a-f0-9]{4}/.test(
+            window.report,
+          ),
+      ),
+    ).toBe(true);
     await options.locator('.tab[data-i18n="pathCopy"]').click();
     await options.locator("#boxdrive_win").fill("draft");
     await page.goto("https://app.box.com/file/123");
-    const popup=await openPopup();
-    for(const id of ["apiCheck","helperCheck"])
-      await expect(popup.locator("#"+id)).toHaveAttribute("data-state","checkedNow");
-    expect(await worker.evaluate(()=>diagnosticCalls.sort())).toEqual(["api","helper","helper"]);
+    const popup = await openPopup();
+    for (const id of ["apiCheck", "helperCheck"])
+      await expect(popup.locator("#" + id)).toHaveAttribute(
+        "data-state",
+        "checkedNow",
+      );
+    expect(await worker.evaluate(() => diagnosticCalls.sort())).toEqual([
+      "api",
+      "helper",
+      "helper",
+    ]);
     await popup.locator("#helperCheck").dispatchEvent("click");
     await expect(options.locator("#probe")).toBeFocused();
     await expect(options.locator("#boxdrive_win")).toHaveValue("draft");
-    await worker.evaluate(async()=>{
-      globalThis.fetch=async()=>new Response("",{status:401});
-      chrome.runtime.sendNativeMessage=async()=>{throw new Error()};
+    await worker.evaluate(async () => {
+      globalThis.fetch = async () => new Response("", { status: 401 });
+      chrome.runtime.sendNativeMessage = async () => {
+        throw new Error();
+      };
     });
     await run.click();
     await expect(results).toContainText("接続テストが必要");
     await expect(results).toContainText("要確認");
-    await worker.evaluate(()=>chrome.storage.session.set({apiCheck:{time:0,state:"checkedNow"}}));
-    const next=await openPopup();
-    await expect(next.locator("#apiCheck")).toHaveAttribute("data-state","unchecked");
-    await expect(next.locator("#helperCheck")).toHaveAttribute("data-state","needsAttention");
+    await worker.evaluate(() =>
+      chrome.storage.session.set({
+        apiCheck: { time: 0, state: "checkedNow" },
+      }),
+    );
+    const next = await openPopup();
+    await expect(next.locator("#apiCheck")).toHaveAttribute(
+      "data-state",
+      "unchecked",
+    );
+    await expect(next.locator("#helperCheck")).toHaveAttribute(
+      "data-state",
+      "needsAttention",
+    );
   });
 });
 
@@ -1294,7 +1379,11 @@ test("右クリックはリンク先を対象とし、メニュー専用のコ�
       globalThis.getInfo = async (url) => {
         calls.push(url);
         if (url.endsWith("/folder/33"))
-          return { id: "33", name: "Reports", path_collection: { entries: [{ name: "Root" }] } };
+          return {
+            id: "33",
+            name: "Reports",
+            path_collection: { entries: [{ name: "Root" }] },
+          };
         return {
           id: "123",
           name: "Test.txt",
@@ -1724,9 +1813,10 @@ test("複数選択を一覧順に一括コピーし、選択変更や途中の�
     await expect(page.getByRole("alert")).toContainText("中止");
     await page.waitForTimeout(700);
     expect(await page.evaluate(() => window.writes)).toBe(2);
-    await page.locator(".table-row").last().evaluate((row) =>
-      row.setAttribute("aria-selected", "true"),
-    );
+    await page
+      .locator(".table-row")
+      .last()
+      .evaluate((row) => row.setAttribute("aria-selected", "true"));
     await expect(bar).toBeVisible();
     await worker.evaluate(() =>
       chrome.storage.sync.set({ rowActions: { mode: "hover", copy: false } }),
@@ -2087,13 +2177,18 @@ test("フォルダ一覧のページ送り、階層制限、形式、絞り込�
     expect(await worker.evaluate(() => requests)).toEqual(["12", "12"]);
     await list.locator("#recursive").check();
     await list.locator("#depth").fill("2");
-    const [tree,table] = await paste(2);
-    expect(tree.split("\n").slice(1).map(line=>line.split("\t").slice(0,3))).toEqual([
-      ["Team","フォルダ","Sub"],
-      ["Team\\Sub","ファイル","Third"],
-      ["Team\\Sub","フォルダ","Deep"],
-      ["Team","ファイル","First"],
-      ["Team","ファイル","Second"],
+    const [tree, table] = await paste(2);
+    expect(
+      tree
+        .split("\n")
+        .slice(1)
+        .map((line) => line.split("\t").slice(0, 3)),
+    ).toEqual([
+      ["Team", "フォルダ", "Sub"],
+      ["Team\\Sub", "ファイル", "Third"],
+      ["Team\\Sub", "フォルダ", "Deep"],
+      ["Team", "ファイル", "First"],
+      ["Team", "ファイル", "Second"],
     ]);
     expect(table).toContain("Team\\Sub");
     await list.locator("#kind").selectOption("file");
@@ -2143,5 +2238,182 @@ test("フォルダ一覧のページ送り、階層制限、形式、絞り込�
       "href",
       "https://app.box.com/folder/25",
     );
+  });
+});
+
+test("旧形式の移行は書き込み失敗でも旧キーと他の設定を残す", async () => {
+  await withExtension(async ({ worker }) => {
+    const result = await worker.evaluate(async () => {
+      await chrome.storage.sync.clear();
+      await chrome.storage.sync.set({
+        initialized: true,
+        output1: "${url}",
+        name1: "Legacy",
+        theme: "dark",
+      });
+      const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+      chrome.storage.sync.set = async () => {
+        throw Error("quota");
+      };
+      try {
+        await initializeSettings();
+      } catch {
+      } finally {
+        chrome.storage.sync.set = set;
+      }
+      const before = await chrome.storage.sync.get(["output1", "theme"]);
+      await initializeSettings();
+      await initializeSettings();
+      const after = await chrome.storage.sync.get([
+        "copySettings",
+        "theme",
+        "output1",
+      ]);
+      return { before, after };
+    });
+    expect(result.before).toEqual({ output1: "${url}", theme: "dark" });
+    expect(result.after).toEqual({
+      copySettings: [
+        { name: "Legacy", output: "${url}", search: "", replace: "" },
+      ],
+      theme: "dark",
+    });
+  });
+});
+test("バッジの同時取得と同一範囲を集約し、設定追加で未一致キャッシュも破棄する", async () => {
+  await withExtension(async ({ worker }) => {
+    await worker.evaluate(async () => {
+      globalThis.calls = [];
+      globalThis.getAccessToken = async (refresh) => {
+        calls.push(refresh ? "refresh" : "read");
+        return "";
+      };
+      globalThis.fetch = async (url) => {
+        const part = new URL(url).pathname.split("/").pop();
+        calls.push(part);
+        if (part === "versions")
+          return Response.json({ total_count: 0, entries: [] });
+        if (part === "content") return new Response("ABC");
+        if (part === "99") return new Response(null, { status: 403 });
+        return Response.json({ file_version: { id: "123" } });
+      };
+      await chrome.storage.sync.set({
+        badgeSettings: [
+          { start: "0", length: "3", search: "X" },
+          { start: "0", length: "3", search: "Y" },
+        ],
+      });
+    });
+    const matched = await worker.evaluate(async () => {
+      const url = "https://app.box.com/file/";
+      return (
+        await Promise.all(
+          ["1", "2", "1"].map((id) => getCachedBadge(url + id, "V1")),
+        )
+      ).map((info) => info.matched);
+    });
+    expect(matched).toEqual([false, false, false]);
+    expect(await worker.evaluate(() => calls.length)).toBe(8);
+    expect(
+      await worker.evaluate(
+        async () =>
+          Object.keys((await chrome.storage.local.get("cache")).cache.badgeInfo)
+            .length,
+      ),
+    ).toBe(2);
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({
+        badgeSettings: [{ start: "0", length: "3", search: "BC", sign: "B" }],
+      }),
+    );
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () => !(await chrome.storage.local.get("cache")).cache,
+        ),
+      )
+      .toBe(true);
+    expect(
+      await worker.evaluate(
+        async () =>
+          (await getCachedBadge("https://app.box.com/file/1", "V1")).matched,
+      ),
+    ).toBe(true);
+    expect(
+      await worker.evaluate(async () => {
+        try {
+          await getCachedBadge("https://app.box.com/file/99", "V1");
+        } catch (error) {
+          return error.status;
+        }
+      }),
+    ).toBe(403);
+    expect(await worker.evaluate(() => calls.includes("refresh"))).toBe(false);
+  });
+});
+test("詳細日時の再描画中に古い応答で別の行を書き換えない", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      globalThis.reads = [];
+      globalThis.getInfo = async (url) => {
+        const id = url.split("/").pop();
+        reads.push(id);
+        if (id === "1")
+          await new Promise((resolve) => (globalThis.releaseRow = resolve));
+        return {
+          content_modified_at: "2026-01-02T12:00:00Z",
+          modified_by: { name: "User" + id },
+        };
+      };
+      await chrome.storage.sync.set({ detailedDateTime: true });
+    });
+    await page.goto("https://app.box.com/folder/0");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row" data-resin-folder_id="1"><span data-testid="item-last-updated">Today</span></div><div class="table-row"></div></div>';
+    });
+    await expect.poll(() => worker.evaluate(() => reads.length)).toBe(1);
+    await page.evaluate(() =>
+      document.body.append(document.createElement("div")),
+    );
+    await page.waitForTimeout(120);
+    expect(await worker.evaluate(() => reads.length)).toBe(1);
+    await page.evaluate(() => {
+      const row = document.querySelector(".table-row");
+      row.setAttribute("data-resin-folder_id", "2");
+      row.append(document.createElement("span"));
+    });
+    const time = page.locator("[data-testid=item-last-updated]");
+    await expect(time).toContainText("User2");
+    await worker.evaluate(() => releaseRow());
+    await page.waitForTimeout(100);
+    await expect(time).toContainText("User2");
+  });
+});
+
+test("名前変更ボタンのない行でも設定を有効にすると秒まで表示する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (url) =>
+        Response.json({
+          content_modified_at: String(url).endsWith("/1")
+            ? "2026-01-01T12:00:37Z"
+            : null,
+          modified_at: "2026-01-01T12:00:49Z",
+        });
+      await chrome.storage.sync.set({ detailedDateTime: false });
+    });
+    await page.goto("https://app.box.com/folder/0");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row" data-resin-file_id="1"><span data-testid="item-last-updated">Today</span></div></div><div role="row" data-resin-folder_id="2"><time data-testid="item-last-updated">Today</time></div>';
+    });
+    const cells = page.locator("[data-testid=item-last-updated]");
+    await expect(cells).toHaveText(["Today", "Today"]);
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({ detailedDateTime: true }),
+    );
+    await expect(cells).toHaveText([/\d\d:\d\d:37/, /\d\d:\d\d:49/]);
   });
 });

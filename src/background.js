@@ -20,50 +20,26 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
 async function initializeSettings() {
   const options = await chrome.storage.sync.get();
-
-  console.log("initialized");
-
-  const copySettings = [];
-
-  if (options["initialized"]) {
-    if (Object.hasOwn(options, "storageVersion")) {
-      return;
-    } else {
-      // options["storageVersion"] が存在しない場合、
-      // Copy Settingが5つ固定の古いバージョンのため
-      // データ変換を行う
-
-      for (let i = 1; i <= 5; i++) {
-        if (options["output" + i]) {
-          copySettings.push({
-            name: options["name" + i],
-            output: options["output" + i],
-            search: options["search" + i],
-            replace: options["replace" + i],
-          });
-        }
-        delete options["name" + i];
-        delete options["output" + i];
-        delete options["search" + i];
-        delete options["replace" + i];
-      }
-
-      options["copySettings"] = copySettings;
-      options["storageVersion"] = STORAGE_VERSION;
-
-      await chrome.storage.sync.clear();
-      await chrome.storage.sync.set(options);
-
-      console.log("converted");
+  if (options.initialized && Object.hasOwn(options, "storageVersion")) return;
+  // Never clear unrelated sync keys, even if the replacement exceeds quota.
+  const update = { initialized: true, storageVersion: STORAGE_VERSION };
+  const legacy = [];
+  const copies = [];
+  for (let i = 1; i <= 5; i++) {
+    const copy = {};
+    for (const field of ["name", "output", "search", "replace"]) {
+      const key = field + i;
+      if (Object.hasOwn(options, key)) legacy.push(key);
+      copy[field] = options[key] ?? "";
     }
-    return;
+    if (copy.output) copies.push(copy);
   }
-
-  options["initialized"] = true;
-  options["storageVersion"] = STORAGE_VERSION;
-  options.copySettings = COPY_PRESETS.slice(0, 5);
-  options.detailedDateTime = false;
-  await chrome.storage.sync.set(options);
+  if (!Array.isArray(options.copySettings))
+    update.copySettings = legacy.length ? copies : COPY_PRESETS.slice(0, 5);
+  if (!Object.hasOwn(options, "detailedDateTime"))
+    update.detailedDateTime = false;
+  await chrome.storage.sync.set(update);
+  if (legacy.length) await chrome.storage.sync.remove(legacy);
 }
 
 async function getCurrentTabInfo() {
@@ -227,49 +203,33 @@ async function getInfo(url, step, version) {
  * @returns {Promise<Object>} バッジ情報を含むオブジェクトを解決するPromise。
  */
 async function getBadge(url, versionNo) {
-  let accessToken;
-  let fileInfo;
-  let dataBytes;
-  let versions;
-  let versionList;
-
-  const options = await chrome.storage.sync.get();
-  const badgeSettings = options.badgeSettings;
-  if (badgeSettings && badgeSettings.length > 0) {
-    for (let i = 0; i < badgeSettings.length; i++) {
-      const start = badgeSettings[i].start;
-      const length = badgeSettings[i].length;
-
+  const { badgeSettings = [] } = await chrome.storage.sync.get("badgeSettings");
+  if (badgeSettings.length) {
+    let token = await getAccessToken();
+    async function authorized(load) {
       try {
-        accessToken = await getAccessToken();
-        fileInfo = await getFileDirInfo(url, accessToken);
-        versions = await getVersions(accessToken, url);
-        versionList = makeVersionList(fileInfo, versions);
-        dataBytes = await getContent(
-          accessToken,
-          url,
-          versionList[versionNo],
-          start,
-          length,
-        );
+        return await load(token);
       } catch (error) {
-        console.log(error);
-        console.log(
-          "Refresh the access token since the file information acquisition failed for some reason.",
-        );
-        accessToken = await getAccessToken(true);
-        fileInfo = await getFileDirInfo(url, accessToken);
-        versions = await getVersions(accessToken, url);
-        versionList = makeVersionList(fileInfo, versions);
-        dataBytes = await getContent(
-          accessToken,
-          url,
-          versionList[versionNo],
-          start,
-          length,
-        );
+        if (error.status !== 401) throw error;
+        token = await getAccessToken(true);
+        return load(token);
       }
-
+    }
+    const file = await authorized((t) => getFileDirInfo(url, t));
+    const versions = await authorized((t) => getVersions(t, url));
+    const versionId = makeVersionList(file, versions)[versionNo];
+    if (!versionId)
+      throw new OperationError(chrome.i18n.getMessage("invalidResponse"));
+    let previousRange, dataBytes;
+    for (let i = 0; i < badgeSettings.length; i++) {
+      const { start, length } = badgeSettings[i];
+      const range = JSON.stringify([start, length]);
+      if (previousRange !== range) {
+        dataBytes = await authorized((t) =>
+          getContent(t, url, versionId, start, length),
+        );
+        previousRange = range;
+      }
       const index = await searchBytesInData(dataBytes, badgeSettings[i].search);
 
       if (index >= 0) {
@@ -306,7 +266,6 @@ async function searchBytesInData(dataBytes, userSpecifiedString) {
     const userSpecifiedBytes = convertStringToBytes(userSpecifiedString);
     return indexOfBytes(dataBytes, userSpecifiedBytes);
   } catch (error) {
-    console.error("Error:", error);
     return -1;
   }
 }
@@ -494,7 +453,6 @@ async function refreshAccessToken(step) {
       params.append("client_secret", clientSecret);
 
       const endpoint = "https://api.box.com/oauth2/token";
-      console.info("call: " + endpoint);
       step?.(chrome.i18n.getMessage("waitRefresh"));
       const res = await boxRequest(endpoint, {
         method: "post",
@@ -570,7 +528,6 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
   params.append("client_secret", clientSecret);
 
   const endpoint = "https://api.box.com/oauth2/token";
-  console.info("call: " + endpoint);
   const res = await boxRequest(endpoint, {
     method: "post",
     headers: {
@@ -632,8 +589,7 @@ async function getContent(accessToken, url, versionId, start, length) {
     length === "" ? "" : String(Number(startStr) + Number(length) - 1);
 
   const endpoint = getContentApiEndpoint(url) + "?version=" + versionId;
-  console.info("call: " + endpoint);
-  const res = await fetch(endpoint, {
+  const res = await boxRequest(endpoint, {
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
@@ -641,31 +597,18 @@ async function getContent(accessToken, url, versionId, start, length) {
     },
   });
 
-  if (!res.ok) {
-    console.log(res);
-    console.log(...res.headers);
-    throw new Error("Fetch error");
-  }
-
   const dataBytes = new Uint8Array(await res.arrayBuffer());
   return dataBytes;
 }
 
 async function getVersions(accessToken, url) {
   const endpoint = getVersionsApiEndpoint(url);
-  console.info("call: " + endpoint);
-  const res = await fetch(endpoint, {
+  const res = await boxRequest(endpoint, {
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
     },
   });
-
-  if (!res.ok) {
-    console.log(res);
-    console.log(...res.headers);
-    throw new Error("Fetch error");
-  }
 
   return await res.json();
 }
@@ -1099,7 +1042,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     } else if (message["method"] === "getInfo") {
       const info = await getInfo(message["url"]).catch(() => null);
       sendResponse({
-        body: info,
+        body: info
+          ? {
+              content_modified_at: info.content_modified_at ?? info.modified_at,
+              modified_by: { name: info.modified_by?.name },
+            }
+          : null,
       });
     } else if (message["method"] === "getBadge") {
       const body = await getCachedBadge(message.url, message.versionNo).catch(
@@ -1109,22 +1057,41 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     } else if (message["method"] === "showDiff") {
       // showDiffは外部アプリにファイルを渡すために基本的にネイティブアプリ側で制御する
       try {
-        const options = await chrome.storage.sync.get();
+        const [type] = getURLTypeAndIdentifier(_sender.url);
+        if (
+          type !== "file" ||
+          !Array.isArray(message.args) ||
+          message.args.length !== 2 ||
+          !message.args.every(
+            (arg) =>
+              arg?.url ===
+                new URL(_sender.url).origin + new URL(_sender.url).pathname &&
+              /^V[0-9]+$/.test(arg.versionNo),
+          )
+        )
+          throw new Error();
+        const options = await chrome.storage.sync.get("diffSettings");
+        if (!options.diffSettings?.diffCommandOptions) throw new Error();
         const accessToken = await getAccessToken();
-        await chrome.runtime.sendNativeMessage("jp.toke.boxutils_helper", {
-          method: message["method"],
-          accessToken: accessToken,
-          commandOptions: options.diffSettings.diffCommandOptions,
-          url1: message["args"][0]["url"],
-          versionNo1: message["args"][0]["versionNo"],
-          url2: message["args"][1]["url"],
-          versionNo2: message["args"][1]["versionNo"],
-        });
-      } catch (err) {
-        console.log("Error", err);
+        const reply = await chrome.runtime.sendNativeMessage(
+          "jp.toke.boxutils_helper",
+          {
+            method: message["method"],
+            accessToken: accessToken,
+            commandOptions: options.diffSettings.diffCommandOptions,
+            url1: message["args"][0]["url"],
+            versionNo1: message["args"][0]["versionNo"],
+            url2: message["args"][1]["url"],
+            versionNo2: message["args"][1]["versionNo"],
+          },
+        );
+        if (reply?.status === "error") throw new Error();
+      } catch {
+        sendResponse({ ok: false });
+        return;
       }
 
-      sendResponse({});
+      sendResponse({ ok: true });
     } else if (message["method"] === "openOptionPage") {
       chrome.runtime.openOptionsPage();
       sendResponse({});
@@ -1194,12 +1161,46 @@ async function searchBadgeInfo(url, versionNo) {
   }
 }
 
-async function getCachedBadge(url, versionNo) {
-  const cached = await searchBadgeInfo(url, versionNo);
+// Cache misses also depend on the rules and their order. Invalidate them
+// for edits, imports and changes arriving from another Chrome profile.
+let badgeRevision = 0;
+const pendingBadges = new Map();
+function invalidateBadges() {
+  badgeRevision++;
+  pendingBadges.clear();
+  return navigator.locks.request("badgeCache", () =>
+    chrome.storage.local.remove("cache"),
+  );
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.badgeSettings) void invalidateBadges();
+});
+
+async function loadBadge(url, versionNo, revision) {
+  const cached = await navigator.locks.request("badgeCache", () =>
+    searchBadgeInfo(url, versionNo),
+  );
   if (Object.keys(cached).length) return cached;
+  if (revision !== badgeRevision) return {};
   const value = await getBadge(url, versionNo);
-  await cacheBadgeInfo(value);
+  // Serialize read-modify-write so concurrent rows don't overwrite each other.
+  await navigator.locks.request("badgeCache", async () => {
+    if (revision === badgeRevision) await cacheBadgeInfo(value);
+  });
   return value;
+}
+
+async function getCachedBadge(url, versionNo) {
+  const key = JSON.stringify([url, versionNo]);
+  const revision = badgeRevision;
+  const job = pendingBadges.get(key) ?? loadBadge(url, versionNo, revision);
+  pendingBadges.set(key, job);
+  try {
+    const value = await job;
+    return revision === badgeRevision ? value : {};
+  } finally {
+    if (pendingBadges.get(key) === job) pendingBadges.delete(key);
+  }
 }
 
 // Deliver only to an open popup. Never queue an action for the next toolbar click.
