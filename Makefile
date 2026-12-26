@@ -11,7 +11,7 @@ MANIFEST_DST = manifest.json
 
 README_MD = README.md
 README_CSS = README.css
-README_SRCS = $(README_MD) $(README_CSS) docs/popup.png docs/folder-list.png docs/link-menu.png docs/box-setup.svg
+README_SRCS = $(README_MD) $(README_CSS) $(wildcard docs/*.png docs/*.svg)
 README_DST = README.html
 PRIVACY_POLICY = PrivacyPolicy.md
 
