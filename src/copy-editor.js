@@ -14,6 +14,10 @@ function readCopy(row) {
   const copy = { icon: row.querySelector(".copy-setting-input-icon").value };
   for (const [field, key] of Object.entries(copyFields))
     copy[key] = row.querySelector(".copy-setting-input-" + field).value;
+  if (row.querySelector(".sheet-mode").checked) {
+    copy.sheet = true;
+    copy.sheetHeader = row.querySelector(".sheet-header").checked;
+  }
   if (!copy.htmlOutput) delete copy.htmlOutput;
   if (!row.querySelector(".copy-visible").checked) copy.hidden = true;
   else if (row.querySelector(".copy-default").checked) copy.isDefault = true;
@@ -115,6 +119,8 @@ function addCopySetting(preset = {}, before = null, open = true) {
     addIcon(row.querySelector("." + id), id, 16);
   addIcon(row.querySelector(".toggle"), "chevron", 16);
   setupIconPicker(row, copyIcon(preset));
+  row.querySelector(".sheet-mode").checked = preset.sheet === true;
+  row.querySelector(".sheet-header").checked = preset.sheetHeader !== false;
   const visible = row.querySelector(".copy-visible");
   const primary = row.querySelector(".copy-default");
   visible.checked = preset.hidden !== true;
@@ -236,7 +242,20 @@ function setupRichPreview(row) {
   const values = {
     url: "https://app.box.com/file/123?example=1",
     url_simple: "https://app.box.com/file/123",
-    file_name: msg("sampleFile"),
+    ...itemVariables(
+      {
+        name: msg("sampleFile"),
+        size: 1310720,
+        parent: { name: msg("sampleFolder") },
+        created_at: "2026-01-12T10:30:00",
+        modified_at: "2026-02-18T15:20:00",
+        created_by: { name: "Alex" },
+        modified_by: { name: "Sam" },
+        version_number: "3",
+      },
+      "file",
+      "123",
+    ),
   };
   row.querySelectorAll(".variable").forEach((select, index) => {
     const input = index === 0 ? output : html;
@@ -267,7 +286,31 @@ function setupRichPreview(row) {
         msg("sampleFolder"),
         values.file_name,
       ]);
-    const { search, replace } = readCopy(row);
+    const setting = readCopy(row);
+    const { search, replace, sheet } = setting;
+    row.querySelector(".sheet-header").parentElement.hidden = !sheet;
+    row.querySelector(".sheet-sample").hidden = !sheet;
+    row.querySelector(".rich-setting").hidden = !!sheet;
+    if (sheet) {
+      const table = row.querySelector(".sheet-preview");
+      table.replaceChildren();
+      try {
+        if (
+          Array.from(output.value.matchAll(/(?<!\$)\$\{(.*?)\}/g)).some(
+            ([, name]) => paths.includes(name) && !values[name],
+          )
+        ) {
+          plain.textContent = msg("previewRoot");
+          return;
+        }
+        const sample = sheetRow(setting, values);
+        plain.textContent = sheetText(sample);
+        table.append(renderSheet([sample]));
+      } catch {
+        plain.textContent = msg("previewError");
+      }
+      return;
+    }
     for (const [input, preview] of [
       [output, plain],
       [html, rich],

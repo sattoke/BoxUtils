@@ -1066,5 +1066,59 @@
   },
   "webPathProgress": {
     "message": "Matching Box path (level $1 of $2)"
+  },
+  "excelPreset": {
+    "message": "Excel item list"
+  },
+  "sheetMode": {
+    "message": "Copy as an Excel table"
+  },
+  "sheetHeader": {
+    "message": "Include column headers"
+  },
+  "sheetHint": {
+    "message": "Separate columns with \\t. Each item becomes one row in tab-separated text and an HTML table. HTTPS URLs become links."
+  },
+  "metadataHelp": {
+    "message": "Dates use local time. Sizes use 1 KB = 1,024 bytes. Unavailable fields are blank."
+  },
+  "column_file_name": {
+    "message": "Name"
+  },
+  "column_file_id": {
+    "message": "Item ID"
+  },
+  "column_item_type": {
+    "message": "Type"
+  },
+  "column_file_size": {
+    "message": "Size"
+  },
+  "column_file_size_bytes": {
+    "message": "Size (bytes)"
+  },
+  "column_file_ext": {
+    "message": "Extension"
+  },
+  "column_file_stem": {
+    "message": "Name without extension"
+  },
+  "column_parent_name": {
+    "message": "Parent folder"
+  },
+  "column_created_at": {
+    "message": "Created"
+  },
+  "column_modified_at": {
+    "message": "Modified"
+  },
+  "column_created_by": {
+    "message": "Created by"
+  },
+  "column_modified_by": {
+    "message": "Modified by"
+  },
+  "column_version": {
+    "message": "Version"
   }
 }

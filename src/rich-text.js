@@ -79,3 +79,29 @@ function renderRichText({ format, values, search, replace }) {
   if (!result.textContent.trim()) throw new Error("Empty HTML output");
   return result;
 }
+
+// Build the table from text nodes; user-supplied HTML is never inserted here.
+function renderSheet(rows) {
+  const table = document.createElement("table");
+  function append(values, header) {
+    const tr = table.insertRow();
+    for (const value of values) {
+      const cell = document.createElement(header ? "th" : "td");
+      tr.append(cell);
+      if (!header && /^https:\/\//i.test(value)) {
+        const url = URL.parse(value);
+        if (url && !url.username && !url.password) {
+          const link = document.createElement("a");
+          link.href = url.href;
+          link.textContent = value;
+          cell.append(link);
+          continue;
+        }
+      }
+      cell.textContent = value;
+    }
+  }
+  if (rows[0].headers.length) append(rows[0].headers, true);
+  for (const row of rows) append(row.cells, false);
+  return table;
+}

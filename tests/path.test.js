@@ -186,7 +186,7 @@ test("日本語と英語のメッセージキー、置換引数、画面から�
 test("全プリセットの旧書式と不明なアイコンを安全に処理する", () => {
   const bg = background("");
   const presets = vm.runInContext("COPY_PRESETS", bg);
-  assert.equal(presets.length, 11);
+  assert.equal(presets.length, 12);
   for (const {icon, ...legacy} of presets) {
     assert.ok(bg.knownIcon(icon));
     assert.equal(bg.copyIcon({...legacy, name: "Renamed"}), icon);
@@ -268,4 +268,36 @@ test("Box Web の逆引きはページをまたぐ同名候補、不正なID、�
   await assert.rejects(bg.findBoxChild("0","Sample",()=>pages.shift()), /複数/);
   await assert.rejects(bg.findBoxChild("0","Sample",()=>page([{...entry,id:"1?bad"}])), {name:"Error"});
   await assert.rejects(bg.findBoxChild("0","Sample",()=>page([],"loop")), {name:"Error"});
+});
+
+test("追加変数はファイル・フォルダ・Notes と欠損値に対応し、取得結果を共有する", async () => {
+  const bg = background("file/123");
+  let requests = 0;
+  bg.getInfo = async (_, step, version) => {
+    requests++;
+    assert.equal(version, true);
+    return {name:"draft.2026.xlsx", size:1310720, parent:{name:"Team"},
+      created_at:"2026-01-01T10:05:00",modified_at:"2026-01-02T14:22:00",
+      created_by:{name:"Alex"},modified_by:{name:"Sam"},version_number:"3"};
+  };
+  const url = "https://app.box.com/notes/123";
+  const result = await bg.prepareCopy({
+    output:"${file_id}|${item_type}|${file_size}|${file_size_bytes}|${file_ext}|${file_stem}|${parent_name}|${created_at}|${modified_at}|${created_by}|${modified_by}",
+    htmlOutput:"<b>${version} ${file_name}</b>"
+  },url);
+  assert.equal(result.message,"123|file|1.25 MB|1310720|xlsx|draft.2026|Team|2026/01/01 10:05|2026/01/02 14:22|Alex|Sam");
+  assert.equal(result.rich.values.version,"V3");
+  assert.equal(requests,1);
+  const root = background("folder/0",{name:"Root.v2",size:0});
+  assert.equal(await root.constructOutput("${file_stem}|${file_ext}|${version}|${modified_by}|${file_size}|${parent_name}"),"Root.v2||||0 B|");
+  assert.equal(bg.itemVariables({name:".env"},"file","1").file_ext,"");
+  const local = background("folder/42");
+  assert.equal(await local.constructOutput("${file_id}:${item_type}"),"42:folder");
+});
+
+test("表の展開は値の改行やタブを列にせず数式の先頭を保護する", () => {
+  const bg = background("");
+  const row = bg.sheetRow({output:"${file_name}\\t${modified_by}",sheetHeader:true},
+    {file_name:"=1+2\tx\ny",modified_by:" @name"});
+  assert.equal(bg.sheetText(row),"名前\t更新者\n'=1+2 x y\t' @name");
 });

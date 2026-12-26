@@ -295,6 +295,22 @@
                     <span data-i18n="plainSample"></span>
                     <div class="plain-preview"></div>
                   </div>
+                  <div class="copy-layout">
+                    <label
+                      ><input type="checkbox" class="sheet-mode" /><span
+                        data-i18n="sheetMode"
+                      ></span
+                    ></label>
+                    <label hidden
+                      ><input type="checkbox" class="sheet-header" /><span
+                        data-i18n="sheetHeader"
+                      ></span
+                    ></label>
+                  </div>
+                  <div class="sheet-sample" hidden>
+                    <small data-i18n="sheetHint"></small>
+                    <div class="sheet-preview" inert></div>
+                  </div>
                   <div class="rich-setting">
                     <label>
                       <span
@@ -360,6 +376,7 @@
           <div class="panel-description" data-i18n="htmlHelp"></div>
           <h2 class="panel-h2" data-i18n="formatHelp"></h2>
           <h3 data-i18n="variables"></h3>
+          <p data-i18n="metadataHelp"></p>
           <p data-i18n="escapeVariable"></p>
           <code>$${FOO} → ${FOO}</code>
           <dl>
@@ -371,6 +388,30 @@
 
             <dt><code>${file_name}</code></dt>
             <dd data-i18n="fileName"></dd>
+            <dt><code>${file_id}</code></dt>
+            <dd data-i18n="column_file_id"></dd>
+            <dt><code>${item_type}</code></dt>
+            <dd data-i18n="column_item_type"></dd>
+            <dt><code>${file_size}</code></dt>
+            <dd data-i18n="column_file_size"></dd>
+            <dt><code>${file_size_bytes}</code></dt>
+            <dd data-i18n="column_file_size_bytes"></dd>
+            <dt><code>${file_ext}</code></dt>
+            <dd data-i18n="column_file_ext"></dd>
+            <dt><code>${file_stem}</code></dt>
+            <dd data-i18n="column_file_stem"></dd>
+            <dt><code>${parent_name}</code></dt>
+            <dd data-i18n="column_parent_name"></dd>
+            <dt><code>${created_at}</code></dt>
+            <dd data-i18n="column_created_at"></dd>
+            <dt><code>${modified_at}</code></dt>
+            <dd data-i18n="column_modified_at"></dd>
+            <dt><code>${created_by}</code></dt>
+            <dd data-i18n="column_created_by"></dd>
+            <dt><code>${modified_by}</code></dt>
+            <dd data-i18n="column_modified_by"></dd>
+            <dt><code>${version}</code></dt>
+            <dd data-i18n="column_version"></dd>
 
             <dt><code>${boxdrive_mac}</code></dt>
             <dd>
@@ -595,6 +636,7 @@
     <script src="localize.js"></script>
     <script src="drive-path.js"></script>
     <script src="rich-text.js"></script>
+    <script src="copy-data.js"></script>
     <script src="presets.js"></script>
     <script src="setup.js"></script>
     <script src="copy-editor.js"></script>

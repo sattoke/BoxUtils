@@ -1820,3 +1820,95 @@ test("クリップボードの Windows パスから Box Web を開く。変換�
     expect(await worker.evaluate(() => opened)).toEqual([]);
   });
 });
+
+test("Excel 用一覧の編集、設定移行、単独コピーと一括コピーで見出しとリンクを確認", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(() => {
+      globalThis.requests = [];
+      globalThis.getInfo = async (url) => {
+        requests.push(url);
+        return {
+          name: url.includes("/file/") ? "A&B.xlsx" : "Team",
+          size: 1024,
+          modified_by: { name: "Alex" },
+          modified_at: "2026-01-15T12:34:00",
+        };
+      };
+    });
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="pathCopy"]').click();
+    await options
+      .locator("#preset")
+      .selectOption({ label: "Excel 用ファイル一覧" });
+    await options.locator("#add-preset").click();
+    const row = options.locator(".copy-setting").last();
+    await expect(row.locator(".sheet-preview th")).toHaveCount(5);
+    await expect(row.locator(".sheet-preview a")).toHaveAttribute(
+      "href",
+      "https://app.box.com/file/123",
+    );
+    await row.locator(".sheet-header").uncheck();
+    await expect(row.locator(".sheet-preview th")).toHaveCount(0);
+    await row.locator(".sheet-header").check();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    expect(
+      await options.evaluate(async () =>
+        portableSettings(
+          await chrome.storage.sync.get("copySettings"),
+        ).copySettings.at(-1),
+      ),
+    ).toMatchObject({ sheet: true, sheetHeader: true });
+    await options.reload();
+    await expect(row.locator(".sheet-mode")).toBeChecked();
+    await options.close();
+    async function paste() {
+      await page.locator("textarea").press("Control+v");
+      return page.evaluate(() => window.lastPaste);
+    }
+    async function setup(path) {
+      await page.goto("https://app.box.com/" + path);
+      await page.bringToFront();
+      await page.evaluate(() => {
+        document.body.innerHTML =
+          '<div class="files-list"><div class="table-row is-selected" data-resin-file_id="123">A</div><div class="table-row is-selected" data-resin-folder_id="45">B</div></div><textarea></textarea>';
+        document.querySelector("textarea").onpaste = (e) => {
+          e.preventDefault();
+          window.lastPaste = [
+            e.clipboardData.getData("text/plain"),
+            e.clipboardData.getData("text/html"),
+          ];
+        };
+      });
+    }
+    await setup("file/123");
+    const popup = await openPopup();
+    await popup
+      .getByText("Excel 用ファイル一覧", { exact: true })
+      .dispatchEvent("click");
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    const [single] = await paste();
+    expect(single).toBe(
+      "名前\tサイズ\t更新日時\t更新者\tURL\nA&B.xlsx\t1 KB\t2026/01/15 12:34\tAlex\thttps://app.box.com/file/123",
+    );
+    await setup("folder/0");
+    const bar = page.locator('[data-boxutils-actions="batch"]');
+    await bar
+      .locator("select")
+      .first()
+      .selectOption({ label: "Excel 用ファイル一覧" });
+    await expect(bar.locator("select").last()).toBeHidden();
+    await bar.locator("button").click();
+    await expect(page.getByRole("status")).toContainText("2 件");
+    const [text, html] = await paste();
+    expect(text).toBe(
+      single +
+        "\nTeam\t1 KB\t2026/01/15 12:34\tAlex\thttps://app.box.com/folder/45",
+    );
+    expect(html.match(/<tr\b/g)).toHaveLength(3);
+    expect(html).toContain("A&amp;B.xlsx");
+    expect(html).toContain('href="https://app.box.com/folder/45"');
+    expect(await worker.evaluate(() => requests.length)).toBe(3);
+  });
+});

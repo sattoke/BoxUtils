@@ -285,6 +285,78 @@ API の接続テストを実行してください。</li>
 </ol>
 <p>処理中は完了件数を表示します。選択が変わった場合や情報の取得に失敗した場合は、途中までの結果をコピーしません。「外観・Web
 表示」で一覧の操作ボタンを非表示にするか「既定の形式でコピー」をオフにすると、一括コピーも非表示になります。</p>
+<h3 id="excel-用の一覧を作る">Excel 用の一覧を作る</h3>
+<ol type="1">
+<li>オプションの「パスのコピー」で <strong>Excel 用ファイル一覧</strong>
+を選び、プリセットを追加して保存します。既存のボタンに自動で追加されることはありません。</li>
+<li>Box のフォルダ一覧で複数の項目を選び、画面下部で「Excel
+用ファイル一覧」を選んで一括コピーします。1
+件だけならポップアップや右クリックからコピーできます。</li>
+<li>Excel
+で貼り付け先の左上のセルを選んで貼り付けます。名前、サイズ、更新日時、更新者、URL
+が 1 項目 1 行で並びます。</li>
+</ol>
+<p><strong>列を変更する</strong>　プレーンテキスト出力の変数を
+<code>\t</code>
+で区切ります。例えば次の書式では、サイズを数値で集計できるようにバイト数を出力します。</p>
+<pre class="text"><code>${file_name}\t${file_size_bytes}\t${modified_at}\t${url_simple}</code></pre>
+<p>「Excel
+用の表としてコピー」は独自のコピー設定でも使えます。表形式では、タブ区切りテキストと
+HTML 表を同時に生成します。HTML 表では HTTPS の URL
+がリンクになります。「見出し行を含める」をオフにすると既存の表に追記できます。</p>
+<ul>
+<li>検索・置換はセルごとに適用します。値に含まれるタブや改行は空白に変え、数式と解釈されやすい先頭記号には
+<code>&#39;</code> を付けます。</li>
+<li>作成者や更新者などの個人情報を含む場合があります。共有前に出力項目を確認してください。</li>
+</ul>
+<h3 id="ファイルフォルダ情報の変数">ファイル・フォルダ情報の変数</h3>
+<p>通常のテキスト、HTML、表で利用できます。Box
+から取得できない値は空欄です。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>変数</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>${file_id}</code>・<code>${item_type}</code></td>
+<td>URL 上の ID と種類（<code>file</code> または
+<code>folder</code>）。Box Notes は <code>file</code></td>
+</tr>
+<tr class="even">
+<td><code>${file_size}</code>・<code>${file_size_bytes}</code></td>
+<td>読みやすいサイズ（1 KB = 1,024 バイト）とバイト数</td>
+</tr>
+<tr class="odd">
+<td><code>${file_ext}</code>・<code>${file_stem}</code></td>
+<td>最後のドット以降の拡張子と、それを除いた名前。フォルダは拡張子なし</td>
+</tr>
+<tr class="even">
+<td><code>${parent_name}</code></td>
+<td>親フォルダ名</td>
+</tr>
+<tr class="odd">
+<td><code>${created_at}</code>・<code>${modified_at}</code></td>
+<td>作成日時と更新日時。端末の現地時刻で
+<code>YYYY/MM/DD HH:mm</code></td>
+</tr>
+<tr class="even">
+<td><code>${created_by}</code>・<code>${modified_by}</code></td>
+<td>作成者と更新者の表示名</td>
+</tr>
+<tr class="odd">
+<td><code>${version}</code></td>
+<td>ファイルの現在のバージョン（例
+<code>V3</code>）。フォルダは空欄</td>
+</tr>
+</tbody>
+</table>
 <h3 id="ファイルやフォルダを右クリックして操作する">ファイルやフォルダを右クリックして操作する</h3>
 <p>Box で右クリックすると、ページを離れずに URL
 やパスをコピーできます。Chrome

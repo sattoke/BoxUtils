@@ -251,7 +251,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     let html;
     if (request.rich) {
       try {
-        html = renderRichText(request.rich).innerHTML;
+        html = request.rich.sheet
+          ? renderSheet([request.rich.sheet]).outerHTML
+          : renderRichText(request.rich).innerHTML;
       } catch {
         sendResponse({ invalidHtml: true });
         return;

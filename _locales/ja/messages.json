@@ -1066,5 +1066,59 @@
   },
   "webPathProgress": {
     "message": "Box で照合中（$1 / $2 階層）"
+  },
+  "excelPreset": {
+    "message": "Excel 用ファイル一覧"
+  },
+  "sheetMode": {
+    "message": "Excel 用の表としてコピー"
+  },
+  "sheetHeader": {
+    "message": "見出し行を含める"
+  },
+  "sheetHint": {
+    "message": "列は \\t で区切ります。1 項目を 1 行にし、タブ区切りテキストと HTML 表を自動生成します。HTTPS の URL は表内でリンクになります。"
+  },
+  "metadataHelp": {
+    "message": "日時は端末の現地時刻です。サイズは 1 KB = 1,024 バイトで換算します。取得できない値は空欄になります。"
+  },
+  "column_file_name": {
+    "message": "名前"
+  },
+  "column_file_id": {
+    "message": "ファイル・フォルダ ID"
+  },
+  "column_item_type": {
+    "message": "種類"
+  },
+  "column_file_size": {
+    "message": "サイズ"
+  },
+  "column_file_size_bytes": {
+    "message": "サイズ（バイト）"
+  },
+  "column_file_ext": {
+    "message": "拡張子"
+  },
+  "column_file_stem": {
+    "message": "拡張子を除いた名前"
+  },
+  "column_parent_name": {
+    "message": "親フォルダ名"
+  },
+  "column_created_at": {
+    "message": "作成日時"
+  },
+  "column_modified_at": {
+    "message": "更新日時"
+  },
+  "column_created_by": {
+    "message": "作成者"
+  },
+  "column_modified_by": {
+    "message": "更新者"
+  },
+  "column_version": {
+    "message": "バージョン"
   }
 }

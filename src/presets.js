@@ -36,7 +36,13 @@ const COPY_PRESETS = [
     "${boxdrive_win}",
     '<a href="${url_simple}">${file_name}</a> | <a href="${boxdrive_win_file_url}">Box Drive</a>',
   ],
+  [
+    "excelPreset",
+    "pathCopy",
+    "${file_name}\\t${file_size}\\t${modified_at}\\t${modified_by}\\t${url_simple}",
+  ],
 ].map(([key, icon, output, htmlOutput = ""]) => ({
+  ...(key === "excelPreset" ? { sheet: true, sheetHeader: true } : {}),
   name: chrome.i18n.getMessage(key),
   icon,
   output,

@@ -43,6 +43,11 @@ function createBatchCopy() {
   const separator = choice("batchSeparator");
   separator.add(new Option(msg("batchLines"), "lines"));
   separator.add(new Option(msg("batchTabs"), "tabs"));
+  format.onchange = () => {
+    separator.hidden = !!settings?.formats.find(
+      (item) => item.index === Number(format.value),
+    )?.sheet;
+  };
   const button = document.createElement("button");
   button.type = "button";
   const label = document.createElement("span");
@@ -94,10 +99,18 @@ function createBatchCopy() {
     });
   }
   function write(items) {
-    const tabs = separator.value === "tabs";
-    const text = items.map((item) => item.message).join(tabs ? "\t" : "\n");
+    const sheets = items[0].rich?.sheet
+      ? items.map((item) => item.rich.sheet)
+      : null;
+    const tabs = !sheets && separator.value === "tabs";
+    const text = items
+      .map((item, i) =>
+        sheets && i ? sheets[i].cells.join("\t") : item.message,
+      )
+      .join(tabs ? "\t" : "\n");
     let html;
-    if (items[0].rich) {
+    if (sheets) html = renderSheet(sheets).outerHTML;
+    else if (items[0].rich) {
       try {
         const parts = items.map((item) => renderRichText(item.rich).innerHTML);
         html = tabs
@@ -143,6 +156,7 @@ function createBatchCopy() {
         for (const item of settings.formats)
           format.add(new Option(item.name, String(item.index)));
         format.value = String(settings.defaultIndex);
+        format.onchange();
       }
       progress();
     }

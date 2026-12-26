@@ -24,6 +24,8 @@ const rowFields = {
     "name",
     "output",
     "htmlOutput",
+    "sheet",
+    "sheetHeader",
     "search",
     "replace",
   ],
@@ -73,6 +75,8 @@ function portableSettings(data) {
             .map((field) => {
               if (
                 field === "hidden" ||
+                field === "sheet" ||
+                field === "sheetHeader" ||
                 field === "isDefault" ||
                 field === "menuVisible"
               )

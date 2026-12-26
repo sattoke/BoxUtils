@@ -704,3 +704,21 @@ a[href^="https:"] .boxutils-icon {
   margin-top: 6px;
   color: var(--muted);
 }
+
+.sheet-preview {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.sheet-preview table {
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sheet-preview th,
+.sheet-preview td {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+}
+.sheet-preview th {
+  background: var(--soft);
+}

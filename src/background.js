@@ -3,6 +3,7 @@
 importScripts("drive-path.js");
 importScripts("web-path.js");
 importScripts("icons.js");
+importScripts("copy-data.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
 importScripts("context-menu.js");
@@ -102,10 +103,11 @@ function unavailableReason(url, output, htmlOutput = "") {
     : ITEM_REQUIRED;
 }
 
-function requiresMetadata(output, htmlOutput) {
+function requiresMetadata(output, htmlOutput, forAuth = false) {
   for (const [, name] of [output, htmlOutput]
     .join("\n")
     .matchAll(VARIABLE_PATTERN)) {
+    if (forAuth && ["file_id", "item_type"].includes(name)) continue;
     if (name !== "url" && name !== "url_simple") return true;
   }
   return false;
@@ -125,8 +127,8 @@ async function getPopupState() {
       !reason &&
       (!clientId || !clientSecret) &&
       copySettings.some(
-        ({ output, htmlOutput, hidden }) =>
-          hidden !== true && requiresMetadata(output, htmlOutput),
+        ({ output, htmlOutput, hidden, sheet }) =>
+          hidden !== true && requiresMetadata(output, sheet ? "" : htmlOutput, true),
       ),
     defaultIndex: defaultCopyIndex(copySettings),
     copies: copySettings.map((setting) => ({
@@ -134,7 +136,7 @@ async function getPopupState() {
       width: copyWidth(setting),
       name: setting.name,
       icon: copyIcon(setting),
-      reason: unavailableReason(url, setting.output, setting.htmlOutput),
+      reason: unavailableReason(url, setting.output, setting.sheet ? "" : setting.htmlOutput),
     })),
   };
 }
@@ -197,16 +199,16 @@ async function boxRequest(endpoint, options) {
   return response;
 }
 
-async function getInfo(url, step) {
+async function getInfo(url, step, version) {
   step?.(chrome.i18n.getMessage("getToken"));
   let token = await getAccessToken(false, step);
   try {
-    return await getFileDirInfo(url, token, step);
+    return await getFileDirInfo(url, token, step, undefined, version);
   } catch (error) {
     if (error.status !== 401) throw error;
     step?.(chrome.i18n.getMessage("refreshToken"), "HTTP 401");
     token = await getAccessToken(true, step);
-    return getFileDirInfo(url, token, step);
+    return getFileDirInfo(url, token, step, undefined, version);
   }
 }
 
@@ -573,11 +575,14 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
   return await res.json();
 }
 
-async function getFileDirInfo(url, accessToken, step, signal) {
+async function getFileDirInfo(url, accessToken, step, signal, version) {
   step?.(chrome.i18n.getMessage("checkUrl"));
   let endpoint;
   try {
     endpoint = getApiEndpoint(url);
+    if (version && getURLTypeAndIdentifier(url)[0] !== "folder")
+      endpoint +=
+        "?fields=id,type,name,size,path_collection,parent,created_at,modified_at,created_by,modified_by,version_number";
   } catch {
     throw new OperationError(chrome.i18n.getMessage("openItem"));
   }
@@ -668,8 +673,14 @@ async function resolveVariable(name, taburl, context) {
     return urlobj.origin + urlobj.pathname;
   }
 
-  context ??= createOutputContext(taburl);
-  if (name === "file_name") return (await context.info()).name;
+  context ??= createOutputContext(taburl, undefined, name === "version");
+  if (name === "file_name" || metadataKeys.includes(name)) {
+    const [kind, id] = getURLTypeAndIdentifier(taburl);
+    const type = kind === "notes" ? "file" : kind;
+    if (name === "file_id") return id ?? "";
+    if (name === "item_type") return type;
+    return itemVariables(await context.info(), type, id)[name];
+  }
   if (!Object.hasOwn(DRIVE_DEFAULTS, name) && name !== "boxdrive_win_file_url")
     return "";
 
@@ -704,11 +715,11 @@ async function replaceAsync(str, regex, asyncFn) {
 }
 
 // プレーンテキストと HTML の両方で、同じ操作中の読み込み結果を共有する。
-function createOutputContext(taburl, step) {
+function createOutputContext(taburl, step, version) {
   let info, roots, detected;
   return {
     info() {
-      return (info ??= getInfo(taburl, step).then((data) => {
+      return (info ??= getInfo(taburl, step, version).then((data) => {
         step?.(chrome.i18n.getMessage("processPath"));
         return data;
       }));
@@ -731,7 +742,7 @@ function createOutputContext(taburl, step) {
 
 async function constructOutput(format, search, replace, step, taburl, context) {
   if (!taburl) [, taburl] = await getCurrentTabInfo();
-  context ??= createOutputContext(taburl, step);
+  context ??= createOutputContext(taburl, step, format.includes("${version}"));
   let output;
 
   // エスケープシーケンスの置換
@@ -782,10 +793,27 @@ async function convertPath(path) {
 }
 
 async function prepareCopy(setting, url, step) {
-  const { output, htmlOutput, search, replace } = setting;
+  const { output, search, replace } = setting;
+  const htmlOutput = setting.sheet ? "" : setting.htmlOutput;
   const reason = unavailableReason(url, output, htmlOutput);
   if (reason) throw new OperationError(reason);
-  const context = createOutputContext(url, step);
+  const context = createOutputContext(
+    url,
+    step,
+    output.includes("${version}") || htmlOutput?.includes("${version}"),
+  );
+  async function resolveValues(format) {
+    const values = Object.create(null);
+    for (const [, key] of format.matchAll(VARIABLE_PATTERN)) {
+      if (!Object.hasOwn(values, key))
+        values[key] = await resolveVariable(key, url, context);
+    }
+    return values;
+  }
+  if (setting.sheet) {
+    const sheet = sheetRow(setting, await resolveValues(output));
+    return { message: sheetText(sheet), rich: { sheet } };
+  }
   const message = await constructOutput(
     output,
     search,
@@ -797,13 +825,7 @@ async function prepareCopy(setting, url, step) {
   let rich;
   if (htmlOutput?.trim()) {
     step?.(chrome.i18n.getMessage("expandHtml"));
-    const names = new Set(
-      Array.from(htmlOutput.matchAll(VARIABLE_PATTERN), (match) => match[1]),
-    );
-    const values = Object.create(null);
-    for (const name of names) {
-      values[name] = await resolveVariable(name, url, context);
-    }
+    const values = await resolveValues(htmlOutput);
     rich = { format: htmlOutput, values, search, replace };
   }
   return { message, rich };
@@ -997,6 +1019,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       const formats = copySettings
         .map((item, i) => ({
           index: i,
+          sheet: item.sheet === true,
           name:
             item.name?.trim() ||
             chrome.i18n.getMessage("copySetting", String(i + 1)),
