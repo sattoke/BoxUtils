@@ -7,6 +7,7 @@ importScripts("copy-data.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
 importScripts("context-menu.js");
+importScripts("folder-worker.js");
 
 const STORAGE_VERSION = 2;
 
@@ -122,13 +123,15 @@ async function getPopupState() {
   const reason = unavailableReason(url);
   return {
     reason,
+    folder: getURLTypeAndIdentifier(url)[0] === "folder",
     apiConfigured: Boolean(clientId && clientSecret),
     needsSetup:
       !reason &&
       (!clientId || !clientSecret) &&
       copySettings.some(
         ({ output, htmlOutput, hidden, sheet }) =>
-          hidden !== true && requiresMetadata(output, sheet ? "" : htmlOutput, true),
+          hidden !== true &&
+          requiresMetadata(output, sheet ? "" : htmlOutput, true),
       ),
     defaultIndex: defaultCopyIndex(copySettings),
     copies: copySettings.map((setting) => ({
@@ -136,7 +139,11 @@ async function getPopupState() {
       width: copyWidth(setting),
       name: setting.name,
       icon: copyIcon(setting),
-      reason: unavailableReason(url, setting.output, setting.sheet ? "" : setting.htmlOutput),
+      reason: unavailableReason(
+        url,
+        setting.output,
+        setting.sheet ? "" : setting.htmlOutput,
+      ),
     })),
   };
 }
@@ -792,16 +799,18 @@ async function convertPath(path) {
   return path;
 }
 
-async function prepareCopy(setting, url, step) {
+async function prepareCopy(setting, url, step, providedContext) {
   const { output, search, replace } = setting;
   const htmlOutput = setting.sheet ? "" : setting.htmlOutput;
   const reason = unavailableReason(url, output, htmlOutput);
   if (reason) throw new OperationError(reason);
-  const context = createOutputContext(
-    url,
-    step,
-    output.includes("${version}") || htmlOutput?.includes("${version}"),
-  );
+  const context =
+    providedContext ??
+    createOutputContext(
+      url,
+      step,
+      output.includes("${version}") || htmlOutput?.includes("${version}"),
+    );
   async function resolveValues(format) {
     const values = Object.create(null);
     for (const [, key] of format.matchAll(VARIABLE_PATTERN)) {
@@ -875,6 +884,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
     const [tabId, url] = linkTarget
       ? [linkTarget.tabId, linkTarget.url]
       : await getCurrentTabInfo();
+    if (method === "folderList") return openFolderList(url);
     if (method === "sendCopyRequest") {
       step(chrome.i18n.getMessage("loadCopy"));
       const { copySettings } = await chrome.storage.sync.get("copySettings");
@@ -949,6 +959,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
 
 // 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
 chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "folderList") return connectFolderList(port);
   const batch = port.name === "batchCopy";
   if (batch) {
     if (
@@ -1058,8 +1069,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         );
         const folder = getURLTypeAndIdentifier(message.linkUrl)[0] === "folder";
         sendResponse(
-          menuActions(copySettings).filter(
-            (item) => !folder || item.id !== "openFile",
+          menuActions(copySettings).filter((item) =>
+            folder ? item.id !== "openFile" : item.id !== "folderList",
           ),
         );
       } else {

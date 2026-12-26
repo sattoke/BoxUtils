@@ -283,3 +283,11 @@ button:disabled {
 #connections button:hover {
   border-color: currentColor;
 }
+
+#folder-list[hidden] {
+  display: none;
+}
+#folder-list {
+  margin-bottom: 6px;
+  flex: none;
+}

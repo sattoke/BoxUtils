@@ -1123,5 +1123,65 @@
   },
   "column_version": {
     "message": "バージョン"
+  },
+  "folderList": {
+    "message": "フォルダ内の一覧をコピー"
+  },
+  "listFolderOnly": {
+    "message": "フォルダを指定してください。"
+  },
+  "listKind": {
+    "message": "取得対象"
+  },
+  "listBoth": {
+    "message": "ファイルとフォルダ"
+  },
+  "listFiles": {
+    "message": "ファイルのみ"
+  },
+  "listFolders": {
+    "message": "フォルダのみ"
+  },
+  "listRecursive": {
+    "message": "サブフォルダも含める"
+  },
+  "listDepth": {
+    "message": "最大階層"
+  },
+  "listDepthHint": {
+    "message": "直下を 1 階層目として数えます。階層が深いほど取得に時間がかかります。"
+  },
+  "listExcel": {
+    "message": "Excel 用一覧（階層パス・種類付き）"
+  },
+  "listParentPath": {
+    "message": "親フォルダのパス"
+  },
+  "listFileType": {
+    "message": "ファイル"
+  },
+  "listFolderType": {
+    "message": "フォルダ"
+  },
+  "listHint": {
+    "message": "Box API から取得します。画面に表示されていない項目も対象です。"
+  },
+  "listStart": {
+    "message": "一覧をコピー"
+  },
+  "listCancel": {
+    "message": "キャンセル"
+  },
+  "listCanceled": {
+    "message": "取得を中止しました。コピーは行っていません。"
+  },
+  "listEmpty": {
+    "message": "対象の項目がありません。"
+  },
+  "listProgress": {
+    "message": "確認済み $1 フォルダ · 取得 $2 件"
+  },
+  "listReady": {
+    "message": "$1 件を取得しました。「一覧をコピー」を押してください。"
   }
 }

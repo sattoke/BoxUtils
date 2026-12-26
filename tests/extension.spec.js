@@ -1068,7 +1068,7 @@ test("アイコンを選択、保存、再読込、書き出し、復元でき�
     });
     await page.goto("https://app.box.com/file/123");
     const popup = await openPopup();
-    await expect(popup.locator(".open_type svg")).toHaveCount(5);
+    await expect(popup.locator(".open_type svg")).toHaveCount(6);
     const icons = popup.locator(".copy-type svg");
     await expect(icons).toHaveCount(5);
     expect(
@@ -2006,5 +2006,142 @@ test("パンくずの上位フォルダを開く・コピーする。リンク�
     await expect(bar).toHaveCount(0);
     await team.hover();
     await expect(bar).toHaveCount(0);
+  });
+});
+
+test("フォルダ一覧のページ送り、階層制限、形式、絞り込み、失敗と中止", async () => {
+  await withExtension(async ({ page, worker, openPopup }) => {
+    await page.goto("https://app.box.com/folder/12");
+    await worker.evaluate(async () => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.requests = [];
+      globalThis.fetch = async (input, { signal }) => {
+        const url = new URL(input);
+        const id = url.pathname.split("/")[3];
+        if (!url.pathname.endsWith("/items"))
+          return Response.json({
+            id,
+            name: "Team",
+            path_collection: { entries: [{ name: "Root" }] },
+          });
+        requests.push(id);
+        if (globalThis.slow)
+          return new Promise((_, reject) =>
+            signal.addEventListener("abort", () => {
+              globalThis.aborted = true;
+              reject(new Error());
+            }),
+          );
+        if (id === "12" && !url.searchParams.has("marker"))
+          return Response.json({
+            entries: [
+              { id: "25", name: "Sub", type: "folder" },
+              { id: "20", type: "file", name: "First", size: 1024 },
+            ],
+            next_marker: "m",
+          });
+        if (globalThis.fail) return new Response(null, { status: 403 });
+        if (id === "12")
+          return Response.json({
+            entries: [{ id: "21", type: "file", name: "Second", size: 100 }],
+          });
+        return Response.json({
+          entries: [
+            { id: "22", type: "file", name: "Third", size: 100 },
+            { id: "26", name: "Deep", type: "folder" },
+          ],
+        });
+      };
+    });
+    const popup = await openPopup();
+    const opened = page.context().waitForEvent("page");
+    await popup.locator("#folder-list").dispatchEvent("click");
+    const list = await opened;
+    await list.bringToFront();
+    await expect(list.locator("#target")).toContainText("Team");
+    await list.evaluate(() => {
+      window.writes = 0;
+      document.addEventListener("copy", () => window.writes++, true);
+      const area = document.createElement("textarea");
+      document.body.append(area);
+      area.onpaste = (e) => {
+        e.preventDefault();
+        window.output = [
+          e.clipboardData.getData("text/plain"),
+          e.clipboardData.getData("text/html"),
+        ];
+      };
+    });
+    const start = list.locator("#start");
+    const paste = async (n) => {
+      await start.click();
+      await expect.poll(() => list.evaluate(() => window.writes)).toBe(n);
+      await list.locator("textarea").press("Control+v");
+      return list.evaluate(() => window.output);
+    };
+    const [plain, html] = await paste(1);
+    expect(plain.split("\n")).toHaveLength(4);
+    expect(plain).toContain("親フォルダのパス\t種類\t名前");
+    expect(plain).toContain("Team\tファイル\tFirst\t1 KB");
+    expect(html).toContain("https://app.box.com/file/21");
+    expect(await worker.evaluate(() => requests)).toEqual(["12", "12"]);
+    await list.locator("#recursive").check();
+    await list.locator("#depth").fill("2");
+    const [tree,table] = await paste(2);
+    expect(tree.split("\n").slice(1).map(line=>line.split("\t").slice(0,3))).toEqual([
+      ["Team","フォルダ","Sub"],
+      ["Team\\Sub","ファイル","Third"],
+      ["Team\\Sub","フォルダ","Deep"],
+      ["Team","ファイル","First"],
+      ["Team","ファイル","Second"],
+    ]);
+    expect(table).toContain("Team\\Sub");
+    await list.locator("#kind").selectOption("file");
+    await list.locator("#headers").uncheck();
+    const [files] = await paste(3);
+    expect(files.split("\n")).toHaveLength(3);
+    expect(files.split("\n")[0]).toContain("Team\\Sub\tファイル\tThird");
+    expect(await worker.evaluate(() => requests.slice(5))).toEqual([
+      "12",
+      "25",
+      "12",
+    ]);
+    await list
+      .locator("#format")
+      .selectOption({ label: "Box Drive（Windows）" });
+    await list.locator("#kind").selectOption("folder");
+    const [folders] = await paste(4);
+    expect(folders).toBe(
+      "%USERPROFILE%\\Box\\Team\\Sub\n%USERPROFILE%\\Box\\Team\\Sub\\Deep",
+    );
+    await worker.evaluate(() => (globalThis.fail = true));
+    await start.click();
+    await expect(list.locator("#status")).toContainText("403");
+    await worker.evaluate(() => (globalThis.slow = true));
+    await start.click();
+    await expect.poll(() => worker.evaluate(() => requests.length)).toBe(14);
+    await list.locator("#cancel").click();
+    await expect
+      .poll(() => worker.evaluate(() => globalThis.aborted))
+      .toBe(true);
+    expect(await list.evaluate(() => window.writes)).toBe(4);
+    await list.close();
+    await page.bringToFront();
+    const next = page.context().waitForEvent("page");
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      await onBoxLink(
+        { menuItemId: "folderList", linkUrl: "https://app.box.com/folder/25" },
+        tab,
+      );
+    });
+    const child = await next;
+    await expect(child.locator("#target")).toHaveAttribute(
+      "href",
+      "https://app.box.com/folder/25",
+    );
   });
 });

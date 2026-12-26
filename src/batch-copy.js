@@ -98,34 +98,6 @@ function createBatchCopy() {
       error: !!error,
     });
   }
-  function write(items) {
-    const sheets = items[0].rich?.sheet
-      ? items.map((item) => item.rich.sheet)
-      : null;
-    const tabs = !sheets && separator.value === "tabs";
-    const text = items
-      .map((item, i) =>
-        sheets && i ? sheets[i].cells.join("\t") : item.message,
-      )
-      .join(tabs ? "\t" : "\n");
-    let html;
-    if (sheets) html = renderSheet(sheets).outerHTML;
-    else if (items[0].rich) {
-      try {
-        const parts = items.map((item) => renderRichText(item.rich).innerHTML);
-        html = tabs
-          ? "<table><tr><td>" + parts.join("</td><td>") + "</td></tr></table>"
-          : parts.join("<br>");
-      } catch {
-        return finish(msg("htmlError"));
-      }
-    }
-    let ok = false;
-    try {
-      ok = copyText(text, html);
-    } catch {}
-    finish(ok ? null : msg("copyError"));
-  }
   button.onclick = (event) => {
     if (!event.isTrusted || job || !host.isConnected) return;
     const urls = selection();
@@ -142,7 +114,7 @@ function createBatchCopy() {
       if (result.items) {
         if (job.page !== location.href || !sameItems(selection(), job.urls))
           return finish(msg("batchChanged"));
-        write(result.items);
+        finish(copyItems(result.items, separator.value));
       } else progress(result.completed);
     });
     port.postMessage({ urls, index: Number(format.value) });

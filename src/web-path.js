@@ -53,19 +53,35 @@ async function clipboardDrivePath(text, step) {
   return parts;
 }
 
-async function findBoxChild(parent, name, request) {
-  const key = (value) => value.normalize("NFC").toLowerCase();
-  const expected = key(name);
+async function folderRequest(step, signal) {
+  let token = await getAccessToken(false, step);
+  return async (endpoint) => {
+    const get = () =>
+      boxRequest(endpoint, {
+        signal,
+        headers: { Authorization: "Bearer " + token },
+      });
+    try {
+      return await get();
+    } catch (error) {
+      if (signal?.aborted || error.status !== 401) throw error;
+      step?.(chrome.i18n.getMessage("refreshToken"), "HTTP 401");
+      token = await getAccessToken(true, step);
+      return get();
+    }
+  };
+}
+async function* folderPages(parent, fields, request) {
   const endpoint = new URL(
     "https://api.box.com/2.0/folders/" + parent + "/items",
   );
-  endpoint.searchParams.set("fields", "id,type,name");
+  endpoint.searchParams.set("fields", fields);
   endpoint.searchParams.set("usemarker", "true");
   endpoint.searchParams.set("limit", "1000");
   const seen = new Set();
   const invalid = () =>
     new OperationError(chrome.i18n.getMessage("invalidResponse"));
-  let match;
+
   for (;;) {
     const response = await request(endpoint.href);
     let page;
@@ -75,7 +91,22 @@ async function findBoxChild(parent, name, request) {
       throw invalid();
     }
     if (!Array.isArray(page?.entries)) throw invalid();
-    for (const entry of page.entries) {
+    yield page.entries;
+    const marker = page.next_marker;
+    if (marker == null || marker === "") break;
+    if (typeof marker !== "string" || seen.has(marker)) throw invalid();
+    seen.add(marker);
+    endpoint.searchParams.set("marker", marker);
+  }
+}
+async function findBoxChild(parent, name, request) {
+  const key = (value) => value.normalize("NFC").toLowerCase();
+  const expected = key(name);
+  const invalid = () =>
+    new OperationError(chrome.i18n.getMessage("invalidResponse"));
+  let match;
+  for await (const entries of folderPages(parent, "id,type,name", request)) {
+    for (const entry of entries) {
       if (
         typeof entry?.name !== "string" ||
         !["folder", "file"].includes(entry.type)
@@ -88,11 +119,6 @@ async function findBoxChild(parent, name, request) {
         throw new OperationError(chrome.i18n.getMessage("webPathAmbiguous"));
       match = entry;
     }
-    const marker = page.next_marker;
-    if (marker == null || marker === "") break;
-    if (typeof marker !== "string" || seen.has(marker)) throw invalid();
-    seen.add(marker);
-    endpoint.searchParams.set("marker", marker);
   }
   return match;
 }
@@ -102,19 +128,7 @@ async function openWebPath(text, step) {
   let item = { type: "folder", id: "0" };
   if (parts.length) {
     step(chrome.i18n.getMessage("getToken"));
-    let token = await getAccessToken(false, step);
-    const request = async (endpoint) => {
-      const get = () =>
-        boxRequest(endpoint, { headers: { Authorization: "Bearer " + token } });
-      try {
-        return await get();
-      } catch (error) {
-        if (error.status !== 401) throw error;
-        step(chrome.i18n.getMessage("refreshToken"), "HTTP 401");
-        token = await getAccessToken(true, step);
-        return get();
-      }
-    };
+    const request = await folderRequest(step);
     for (const [i, name] of parts.entries()) {
       step(
         chrome.i18n.getMessage("webPathProgress", [

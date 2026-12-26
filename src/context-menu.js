@@ -5,7 +5,8 @@ const fileLinks = [
   "https://*.app.box.com/file/*",
   "https://*.app.box.com/notes/*",
 ];
-const itemLinks = [...fileLinks, "https://*.app.box.com/folder/*"];
+const folderLinks = ["https://*.app.box.com/folder/*"];
+const itemLinks = [...fileLinks, ...folderLinks];
 
 function menuActions(settings) {
   const msg = chrome.i18n.getMessage;
@@ -17,6 +18,7 @@ function menuActions(settings) {
       icon: "file",
     },
   ];
+  items.push({ id: "folderList", title: msg("folderList"), icon: "pathCopy" });
   const primary = defaultCopyIndex(settings);
   const visible = settings
     .map((s, i) => ({ s, i }))
@@ -46,7 +48,12 @@ function linkMenuItems(settings) {
   return items.map(({ icon, ...item }) => ({
     contexts: ["link"],
     documentUrlPatterns: boxDocuments,
-    targetUrlPatterns: item.id === "openFile" ? fileLinks : itemLinks,
+    targetUrlPatterns:
+      item.id === "folderList"
+        ? folderLinks
+        : item.id === "openFile"
+        ? fileLinks
+        : itemLinks,
     ...(item.id === "boxutils" ? {} : { parentId: "boxutils" }),
     ...item,
   }));
@@ -64,7 +71,7 @@ function rowMenuItems(settings) {
     id: "row-" + id,
     ...(id === "boxutils" ? {} : { parentId: "row-boxutils" }),
     contexts: ["page", "selection", "image", "video", "audio", "frame"],
-    documentUrlPatterns: itemLinks,
+    documentUrlPatterns: id === "folderList" ? folderLinks : itemLinks,
   }));
 }
 
@@ -114,6 +121,12 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
       .catch(() => {});
   const msg = chrome.i18n.getMessage;
   if (!linkUrl) return update(msg("menuNoTarget"), true);
+  if (menuItemId === "folderList") {
+    if (type !== "folder") return update(msg("listFolderOnly"), true);
+    return openFolderList(linkUrl).catch(() =>
+      update(msg("operationError"), true),
+    );
+  }
   const copy = /^copy-(default|quick|\d+)$/.exec(menuItemId);
   if (
     !["file", "folder", "notes"].includes(type) ||

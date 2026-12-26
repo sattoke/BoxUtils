@@ -1,0 +1,75 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title data-i18n="folderList"></title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="folder-list.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <main>
+      <header><img src="../icons/boxutils_32.png" alt="" />BoxUtils</header>
+      <h1 data-i18n="folderList"></h1>
+      <a id="target" target="_blank" rel="noopener"></a>
+      <form>
+        <fieldset id="fields">
+          <label
+            ><span data-i18n="listKind"></span
+            ><select id="kind">
+              <option value="both" data-i18n="listBoth"></option>
+              <option value="file" data-i18n="listFiles"></option>
+              <option value="folder" data-i18n="listFolders"></option></select
+          ></label>
+          <label
+            ><input type="checkbox" id="recursive" /><span
+              data-i18n="listRecursive"
+            ></span
+          ></label>
+          <label id="depthRow" hidden
+            ><span data-i18n="listDepth"></span
+            ><input
+              type="number"
+              min="2"
+              value="3"
+              required
+              id="depth"
+              disabled
+          /></label>
+          <small data-i18n="listDepthHint" id="depthHint" hidden></small>
+          <label
+            ><span data-i18n="batchFormat"></span
+            ><select id="format"></select
+          ></label>
+          <label id="headerRow"
+            ><input type="checkbox" id="headers" checked /><span
+              data-i18n="sheetHeader"
+            ></span
+          ></label>
+          <label id="separatorRow" hidden
+            ><span data-i18n="batchSeparator"></span
+            ><select id="separator">
+              <option value="lines" data-i18n="batchLines"></option>
+              <option value="tabs" data-i18n="batchTabs"></option></select
+          ></label>
+        </fieldset>
+        <p id="status" role="status"></p>
+        <footer>
+          <button
+            id="cancel"
+            type="button"
+            hidden
+            data-i18n="listCancel"
+          ></button
+          ><button id="start" disabled data-i18n="listStart"></button>
+        </footer>
+      </form>
+    </main>
+    <script src="localize.js"></script>
+    <script src="presets.js"></script>
+    <script src="rich-text.js"></script>
+    <script src="clipboard.js"></script>
+    <script src="folder-list.js"></script>
+  </body>
+</html>

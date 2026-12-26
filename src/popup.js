@@ -110,6 +110,7 @@ function readClipboard() {
 }
 
 const methods = {
+  "folder-list": "folderList",
   open_folder: "openFolder",
   open_file: "openFile",
   open_folder_from_clipboard: "openFolderFromText",
@@ -170,6 +171,7 @@ async function setText() {
     setAvailability(document.getElementById(id), reason);
   }
   if (!state) return;
+  document.getElementById("folder-list").hidden = !state.folder;
 
   const message = document.getElementById("message");
   if (state.needsSetup) {

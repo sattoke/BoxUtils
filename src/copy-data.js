@@ -67,19 +67,20 @@ function itemVariables(info, type, id) {
   };
 }
 
+function safeSheetCell(value) {
+  const text = value.replace(/[\t\r\n]+/g, " ");
+  return /^\s*[=+@\-＝＋＠－]/u.test(text) ? "'" + text : text;
+}
+
 // Split the template before expanding values so data cannot add columns or rows.
 function sheetRow({ output, search, replace, sheetHeader = true }, values) {
   const parts = output.split(/\\t|\t/);
   const pattern = search ? new RegExp(search) : null;
-  const safe = (value) => {
-    const text = value.replace(/[\t\r\n]+/g, " ");
-    return /^\s*[=+@\-＝＋＠－]/u.test(text) ? "'" + text : text;
-  };
   const cells = parts.map((part) => {
     const text = part.replace(/\$\$|\$\{(.*?)\}/g, (match, key) =>
       match === "$$" ? "$" : Object.hasOwn(values, key) ? values[key] : "",
     );
-    return safe(pattern ? text.replace(pattern, replace) : text);
+    return safeSheetCell(pattern ? text.replace(pattern, replace) : text);
   });
   const headers = sheetHeader
     ? parts.map((part) => {
@@ -87,7 +88,7 @@ function sheetRow({ output, search, replace, sheetHeader = true }, values) {
         if (key === "url" || key === "url_simple") return "URL";
         if (key === "file_name" || metadataKeys.includes(key))
           return chrome.i18n.getMessage(`column_${key}`);
-        return safe(key || part);
+        return safeSheetCell(key || part);
       })
     : [];
   return { headers, cells };

@@ -1,38 +1,5 @@
 "use strict";
 
-function copyText(text, html) {
-  // navigator.clipboard.writeText() はフォーカスが当たっていないと
-  // DOMException: Document is not focused. が発生する。
-  // そのため deprecated だが document.execCommand() を用いる。
-  const copyFrom = document.createElement("textarea");
-  copyFrom.textContent = text;
-
-  const body = document.getElementsByTagName("body")[0];
-  body.appendChild(copyFrom);
-
-  // このコピー操作だけに両形式を設定する。通常のコピーには介入しない。
-  let written = false;
-  function onCopy(event) {
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      event.clipboardData.setData("text/plain", text);
-      event.clipboardData.setData("text/html", html);
-      written = true;
-    } catch {
-      event.clipboardData.clearData();
-    }
-  }
-  if (html) copyFrom.addEventListener("copy", onCopy);
-  copyFrom.select();
-  try {
-    return document.execCommand("copy") && (!html || written);
-  } finally {
-    copyFrom.removeEventListener("copy", onCopy);
-    copyFrom.remove();
-  }
-}
-
 function getInfo(taburl) {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage(

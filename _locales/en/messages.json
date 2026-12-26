@@ -1123,5 +1123,65 @@
   },
   "column_version": {
     "message": "Version"
+  },
+  "folderList": {
+    "message": "Copy folder contents as a list"
+  },
+  "listFolderOnly": {
+    "message": "Select a folder."
+  },
+  "listKind": {
+    "message": "Include"
+  },
+  "listBoth": {
+    "message": "Files and folders"
+  },
+  "listFiles": {
+    "message": "Files only"
+  },
+  "listFolders": {
+    "message": "Folders only"
+  },
+  "listRecursive": {
+    "message": "Include subfolders"
+  },
+  "listDepth": {
+    "message": "Maximum depth"
+  },
+  "listDepthHint": {
+    "message": "Direct children are level 1. Deeper scans can take longer."
+  },
+  "listExcel": {
+    "message": "Excel list with folder path and type"
+  },
+  "listParentPath": {
+    "message": "Parent folder path"
+  },
+  "listFileType": {
+    "message": "File"
+  },
+  "listFolderType": {
+    "message": "Folder"
+  },
+  "listHint": {
+    "message": "Includes items not loaded on screen, using the Box API."
+  },
+  "listStart": {
+    "message": "Copy list"
+  },
+  "listCancel": {
+    "message": "Cancel"
+  },
+  "listCanceled": {
+    "message": "Canceled. Nothing was copied."
+  },
+  "listEmpty": {
+    "message": "No matching items."
+  },
+  "listProgress": {
+    "message": "Folders scanned: $1 · Items: $2"
+  },
+  "listReady": {
+    "message": "$1 items ready. Click Copy list."
   }
 }
