@@ -37,9 +37,9 @@ You can also open Box pages from Windows paths and check connections with the ne
 | --- | --- |
 | ZIP 内容・参照先とアイコン生成整合性 | 41 ファイル照合、合格 |
 | 単体テスト | 21 件合格。模擬 API で 2,505 件を 3 ページで取得 |
-| ZIP 展開版の Chromium テスト | 41 件合格 |
+| ZIP 展開版の Chromium テスト | 43 件合格 |
 | v0.9.0 からの設定移行 | 一時プロファイルで旧版停止後に同じ場所で入れ替え。コピー形式、パス変換、端末ルート、接続情報の移行と再保存を確認 |
-| BoxUtilsHelper | Go テスト 15 件合格。Linux で LibreOffice の実文書 3 形式を変換。白紙 1 枚の PPTX も抽出。Windows 連携は未確認 |
+| BoxUtilsHelper | Go テスト 18 件合格。Linux で LibreOffice の実文書 3 形式を変換。白紙 1 枚の PPTX も抽出。Windows 連携は未確認 |
 
 ## Windows での確認手順（未実施）
 
@@ -52,6 +52,8 @@ You can also open Box pages from Windows paths and check connections with the ne
 - [ ] Windows パスから Box へ、Box から Box Drive へ移動する。日本語と空白を含む名前でも確認する。
 - [ ] ファイルのダウンロードを許可し、内容に応じたバッジと差分比較を実行する。権限不足でも再認証が繰り返されないことを確認する。
 - [ ] 同じ一覧で 2 件選択、別タブで比較元を指定して比較、履歴から 2 版を比較する。拡張子別ルールと既定のコマンドの使い分け、左右の順序、比較元の解除を確認する。
+- [ ] 別フォルダの比較元をポップアップで開き、左右の入れ替え、解除、一覧の点線を確認。
+- [ ] 「差分」でツール検出、起動、サンプル変換を確認。専用の Windows テストユーザーでキャッシュ使用量と削除、使用中ファイルの保護を確認。
 - [ ] Office 前処理対応の Helper に上書き更新し、ID 保持と接続を確認。pptx でテキスト、画像、両方を選び、WinMerge で内容とページ数を確認する。Windows PowerShell での PDF 描画は実機確認が必要。
 - [ ] xlsx ルールでシート別 TSV（値・数式）の行列位置と WinMerge 起動と、セル差分レポートの既定ブラウザ起動を確認する。
 - [ ] 複数選択とサブフォルダ込みの一覧を Excel に貼り付け、親子関係、種類、日本語、日時を確認する。

@@ -2853,3 +2853,112 @@ test("差分の列見出しとコマンド設定例は対象欄だけに反映�
     }
   });
 });
+
+test("比較元カードから左右を入れ替え、解除する", async () => {
+  await withExtension(async ({ page, worker, openPopup }) => {
+    await worker.evaluate(async () => {
+      globalThis.getInfo = async () => ({
+        name: "sample.xlsx",
+        path_collection: { entries: [{ name: "Folder" }] },
+      });
+      globalThis.getAccessToken = async () => "";
+      globalThis.getVersions = async () => ({ total_count: 0 });
+      await chrome.storage.sync.set({
+        diffSettings: { diffCommandOptions: "sample" },
+      });
+      await chrome.storage.local.set({ retentionDays: 30 });
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "showDiff")
+          globalThis.order = [m.url1, m.url2, m.retentionDays];
+        return { status: "success" };
+      };
+      await diffMenu("diffMark", "https://app.box.com/file/11");
+    });
+    await page.goto("https://app.box.com/file/22");
+    const popup = await openPopup();
+    await expect(popup.locator("#source-open")).toHaveText("sample.xlsx");
+    await expect(popup.locator("#source-path")).toHaveText("Folder");
+    await popup.locator("#source-reverse").dispatchEvent("click");
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.session.get("diffSource")).diffSource.reverse,
+        ),
+      )
+      .toBe(true);
+    await popup.locator("#source-compare").dispatchEvent("click");
+    await expect
+      .poll(() => worker.evaluate(() => globalThis.order))
+      .toEqual([
+        "https://app.box.com/file/22",
+        "https://app.box.com/file/11",
+        30,
+      ]);
+    await expect.poll(() => popup.isClosed()).toBe(true);
+    const next = await openPopup();
+    await next.locator("#source-clear").click();
+    await expect(next.locator("#source-card")).toBeHidden();
+  });
+});
+
+test("比較環境診断と端末別キャッシュ管理", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(() => {
+      globalThis.current = false;
+      globalThis.cleared = 0;
+      chrome.runtime.sendNativeMessage = async (_, m) => {
+        if (m.method === "getStatus")
+          return {
+            status: "success",
+            version: "0.5.0",
+            capabilities: current
+              ? ["environmentTests", "cacheManagement", "officeDiff"]
+              : [],
+            tools: ["C:\\Example\\Compare.exe"],
+          };
+        if (m.method === "cacheClear") cleared++;
+        return {
+          status: "success",
+          passed: true,
+          images: true,
+          original: { Files: cleared ? 0 : 2, Bytes: 123 },
+          converted: { Files: 0, Bytes: 0 },
+          removed: cleared ? 2 : 0,
+          skipped: 0,
+        };
+      };
+    });
+    await page.goto(new URL("options.html", worker.url()).href);
+    await page.locator('[data-tab="diff"]').click();
+    await page.locator("#env-probe").click();
+    await expect(page.locator("#env-result")).toContainText("対応版");
+    await expect(page.locator("#cache-clear")).toBeDisabled();
+    await worker.evaluate(() => (globalThis.current = true));
+    await page.locator("#env-probe").click();
+    await expect(page.locator("#cache-out")).toContainText("123");
+    await page.locator("#cache-days").selectOption("30");
+    await page.locator("#cache-set").click();
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.local.get("retentionDays")).retentionDays,
+        ),
+      )
+      .toBe(30);
+    await page.locator("#cache-clear").click();
+    expect(await worker.evaluate(() => cleared)).toBe(0);
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.locator("#cache-clear").click();
+    await expect(page.locator("#cache-out")).toContainText("削除 2");
+    await page.locator("#env-convert").click();
+    await expect(page.locator("#env-out")).toContainText("成功");
+    await page.locator("#env-use").click();
+    await expect(page.locator("#diff-command-options")).toHaveValue(
+      '"C:\\Example\\Compare.exe"',
+    );
+    await page.locator("#env-command").click();
+    await expect(page.locator("#env-out")).toContainText("検出");
+  });
+});

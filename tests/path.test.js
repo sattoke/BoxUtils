@@ -14,7 +14,7 @@ function background(resource, info, driveRoots = {}) {
       commands: { onCommand: listener },
       contextMenus: { onClicked: listener },
       i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
-      runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
+      runtime: { onStartup: listener, onInstalled: listener, onMessage: listener, onConnect: listener },
       storage: { onChanged: listener, local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
     },

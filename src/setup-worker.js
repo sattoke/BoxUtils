@@ -79,6 +79,11 @@ async function probeHelper() {
     return {
       state: "helperReady",
       version: reply.version,
+      features: reply.capabilities || [],
+      tools: reply.tools || [],
+      excel: reply.excel,
+      powerpoint: reply.powerpoint,
+      libre: reply.libre,
       missing: Array.isArray(reply.capabilities)
         ? ["openFolder", "openFile", "showDiff"].filter(
             (key) => !reply.capabilities.includes(key),
@@ -99,6 +104,23 @@ async function setupRequest(request) {
   const { action, clientId, clientSecret } = request;
   if (action === "diagnoseApi") return diagnoseApi();
   if (action === "probe") return probeHelper();
+  if (
+    [
+      "cacheInfo",
+      "cacheOpen",
+      "cacheClear",
+      "checkCommand",
+      "testTool",
+      "testPreprocess",
+    ].includes(action)
+  ) {
+    const result = await chrome.runtime.sendNativeMessage(
+      "jp.toke.boxutils_helper",
+      { method: action, value: request.value },
+    );
+    if (result?.status !== "success") throw new Error();
+    return { result };
+  }
   if (action === "disconnect") return disconnectBox();
   if (!["save", "connect", "reauth"].includes(action)) throw new Error();
   if (action !== "save" && (!clientId || !clientSecret)) {

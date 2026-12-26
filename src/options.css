@@ -824,3 +824,22 @@ a[href^="https:"] .boxutils-icon {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+#diff-health fieldset {
+  border: 0;
+  padding: 0;
+  margin: 8px 0;
+  min-width: 0;
+}
+#diff-health [role="status"] {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin: 6px 0;
+}
+#diff-health select {
+  max-width: 100%;
+}
+#diff-health button {
+  margin: 3px 4px 3px 0;
+}

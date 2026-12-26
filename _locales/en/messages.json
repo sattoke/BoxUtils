@@ -1327,5 +1327,101 @@
   },
   "diffPreDetails": {
     "message": "Office preprocessing and Excel comparisons"
+  },
+  "sourceTitle": {
+    "message": "Comparison source"
+  },
+  "sourceReverse": {
+    "message": "Put source on the right"
+  },
+  "environmentTitle": {
+    "message": "Comparison environment"
+  },
+  "envProbe": {
+    "message": "Detect Helper and tools"
+  },
+  "envUse": {
+    "message": "Use as default command"
+  },
+  "envRun": {
+    "message": "Launch selected tool"
+  },
+  "envCommand": {
+    "message": "Check executable paths in the form"
+  },
+  "envConvert": {
+    "message": "Test preprocessing with a sample document"
+  },
+  "envDetected": {
+    "message": "Detected"
+  },
+  "envUpgrade": {
+    "message": "Update Helper for diagnostics and cache management."
+  },
+  "envMissing": {
+    "message": "Not detected or unsupported"
+  },
+  "envFailed": {
+    "message": "Failed"
+  },
+  "envPassed": {
+    "message": "Passed"
+  },
+  "envText": {
+    "message": "Text extraction"
+  },
+  "envImages": {
+    "message": "Image conversion"
+  },
+  "envTools": {
+    "message": "Comparison tools"
+  },
+  "envDefault": {
+    "message": "Default"
+  },
+  "cacheTitle": {
+    "message": "Comparison cache"
+  },
+  "cacheHelp": {
+    "message": "Detect Helper above to check usage. Close comparison tools and reports before clearing. Automatic cleanup runs at the start of each comparison and uses file modification times."
+  },
+  "cacheInfo": {
+    "message": "Refresh usage"
+  },
+  "cacheOpen": {
+    "message": "Open cache folder"
+  },
+  "cacheClear": {
+    "message": "Clear cache"
+  },
+  "cacheConfirm": {
+    "message": "Delete cached copies and converted results for this Windows user? Close tools and reports first. Files on Box are unaffected."
+  },
+  "cacheAge": {
+    "message": "Automatic cleanup"
+  },
+  "cacheOff": {
+    "message": "Off"
+  },
+  "cacheDays": {
+    "message": "After $1 days"
+  },
+  "cacheSet": {
+    "message": "Apply on this device"
+  },
+  "cacheApplied": {
+    "message": "Cleanup preference saved."
+  },
+  "cacheOriginal": {
+    "message": "Downloaded copies"
+  },
+  "cacheConverted": {
+    "message": "Converted results"
+  },
+  "cacheUsage": {
+    "message": "$1 files ($2 bytes)"
+  },
+  "cacheResult": {
+    "message": "Removed $1, skipped $2"
   }
 }

@@ -15,7 +15,7 @@ function diffPage(sender, kind) {
   return new URL(url);
 }
 
-// Keep only the canonical file URL in memory, never a token or a cached version.
+// Strip query strings and fragments before keeping a source in session storage.
 function diffFile(url) {
   const [type, id] = getURLTypeAndIdentifier(url);
   if (!boxPage(url) || type !== "file")
@@ -31,12 +31,35 @@ async function diffMenu(action, url, step) {
   }
   const target = diffFile(url);
   if (action === "diffMark") {
-    await chrome.storage.session.set({ diffSource: target });
+    const id = target.split("/").pop();
+    const source = {
+      url: target,
+      id,
+      name: "#" + id,
+      path: "",
+      reverse: false,
+    };
+    await chrome.storage.session.set({ diffSource: source });
+    const info = await getInfo(target, step).catch(() => null);
+    if (info?.name) {
+      const { diffSource } = await chrome.storage.session.get("diffSource");
+      if (diffSource?.url === target)
+        await chrome.storage.session.set({
+          diffSource: {
+            ...diffSource,
+            name: info.name,
+            path: (info.path_collection?.entries || [])
+              .map((e) => e.name)
+              .join(" / "),
+          },
+        });
+    }
     return msg("diffMarked");
   }
   const { diffSource } = await chrome.storage.session.get("diffSource");
   if (!diffSource) throw new OperationError(msg("diffMissing"));
-  await launchDiff([diffSource, target], null, step);
+  const pair = [diffSource.url, target];
+  await launchDiff(diffSource.reverse ? pair.reverse() : pair, null, step);
   return msg("success");
 }
 
@@ -109,6 +132,8 @@ async function launchDiff(urls, versions, step) {
   const reply = await chrome.runtime
     .sendNativeMessage("jp.toke.boxutils_helper", {
       method: "showDiff",
+      retentionDays:
+        (await chrome.storage.local.get("retentionDays")).retentionDays ?? 0,
       preprocess,
       accessToken,
       commandOptions: command,

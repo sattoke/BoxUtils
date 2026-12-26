@@ -550,6 +550,41 @@
             <p data-i18n="diffPreHelp"></p>
             <p data-i18n="diffExcelHelp"></p>
           </details>
+          <section id="diff-health">
+            <h3 data-i18n="environmentTitle"></h3>
+            <button id="env-probe" data-i18n="envProbe"></button>
+            <a
+              href="https://github.com/sattoke/BoxUtilsHelper/releases/latest"
+              target="_blank"
+              rel="noopener"
+              data-i18n="helperRelease"
+            ></a>
+            <div id="env-result" role="status"></div>
+            <div id="env-tools" hidden>
+              <select id="env-tool"></select>
+              <button id="env-use" data-i18n="envUse"></button>
+              <button id="env-run" data-i18n="envRun"></button>
+            </div>
+            <fieldset id="env-checks" disabled>
+              <button id="env-command" data-i18n="envCommand"></button>
+              <button id="env-convert" data-i18n="envConvert"></button>
+              <div id="env-out" role="status"></div>
+            </fieldset>
+            <h3 data-i18n="cacheTitle"></h3>
+            <p data-i18n="cacheHelp"></p>
+            <fieldset id="cache-controls" disabled>
+              <button id="cache-info" data-i18n="cacheInfo"></button>
+              <button id="cache-open" data-i18n="cacheOpen"></button>
+              <button id="cache-clear" data-i18n="cacheClear"></button>
+              <div id="cache-out" role="status"></div>
+              <label
+                ><span data-i18n="cacheAge"></span>
+                <select id="cache-days">
+                  <option value="0" data-i18n="cacheOff"></option></select
+              ></label>
+              <button id="cache-set" data-i18n="cacheSet"></button>
+            </fieldset>
+          </section>
         </div>
 
         <div class="panel">

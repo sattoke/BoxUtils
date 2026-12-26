@@ -5,6 +5,18 @@ if (typeof boxRowMenu !== "undefined") {
   const rowSelector = "[data-resin-file_id], [data-resin-folder_id]";
   const msg = chrome.i18n.getMessage;
   const updateBatch = createBatchCopy();
+  const marker = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, marker];
+  function markSource(id) {
+    marker.replaceSync(
+      /^\d+$/.test(id)
+        ? `[data-resin-file_id="${id}"] {outline:2px dashed #438de1; outline-offset:-2px;}`
+        : "",
+    );
+  }
+  chrome.runtime.onMessage.addListener((m) => {
+    if (m.method === "sourceChanged") markSource(m.id);
+  });
   const bars = new Map();
   const css = new CSSStyleSheet();
   css.replaceSync(`
@@ -368,6 +380,7 @@ if (typeof boxRowMenu !== "undefined") {
       .catch(() => null);
     if (version !== revision) return;
     dismissCrumb();
+    markSource(prefs?.sourceId);
     settings = prefs;
     updateBatch(settings);
     boxRowMenu.closeButtonMenu();

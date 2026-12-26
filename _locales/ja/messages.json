@@ -1327,5 +1327,101 @@
   },
   "diffPreDetails": {
     "message": "Office ファイルの前処理と Excel 比較について"
+  },
+  "sourceTitle": {
+    "message": "比較元"
+  },
+  "sourceReverse": {
+    "message": "比較元を右側にする"
+  },
+  "environmentTitle": {
+    "message": "比較環境の確認"
+  },
+  "envProbe": {
+    "message": "Helper とツールを検出"
+  },
+  "envUse": {
+    "message": "既定のコマンドに反映"
+  },
+  "envRun": {
+    "message": "選択したツールを起動"
+  },
+  "envCommand": {
+    "message": "入力中のコマンドの実行ファイルを確認"
+  },
+  "envConvert": {
+    "message": "サンプル文書で前処理をテスト"
+  },
+  "envDetected": {
+    "message": "検出"
+  },
+  "envUpgrade": {
+    "message": "新しい診断・キャッシュ管理には対応版 Helper が必要です。"
+  },
+  "envMissing": {
+    "message": "未検出または非対応"
+  },
+  "envFailed": {
+    "message": "失敗"
+  },
+  "envPassed": {
+    "message": "成功"
+  },
+  "envText": {
+    "message": "テキスト抽出"
+  },
+  "envImages": {
+    "message": "画像変換"
+  },
+  "envTools": {
+    "message": "比較ツール"
+  },
+  "envDefault": {
+    "message": "既定"
+  },
+  "cacheTitle": {
+    "message": "比較用キャッシュ"
+  },
+  "cacheHelp": {
+    "message": "上の「Helper とツールを検出」で使用量を確認できます。削除前に比較ツールとレポートを閉じてください。自動削除は次回以降の比較開始時に、最終更新から指定日数を過ぎたファイルを対象にします。"
+  },
+  "cacheInfo": {
+    "message": "使用量を更新"
+  },
+  "cacheOpen": {
+    "message": "保存先を開く"
+  },
+  "cacheClear": {
+    "message": "キャッシュを削除"
+  },
+  "cacheConfirm": {
+    "message": "この Windows ユーザーの比較用キャッシュ（原本のコピーと変換結果）を削除します。比較ツールとレポートを閉じましたか？ Box 上のファイルは残ります。"
+  },
+  "cacheAge": {
+    "message": "自動削除"
+  },
+  "cacheOff": {
+    "message": "しない"
+  },
+  "cacheDays": {
+    "message": "$1 日後"
+  },
+  "cacheSet": {
+    "message": "この端末に適用"
+  },
+  "cacheApplied": {
+    "message": "自動削除の設定を保存しました。"
+  },
+  "cacheOriginal": {
+    "message": "原本のコピー"
+  },
+  "cacheConverted": {
+    "message": "変換結果"
+  },
+  "cacheUsage": {
+    "message": "$1 件（$2 バイト）"
+  },
+  "cacheResult": {
+    "message": "削除 $1 件・スキップ $2 件"
   }
 }

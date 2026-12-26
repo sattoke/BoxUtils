@@ -720,3 +720,154 @@ document.getElementById("drive-roots").addEventListener("input", () => {
     setting.dispatchEvent(new Event("rootsChanged"));
   }
 });
+
+// Device-only maintenance. No command lines or file paths enter the shareable report.
+function initializeDiffHealth() {
+  const tools = byId("env-tool"),
+    days = byId("cache-days");
+  const passed = (ok) => msg(ok ? "envPassed" : "envFailed");
+  const detected = (ok) => msg(ok ? "envDetected" : "envMissing");
+  const native = async (action, value) =>
+    (await setupCall(action, { value })).result;
+  for (const n of [7, 30, 90])
+    days.add(new Option(msg("cacheDays", String(n)), String(n)));
+  chrome.storage.local
+    .get("retentionDays")
+    .then((data) => (days.value = String(data.retentionDays || 0)));
+  function bind(id, output, run) {
+    const button = byId(id),
+      status = byId(output);
+    button.onclick = async () => {
+      if (id === "cache-clear" && !confirm(msg("cacheConfirm"))) return;
+      button.disabled = true;
+      status.textContent = msg("testing");
+      try {
+        status.textContent = await run();
+      } catch (e) {
+        status.textContent = e.message || msg("operationError");
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
+  function usage(result) {
+    const lines = ["original", "converted"].map((key) => {
+      const item = result[key];
+      return (
+        msg(key === "original" ? "cacheOriginal" : "cacheConverted") +
+        " · " +
+        msg("cacheUsage", [
+          item.Files.toLocaleString(),
+          item.Bytes.toLocaleString(),
+        ])
+      );
+    });
+    lines.push(
+      msg("cacheResult", [String(result.removed), String(result.skipped)]),
+    );
+    return lines.join("\n");
+  }
+  bind("env-probe", "env-result", async () => {
+    byId("env-tools").hidden = true;
+    byId("env-checks").disabled = byId("cache-controls").disabled = true;
+    byId("cache-out").textContent = byId("env-out").textContent = "";
+    const r = await setupCall("probe");
+    const lines = [msg(r.state, r.version)];
+    if (r.state !== "helperReady") return lines.join("\n");
+    const has = (key) => r.features.includes(key);
+    const toolsFound = r.tools.length ? r.tools : r.diff ? [r.diff] : [];
+    lines.push(
+      "Box Drive · " + (r.root || msg("notDetected")),
+      msg("envTools") + " · " + (toolsFound.join(" / ") || msg("notDetected")),
+      [msg("envText"), "Excel HTML", "Excel TSV"]
+        .map(
+          (title, i) =>
+            title +
+            " · " +
+            detected(has(["officeDiff", "excelDiff", "sheetGrid"][i])),
+        )
+        .join("　"),
+    );
+    if (!has("environmentTests") || !has("cacheManagement"))
+      lines.push(msg("envUpgrade"));
+    if (has("environmentTests")) {
+      lines.push(
+        ["LibreOffice", "Excel", "PowerPoint"]
+          .map(
+            (title, i) =>
+              title + " · " + detected([r.libre, r.excel, r.powerpoint][i]),
+          )
+          .join("　"),
+      );
+      byId("env-checks").disabled = false;
+      tools.replaceChildren(...r.tools.map((path) => new Option(path, path)));
+      tools.setAttribute("aria-label", msg("envTools"));
+      byId("env-tools").hidden = !tools.length;
+    }
+    if (has("cacheManagement")) {
+      byId("cache-controls").disabled = false;
+      byId("cache-info").click();
+    }
+    return lines.join("\n");
+  });
+  byId("env-use").onclick = () => {
+    const command = '"' + tools.value + '"';
+    if (
+      defaultCommand.value.trim() &&
+      defaultCommand.value !== command &&
+      !confirm(msg("diffReplace", tools.value))
+    )
+      return;
+    defaultCommand.value = command;
+    defaultCommand.dispatchEvent(new Event("input", { bubbles: true }));
+    defaultCommand.focus();
+  };
+  bind("env-run", "env-out", async () =>
+    passed((await native("testTool", tools.value)).passed),
+  );
+  bind("env-command", "env-out", async () => {
+    const lines = [];
+    for (const input of [
+      defaultCommand,
+      ...document.querySelectorAll(".diff-command"),
+    ]) {
+      if (input.disabled || !input.value.trim()) continue;
+      const label =
+        input === defaultCommand
+          ? msg("envDefault")
+          : input.parentElement.parentElement.querySelector(".diff-extensions")
+              .value;
+      lines.push(
+        label +
+          " · " +
+          detected((await native("checkCommand", input.value)).passed),
+      );
+    }
+    return lines.join("\n") || msg("diffNeedCommand");
+  });
+  bind("env-convert", "env-out", async () => {
+    const r = await native("testPreprocess");
+    return (
+      msg("envText") +
+      " · " +
+      passed(r.passed) +
+      "　" +
+      msg("envImages") +
+      " · " +
+      (r.images === undefined ? msg("notDetected") : passed(r.images))
+    );
+  });
+  bind("cache-info", "cache-out", async () => usage(await native("cacheInfo")));
+  bind("cache-clear", "cache-out", async () =>
+    usage(await native("cacheClear")),
+  );
+  bind("cache-open", "cache-out", async () => {
+    await native("cacheOpen");
+    return msg("success");
+  });
+  bind("cache-set", "cache-out", async () => {
+    await chrome.storage.local.set({ retentionDays: Number(days.value) });
+    return msg("cacheApplied");
+  });
+}
+initializeDiffHealth();

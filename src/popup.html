@@ -35,6 +35,20 @@
     <main id="actions">
       <div id="notice" role="status" hidden></div>
       <div id="message" class="message"></div>
+      <section hidden id="source-card">
+        <h2 data-i18n="sourceTitle"></h2>
+        <a id="source-open" target="_blank" rel="noopener"></a>
+        <div id="source-path"></div>
+        <label
+          ><input type="checkbox" id="source-reverse" /><span
+            data-i18n="sourceReverse"
+          ></span
+        ></label>
+        <div class="button-group">
+          <button id="source-compare" data-i18n="diffCompare"></button
+          ><button id="source-clear" data-i18n="diffClear"></button>
+        </div>
+      </section>
       <h2 data-i18n="openLocation"></h2>
       <div class="button-group">
         <button id="open_folder" class="open_type" disabled>

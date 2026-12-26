@@ -8,7 +8,7 @@ const fileLinks = [
 const folderLinks = ["https://*.app.box.com/folder/*"];
 const itemLinks = [...fileLinks, ...folderLinks];
 
-function menuActions(settings) {
+function menuActions(settings, source) {
   const msg = chrome.i18n.getMessage;
   const items = [
     { id: "openFolder", title: msg("openFolder"), icon: "folder" },
@@ -20,7 +20,15 @@ function menuActions(settings) {
   ];
   items.push({ id: "folderList", title: msg("folderList"), icon: "pathCopy" });
   for (const id of ["diffMark", "diffCompare", "diffClear"])
-    items.push({ id, title: msg(id), icon: "diff" });
+    items.push({
+      id,
+      title:
+        msg(id) +
+        (id === "diffCompare" && source?.name
+          ? " · " + source.name.replaceAll("%s", "％s").slice(0, 48)
+          : ""),
+      icon: "diff",
+    });
   const primary = defaultCopyIndex(settings);
   const visible = settings
     .map((s, i) => ({ s, i }))
@@ -42,10 +50,10 @@ function menuActions(settings) {
   return items;
 }
 
-function linkMenuItems(settings) {
+function linkMenuItems(settings, source) {
   const items = [
     { id: "boxutils", title: "BoxUtils" },
-    ...menuActions(settings),
+    ...menuActions(settings, source),
   ];
   return items.map(({ icon, ...item }) => ({
     contexts: ["link"],
@@ -64,10 +72,10 @@ function linkMenuItems(settings) {
 
 // Chrome cannot filter non-link menu entries by the DOM node under the cursor.
 // Resolve the actual target in the originating document when an item is chosen.
-function rowMenuItems(settings) {
+function rowMenuItems(settings, source) {
   const entries = [
     { id: "boxutils", title: "BoxUtils" },
-    ...menuActions(settings),
+    ...menuActions(settings, source),
   ];
   return entries.map(({ icon, id, ...entry }) => ({
     ...entry,
@@ -86,10 +94,11 @@ function refreshLinkMenus() {
       const { copySettings = [] } = await chrome.storage.sync.get(
         "copySettings",
       );
+      const { diffSource } = await chrome.storage.session.get("diffSource");
       await chrome.contextMenus.removeAll();
       for (const item of [
-        ...linkMenuItems(copySettings),
-        ...rowMenuItems(copySettings),
+        ...linkMenuItems(copySettings, diffSource),
+        ...rowMenuItems(copySettings, diffSource),
       ]) {
         await new Promise((resolve, reject) =>
           chrome.contextMenus.create(item, () => {
@@ -105,9 +114,31 @@ function refreshLinkMenus() {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && changes.diffSource) {
+    refreshLinkMenus();
+    chrome.tabs
+      .query({ url: boxDocuments })
+      .then((tabs) =>
+        Promise.all(
+          tabs.map((tab) =>
+            chrome.tabs
+              .sendMessage(
+                tab.id,
+                {
+                  method: "sourceChanged",
+                  id: changes.diffSource.newValue?.id,
+                },
+                { frameId: 0 },
+              )
+              .catch(() => {}),
+          ),
+        ),
+      );
+  }
   if (area === "sync" && changes.copySettings) refreshLinkMenus();
 });
 
+chrome.runtime.onStartup.addListener(refreshLinkMenus);
 const busyMenuTabs = new Set();
 
 async function onBoxLink({ menuItemId, linkUrl }, tab) {

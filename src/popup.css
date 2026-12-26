@@ -61,6 +61,7 @@ h2 {
   flex: none;
 }
 
+#source-card button,
 .open_type,
 .copy-type {
   display: flex;
@@ -290,4 +291,26 @@ button:disabled {
 #folder-list {
   margin-bottom: 6px;
   flex: none;
+}
+
+#source-card {
+  padding: 0 8px 6px;
+  background: var(--surface);
+}
+#source-open {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#source-path {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#source-card label {
+  display: block;
+  margin: 4px 0;
 }

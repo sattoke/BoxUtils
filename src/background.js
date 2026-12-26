@@ -983,6 +983,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         }))
         .filter((item) => copySettings[item.index].hidden !== true);
       sendResponse({
+        sourceId: (await chrome.storage.session.get("diffSource")).diffSource
+          ?.id,
         mode: rowActions.mode ?? "hover",
         open: rowActions.open !== false,
         copy: rowActions.copy !== false,
@@ -1017,7 +1019,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const folder = kind === "folder";
         const { diffSource } = await chrome.storage.session.get("diffSource");
         sendResponse(
-          menuActions(copySettings).filter((item) =>
+          menuActions(copySettings, diffSource).filter((item) =>
             item.id.startsWith("diff")
               ? kind === "file" && (item.id === "diffMark" || !!diffSource)
               : folder
@@ -1028,6 +1030,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       } else {
         await onBoxLink(message, _sender.tab);
         sendResponse(true);
+      }
+    } else if (
+      message.method === "compareCurrent" &&
+      _sender.url === chrome.runtime.getURL("src/popup.html")
+    ) {
+      try {
+        const [, url] = await getCurrentTabInfo();
+        if (url !== message.url)
+          throw new OperationError(chrome.i18n.getMessage("diffPageChanged"));
+        await diffMenu("diffCompare", url);
+        sendResponse({ ok: true });
+      } catch (e) {
+        sendResponse({
+          error:
+            e instanceof OperationError
+              ? e.message
+              : chrome.i18n.getMessage("diffFailed"),
+        });
       }
     } else if (message.method === "setup") {
       if (_sender.url !== chrome.runtime.getURL("src/options.html")) {

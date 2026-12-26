@@ -283,3 +283,49 @@ async function showChecks() {
   }
 }
 showChecks();
+
+async function showSource() {
+  const { diffSource: source } = await chrome.storage.session.get("diffSource");
+  const card = document.getElementById("source-card");
+  card.hidden = !source;
+  if (!source) return;
+  const link = document.getElementById("source-open");
+  link.href = source.url;
+  link.title = link.textContent = source.name;
+  const path = document.getElementById("source-path");
+  path.title = path.textContent = source.path;
+  const reverse = document.getElementById("source-reverse");
+  reverse.checked = source.reverse;
+  reverse.onchange = () =>
+    chrome.storage.session.set({
+      diffSource: { ...source, reverse: reverse.checked },
+    });
+  document.getElementById("source-clear").onclick = () =>
+    chrome.storage.session.remove("diffSource");
+  const compare = document.getElementById("source-compare");
+  const [tab] = await chrome.tabs.query({
+    active: true,
+    lastFocusedWindow: true,
+  });
+  const id = tab?.url?.match(
+    /^https:\/\/(?:[\w-]+\.)*app\.box\.com\/file\/(\d+)(?:[/?#]|$)/,
+  )?.[1];
+  compare.disabled = !id || id === source.id;
+  compare.title = compare.disabled
+    ? chrome.i18n.getMessage("diffFilesOnly")
+    : "";
+  compare.onclick = async () => {
+    const { step, finish } = startProgress(false);
+    step(chrome.i18n.getMessage("diffStarting"));
+    const reply = await chrome.runtime
+      .sendMessage({ method: "compareCurrent", url: tab.url })
+      .catch(() => null);
+    finish(
+      reply?.ok ? null : reply?.error || chrome.i18n.getMessage("diffFailed"),
+    );
+  };
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && changes.diffSource) showSource();
+});
+showSource();
