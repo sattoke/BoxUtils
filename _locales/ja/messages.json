@@ -1006,5 +1006,23 @@
   },
   "menuNoTarget": {
     "message": "対象を確認できません。ファイルまたはフォルダの行をもう一度右クリックしてください。"
+  },
+  "rowActionsTitle": {
+    "message": "Box の一覧の操作ボタン"
+  },
+  "rowVisibility": {
+    "message": "表示方法"
+  },
+  "rowHover": {
+    "message": "カーソルを合わせたとき"
+  },
+  "rowOpen": {
+    "message": "Box Drive で開く"
+  },
+  "rowMore": {
+    "message": "その他の操作"
+  },
+  "rowHint": {
+    "message": "一覧の空きスペースに表示します。「その他の操作」では右クリックメニューと同じ項目を選べます。"
   }
 }

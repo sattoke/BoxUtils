@@ -795,8 +795,13 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
       step(chrome.i18n.getMessage("loadCopy"));
       const { copySettings } = await chrome.storage.sync.get("copySettings");
       if (linkTarget) {
-        if (index === "default") index = defaultCopyIndex(copySettings);
-        if (!copySettings[index] || !showInMenu(copySettings[index]))
+        const direct = index === "quick";
+        if (index === "default" || direct)
+          index = defaultCopyIndex(copySettings);
+        if (
+          !copySettings[index] ||
+          (!direct && !showInMenu(copySettings[index]))
+        )
           throw new OperationError(chrome.i18n.getMessage("unsupported"));
       }
       const { output, htmlOutput, search, replace } = copySettings[index];
@@ -926,7 +931,29 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // returnがPromiseになってしまい、
   // return trueができず非同期処理を待たなくなることに注意
   (async () => {
-    if (message.method === "boxRowMenu" || message.method === "boxRowAction") {
+    if (message.method === "rowActionSettings") {
+      if (_sender.frameId !== 0 || !boxPage(_sender.url)) {
+        sendResponse(null);
+        return;
+      }
+      const { rowActions = {}, copySettings = [] } =
+        await chrome.storage.sync.get(["rowActions", "copySettings"]);
+      const index = defaultCopyIndex(copySettings);
+      const primary = copySettings[index];
+      sendResponse({
+        mode: rowActions.mode ?? "hover",
+        open: rowActions.open !== false,
+        copy: rowActions.copy !== false,
+        more: rowActions.more !== false,
+        defaultName: primary
+          ? primary.name?.trim() ||
+            chrome.i18n.getMessage("copySetting", String(index + 1))
+          : null,
+      });
+    } else if (
+      message.method === "boxRowMenu" ||
+      message.method === "boxRowAction"
+    ) {
       if (
         _sender.frameId !== 0 ||
         !boxPage(_sender.url) ||

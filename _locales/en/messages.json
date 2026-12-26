@@ -1006,5 +1006,23 @@
   },
   "menuNoTarget": {
     "message": "Right-click the file or folder row again to select an item."
+  },
+  "rowActionsTitle": {
+    "message": "Box list actions"
+  },
+  "rowVisibility": {
+    "message": "Visibility"
+  },
+  "rowHover": {
+    "message": "On hover"
+  },
+  "rowOpen": {
+    "message": "Open in Box Drive"
+  },
+  "rowMore": {
+    "message": "More actions"
+  },
+  "rowHint": {
+    "message": "Buttons appear in available space. More actions uses the same items as the context menu."
   }
 }

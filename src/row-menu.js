@@ -1,7 +1,7 @@
 "use strict";
 
 // Capture before Box handles contextmenu. Keep the target in this document only.
-(() => {
+const boxRowMenu = (() => {
   const menus =
     '[role="menu"], .bdl-Menu, .menu-list, .context-menu, [data-testid="context-menu"]';
   const rowSelector = "[data-resin-file_id], [data-resin-folder_id]";
@@ -27,6 +27,7 @@
 
   function clear() {
     pressed = null;
+    current?.anchor?.setAttribute("aria-expanded", "false");
     clearTimeout(expiration);
     stopWatching?.();
     mounted?.remove();
@@ -39,9 +40,11 @@
     clear();
   });
 
-  function matchMenuColors(menu, panel) {
+  function matchMenuColors(menu, panel, anchor) {
     // Box may use a light surface even when Chrome prefers dark mode.
-    const item = menu.querySelector('[role="menuitem"], button, a') || menu;
+    const item = anchor
+      ? menu
+      : menu.querySelector('[role="menuitem"], button, a') || menu;
     panel.style.color = getComputedStyle(item).color;
     for (let node = menu; node; node = node.parentElement) {
       const bg = getComputedStyle(node).backgroundColor;
@@ -53,7 +56,7 @@
     panel.style.backgroundColor = "Canvas";
   }
 
-  function attach(menu, target) {
+  function attach(menu, target, anchor) {
     const host = document.createElement(menu.matches("ul,ol") ? "li" : "div");
     host.setAttribute("data-boxutils-menu", "");
     host.style.listStyle = "none";
@@ -87,8 +90,14 @@
     shadow.adoptedStyleSheets = [sheet];
     shadow.append(trigger, panel);
     mounted = host;
-    target.menu = menu;
-    menu.append(host);
+    if (anchor) {
+      host.style.position = "fixed";
+      trigger.style.display = "none";
+      document.body.append(host);
+    } else {
+      target.menu = menu;
+      menu.append(host);
+    }
     for (const name of ["pointerdown", "mousedown", "click"])
       host.addEventListener(name, (e) => e.stopPropagation());
     let openTimer,
@@ -146,19 +155,24 @@
         };
         panel.append(button);
       }
-      const rect = trigger.getBoundingClientRect();
-      matchMenuColors(menu, panel);
+      const rect = (anchor ?? trigger).getBoundingClientRect();
+      matchMenuColors(menu, panel, anchor);
       panel.showPopover();
-      const x =
-        rect.right + panel.offsetWidth + 8 <= innerWidth
-          ? rect.right + 4
-          : rect.left - panel.offsetWidth - 4;
+      const top = anchor
+        ? rect.bottom + panel.offsetHeight + 8 <= innerHeight
+          ? rect.bottom + 4
+          : rect.top - panel.offsetHeight - 4
+        : rect.top;
+      const x = anchor
+        ? rect.right - panel.offsetWidth
+        : rect.right + panel.offsetWidth + 8 <= innerWidth
+        ? rect.right + 4
+        : rect.left - panel.offsetWidth - 4;
       panel.style.left =
         Math.max(6, Math.min(x, innerWidth - panel.offsetWidth - 6)) + "px";
       panel.style.top =
-        Math.max(6, Math.min(rect.top, innerHeight - panel.offsetHeight - 6)) +
-        "px";
-      trigger.setAttribute("aria-expanded", "true");
+        Math.max(6, Math.min(top, innerHeight - panel.offsetHeight - 6)) + "px";
+      (anchor ?? trigger).setAttribute("aria-expanded", "true");
       if (focus) panel.querySelector("button").focus({ preventScroll: true });
     };
     trigger.onpointerenter = (event) => {
@@ -166,7 +180,7 @@
       clearTimeout(closeTimer);
       openTimer = setTimeout(() => open(false), 120);
     };
-    for (const node of [trigger, panel]) {
+    for (const node of anchor ? [] : [trigger, panel]) {
       node.onpointerleave = (event) => {
         if (event.pointerType === "touch") return;
         clearTimeout(openTimer);
@@ -184,6 +198,7 @@
       event.stopPropagation();
       open(true);
     };
+    if (anchor) open(true);
     panel.onkeydown = (e) => {
       if (!["Escape", "ArrowDown", "ArrowUp", "ArrowLeft"].includes(e.key))
         return;
@@ -191,7 +206,8 @@
       e.stopPropagation();
       if (e.key === "Escape" || e.key === "ArrowLeft") {
         close();
-        trigger.focus();
+        if (anchor) clear();
+        (anchor ?? trigger).focus();
         return;
       }
       const buttons = [...panel.querySelectorAll("button")];
@@ -313,4 +329,34 @@
   });
   window.addEventListener("pagehide", clear);
   window.addEventListener("popstate", clear);
+  function openForButton(row, url, anchor) {
+    clear();
+    current = {
+      row,
+      url,
+      anchor,
+      time: performance.now(),
+      page: location.href,
+    };
+    expiration = setTimeout(clear, 60000);
+    attach(row, current, anchor);
+  }
+  function closeButtonMenu() {
+    if (current?.anchor) clear();
+  }
+  window.addEventListener(
+    "scroll",
+    (event) => {
+      if (current?.anchor && !mounted?.contains(event.target)) clear();
+    },
+    true,
+  );
+  return {
+    rowURL,
+    openForButton,
+    closeButtonMenu,
+    get buttonRow() {
+      return current?.anchor ? current.row : null;
+    },
+  };
 })();

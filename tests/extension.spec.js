@@ -1550,3 +1550,92 @@ test("Chrome メニューはプレビュー中のファイルと Notes を対象
     await expect(page.getByRole("status")).toHaveCount(0);
   });
 });
+
+test("Box list row buttons share open, quick copy and menu actions and follow live preferences", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await worker.evaluate(async () => {
+      globalThis.calls = [];
+      globalThis.getInfo = async (url) => ({
+        id: url.split("/").pop(),
+        name: "Sample.txt",
+        path_collection: { entries: [{ name: "Root" }] },
+      });
+      chrome.runtime.sendNativeMessage = async (_, req) => {
+        calls.push(req.method);
+        return { status: "success" };
+      };
+      await chrome.storage.local.set({
+        driveRoots: { boxdrive_win: "D:\\Box" },
+      });
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "My Copy", output: "${url_simple}", menuVisible: false },
+          { name: "Other", output: "Other ${url_simple}" },
+        ],
+      });
+    });
+    await page.goto("https://app.box.com/folder/456");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<style>.table-row{display:flex;justify-content:space-between;width:720px;position:relative;height:52px}</style><div class="files-list"><div class="table-row" data-resin-file_id="123"><span>Sample</span><button>Native</button></div><div class="table-row" data-resin-folder_id="789">Folder</div></div><p>Outside</p>';
+      window.rowClicks = 0;
+      document.querySelector(".files-list").onclick = () => window.rowClicks++;
+      document.addEventListener(
+        "copy",
+        () => (window.copied = document.activeElement.value),
+      );
+    });
+    const file = page.locator("[data-resin-file_id]"),
+      folder = page.locator("[data-resin-folder_id]"),
+      buttons = file.locator("[data-boxutils-actions] button:visible");
+    await file.hover();
+    await expect(buttons).toHaveCount(3);
+    const bar = await file.locator("[data-boxutils-actions]").boundingBox();
+    expect(bar.x + bar.width).toBeLessThan(
+      (await page.getByText("Native").boundingBox()).x,
+    );
+    await file.locator("[data-action=openFile]").click();
+    await expect.poll(() => worker.evaluate(() => calls)).toEqual(["openFile"]);
+    await file.locator('[data-action="copy-quick"]').click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("https://app.box.com/file/123");
+    await file.locator("[data-action=more]").click();
+    await page.getByRole("menuitem", { name: "Other" }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("Other https://app.box.com/file/123");
+    await folder.hover();
+    await expect(buttons).toHaveCount(0);
+    await folder.locator("[data-action=openFolder]").click();
+    await expect
+      .poll(() => worker.evaluate(() => calls))
+      .toEqual(["openFile", "openFolder"]);
+    expect(await page.evaluate(() => window.rowClicks)).toBe(0);
+    await page.getByText("Outside").hover();
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="appearance"]').click();
+    await options.locator("#row-mode").selectOption("always");
+    await options.locator("#row-open").uncheck();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await page.bringToFront();
+    await expect(buttons).toHaveCount(2);
+    await file.evaluate((el) => el.setAttribute("data-resin-file_id", "222"));
+    await file.locator('[data-action="copy-quick"]').click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("https://app.box.com/file/222");
+    await file.evaluate((row) => {
+      row.style.width = "175px";
+      window.dispatchEvent(new Event("resize"));
+    });
+    await expect(buttons).toHaveCount(1);
+    await expect(buttons).toHaveAttribute("data-action", "more");
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({ rowActions: { mode: "off" } }),
+    );
+    await expect(page.locator("[data-boxutils-actions]")).toHaveCount(0);
+  });
+});

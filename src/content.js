@@ -705,7 +705,16 @@ async function addDetailedDateTime(row) {
 }
 
 function observe() {
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((records) => {
+    // Row controls do not change the file list or its metadata.
+    if (
+      records.every((record) =>
+        [...record.addedNodes, ...record.removedNodes].every((node) =>
+          node.hasAttribute?.("data-boxutils-actions"),
+        ),
+      )
+    )
+      return;
     modifyPage();
   });
 

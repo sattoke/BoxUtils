@@ -9,7 +9,9 @@ let previousAuthStatus;
 
 function panelValues(panel) {
   return Array.from(
-    panel.querySelectorAll("input:not([readonly]), textarea, #theme, .copy-width, .copy-menu"),
+    panel.querySelectorAll(
+      "input:not([readonly]), textarea, #theme, #row-mode, .copy-width, .copy-menu",
+    ),
     (field) => (field.type === "checkbox" ? field.checked : field.value),
   );
 }
@@ -221,6 +223,12 @@ async function persistOptions(driveRoots) {
     storageVersion: STORAGE_VERSION,
     copySettings,
     theme: byId("theme").value,
+    rowActions: {
+      mode: byId("row-mode").value,
+      open: byId("row-open").checked,
+      copy: byId("row-copy").checked,
+      more: byId("row-more").checked,
+    },
     detailedDateTime,
     pathConversionRules,
     badgeSettings,
@@ -318,6 +326,13 @@ async function restoreOptions() {
   }
   const options = await chrome.storage.sync.get(PORTABLE_KEYS);
 
+  const buttons = options.rowActions ?? {};
+  const mode = byId("row-mode");
+  mode.value = buttons.mode ?? "hover";
+  for (const key of ["open", "copy", "more"])
+    byId("row-" + key).checked = buttons[key] !== false;
+  mode.onchange = () => (byId("row-choices").hidden = mode.value === "off");
+  mode.onchange();
   byId("theme").value = options.theme ?? "system";
   applyTheme(byId("theme").value);
   byId("theme").onchange = () => applyTheme(byId("theme").value);
@@ -590,7 +605,8 @@ function addTabEvent() {
     addIcon(link, "external", 16, true);
   const tabs = document.getElementsByClassName("tab");
   const manifest = chrome.runtime.getManifest();
-  byId("version").textContent = "v" + (manifest.version_name ?? manifest.version);
+  byId("version").textContent =
+    "v" + (manifest.version_name ?? manifest.version);
   for (const tab of tabs) {
     addIcon(tab, tab.dataset.i18n);
     tab.setAttribute("aria-current", String(tab.classList.contains("active")));

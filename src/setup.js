@@ -2,6 +2,7 @@
 
 const PORTABLE_KEYS = [
   "theme",
+  "rowActions",
   "copySettings",
   "detailedDateTime",
   "pathConversionRules",
@@ -44,7 +45,15 @@ function portableSettings(data) {
   for (const key of PORTABLE_KEYS) {
     if (!Object.hasOwn(data, key)) continue;
     let value = data[key];
-    if (key === "theme") {
+    if (key === "rowActions") {
+      if (!["hover", "always", "off"].includes(value?.mode)) throw new Error();
+      value = {
+        mode: value.mode,
+        open: value.open !== false,
+        copy: value.copy !== false,
+        more: value.more !== false,
+      };
+    } else if (key === "theme") {
       if (!["system", "dark", "light"].includes(value)) throw new Error();
     } else if (key === "detailedDateTime") {
       if (typeof value !== "boolean") throw new Error();

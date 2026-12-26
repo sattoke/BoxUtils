@@ -511,6 +511,37 @@
               <option value="light" data-i18n="light"></option>
               <option value="dark" data-i18n="dark"></option></select
           ></label>
+          <fieldset id="row-controls">
+            <legend data-i18n="rowActionsTitle"></legend>
+            <label class="container"
+              ><span data-i18n="rowVisibility"></span>
+              <select id="row-mode">
+                <option value="hover" data-i18n="rowHover"></option>
+                <option value="always" data-i18n="menuShow"></option>
+                <option value="off" data-i18n="menuHide"></option>
+              </select>
+            </label>
+            <div id="row-choices">
+              <div class="container">
+                <label
+                  ><input type="checkbox" id="row-open" /><span
+                    data-i18n="rowOpen"
+                  ></span
+                ></label>
+                <label
+                  ><input type="checkbox" id="row-copy" /><span
+                    data-i18n="cmdCopy"
+                  ></span
+                ></label>
+                <label
+                  ><input type="checkbox" id="row-more" /><span
+                    data-i18n="rowMore"
+                  ></span
+                ></label>
+              </div>
+            </div>
+            <small data-i18n="rowHint"></small>
+          </fieldset>
           <div class="panel-description" data-i18n="appearanceIntro"></div>
           <div class="container">
             <input type="checkbox" id="detailed-datetime" />

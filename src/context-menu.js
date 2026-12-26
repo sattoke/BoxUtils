@@ -114,7 +114,7 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
       .catch(() => {});
   const msg = chrome.i18n.getMessage;
   if (!linkUrl) return update(msg("menuNoTarget"), true);
-  const copy = /^copy-(default|\d+)$/.exec(menuItemId);
+  const copy = /^copy-(default|quick|\d+)$/.exec(menuItemId);
   if (
     !["file", "folder", "notes"].includes(type) ||
     !boxPage(linkUrl) ||

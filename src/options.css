@@ -325,6 +325,7 @@ ol li::marker {
   padding-bottom: 18px;
   margin-bottom: 18px;
 }
+#row-controls,
 #drive-roots {
   margin: 0 0 20px;
   border: 1px solid var(--border);
@@ -332,6 +333,15 @@ ol li::marker {
   background: var(--soft);
   padding: 14px 18px;
   min-width: 0;
+}
+#row-controls {
+  margin-bottom: 18px;
+}
+#row-choices label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-right: 10px;
 }
 legend {
   font-weight: 700;
