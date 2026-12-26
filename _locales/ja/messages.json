@@ -889,5 +889,53 @@
   },
   "icon_none": {
     "message": "なし"
+  },
+  "shortcutLabel": {
+    "message": "ショートカット"
+  },
+  "copyDefaultLabel": {
+    "message": "既定のコピー"
+  },
+  "copyVisible": {
+    "message": "表示する"
+  },
+  "copyHidden": {
+    "message": "非表示"
+  },
+  "copyWidth": {
+    "message": "ボタン幅"
+  },
+  "widthAuto": {
+    "message": "自動"
+  },
+  "widthHalf": {
+    "message": "1列分"
+  },
+  "widthFull": {
+    "message": "2列分"
+  },
+  "copyFallback": {
+    "message": "既定を指定しない場合は表示中の先頭をコピーします。自動幅は行に1つだけのときに広がります。"
+  },
+  "editKeys": {
+    "message": "ショートカットを変更"
+  },
+  "noCopies": {
+    "message": "表示するコピー形式がありません。オプションの「パスのコピー」で追加または表示できます。"
+  },
+  "keyMissing": {
+    "message": "未割り当て"
+  },
+  "cmdCopy": {
+    "message": "既定の形式でコピー"
+  },
+  "cmdFolder": {
+    "message": "現在のフォルダを開く"
+  },
+  "cmdFile": {
+    "message": "現在のファイルを開く"
+  },
+  "cmdPaste": {
+    "message": "クリップボードのパスからフォルダを開く"
   }
 }

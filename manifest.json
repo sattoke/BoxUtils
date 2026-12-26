@@ -2,7 +2,7 @@
   "name": "BoxUtils",
   "default_locale": "en",
   "description": "__MSG_extensionDescription__",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "manifest_version": 3,
   "permissions": [
     "storage",
@@ -21,6 +21,32 @@
     "options_ui": {
       "page": "src/options.html",
       "open_in_tab": true
+    },
+    "commands": {
+      "copy-default": {
+        "suggested_key": {
+          "default": "Alt+Shift+Y"
+        },
+        "description": "__MSG_cmdCopy__"
+      },
+      "open-folder": {
+        "suggested_key": {
+          "default": "Alt+Shift+O"
+        },
+        "description": "__MSG_cmdFolder__"
+      },
+      "open-file": {
+        "suggested_key": {
+          "default": "Alt+Shift+F"
+        },
+        "description": "__MSG_cmdFile__"
+      },
+      "clipboard-folder": {
+        "suggested_key": {
+          "default": "Alt+Shift+V"
+        },
+        "description": "__MSG_cmdPaste__"
+      }
     },
     "action": {
       "default_title": "BoxUtils",

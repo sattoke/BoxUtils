@@ -620,3 +620,36 @@ aside a .boxutils-icon {
 a[href^="https:"] .boxutils-icon {
   margin-inline-start: 4px;
 }
+
+.copy-layout,
+.copy-layout label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.copy-layout {
+  gap: 10px 20px;
+  margin-block: 12px;
+}
+.shortcut-help {
+  margin-bottom: 16px;
+}
+.shortcut-help summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+#key-list {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+#key-list dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.copy-setting:has(.copy-default:checked) .copy-setting-title {
+  color: var(--accent);
+}

@@ -14,7 +14,17 @@ let credentialsEdited = false;
 let detectedRoot = "";
 
 const rowFields = {
-  copySettings: ["icon", "name", "output", "htmlOutput", "search", "replace"],
+  copySettings: [
+    "icon",
+    "hidden",
+    "isDefault",
+    "width",
+    "name",
+    "output",
+    "htmlOutput",
+    "search",
+    "replace",
+  ],
   pathConversionRules: ["search", "replace"],
   badgeSettings: [
     "badgeSettingId",
@@ -51,6 +61,9 @@ function portableSettings(data) {
           rowFields[key]
             .filter((field) => Object.hasOwn(row, field))
             .map((field) => {
+              if (field === "hidden" || field === "isDefault")
+                return [field, row[field] === true];
+              if (field === "width") return [field, copyWidth(row)];
               if (field === "icon") return [field, copyIcon(row)];
               if (
                 row[field] != null &&

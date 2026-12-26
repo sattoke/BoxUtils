@@ -174,12 +174,27 @@ async function setText() {
 
   const template = document.getElementById("copy-setting-button-template");
   const buttons = document.getElementById("copy-settings-buttons");
-  state.copies.forEach(({ name, reason, icon }, index) => {
+  const visible = state.copies
+    .map((setting, index) => ({ ...setting, index }))
+    .filter((item) => !item.hidden);
+  if (!visible.length) buttons.textContent = chrome.i18n.getMessage("noCopies");
+  let secondColumn = false;
+  visible.forEach(({ name, reason, icon, width, index }, position) => {
     const item = template.content.cloneNode(true);
     const button = item.querySelector(".copy-type");
     button.querySelector("span").textContent = name;
     addIcon(button, icon, 16);
-    button.title = name;
+    const next = visible[position + 1];
+    const wide =
+      width === "full" ||
+      (width === "auto" && !secondColumn && (!next || next.width === "full"));
+    button.classList.toggle("wide", wide);
+    secondColumn = !wide && !secondColumn;
+    const primary = index === state.defaultIndex;
+    button.classList.toggle("primary-copy", primary);
+    button.title = primary
+      ? name + " · " + chrome.i18n.getMessage("copyDefaultLabel")
+      : name;
     button.id = `name${index}`;
     button.dataset.index = index;
     setAvailability(button, reason);
@@ -187,4 +202,43 @@ async function setText() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", setText);
+const popupReady = setText();
+const shortcutTargets = new Map([
+  ["copy-default", ".primary-copy"],
+  ["open-folder", "#open_folder"],
+  ["open-file", "#open_file"],
+  ["clipboard-folder", "#open_folder_from_clipboard"],
+]);
+
+if (chrome.extension.getViews({ type: "popup" }).includes(window)) {
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (
+      sender.tab ||
+      message.method !== "popupShortcut" ||
+      !shortcutTargets.has(message.command)
+    )
+      return;
+    (async () => {
+      await popupReady;
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      if (tab?.id !== message.tabId) return;
+      const button = document.querySelector(
+        shortcutTargets.get(message.command),
+      );
+      if (!button) return;
+      if (!button.disabled) button.click();
+      else {
+        const notice = document.getElementById("notice");
+        notice.textContent = button.title;
+        notice.hidden = false;
+      }
+    })().then(
+      () => respond(true),
+      () => respond(false),
+    );
+    return true;
+  });
+}

@@ -58,3 +58,14 @@ function copyIcon(setting) {
   );
   return preset?.icon ?? "none";
 }
+
+function defaultCopyIndex(settings) {
+  const chosen = settings.findIndex(
+    (s) => s.hidden !== true && s.isDefault === true,
+  );
+  return chosen < 0 ? settings.findIndex((s) => s.hidden !== true) : chosen;
+}
+
+function copyWidth(setting) {
+  return ["half", "full"].includes(setting.width) ? setting.width : "auto";
+}

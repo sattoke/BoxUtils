@@ -11,6 +11,7 @@ function background(resource, info, driveRoots = {}) {
     setTimeout, clearTimeout,
     importScripts: file => vm.runInContext(fs.readFileSync("src/" + file, "utf8"), context),
     chrome: {
+      commands: { onCommand: listener },
       i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
       runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
       storage: { local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
@@ -193,4 +194,14 @@ test("全プリセットの旧書式と不明なアイコンを安全に処理�
       assert.equal(bg.copyIcon({...legacy, icon: id}), "none");
   }
   assert.equal(bg.copyIcon({output: "custom"}), "none");
+});
+
+test("既定コピーは表示対象のみ、旧設定の幅は自動", () => {
+  const bg = background("");
+  assert.equal(bg.defaultCopyIndex([{}, {}]), 0);
+  assert.equal(bg.defaultCopyIndex([{hidden:true, isDefault:true}, {}]), 1);
+  assert.equal(bg.defaultCopyIndex([{hidden:true}]), -1);
+  assert.equal(bg.defaultCopyIndex([]), -1);
+  assert.equal(bg.copyWidth({}), "auto");
+  assert.equal(bg.copyWidth({width:"unknown"}), "auto");
 });

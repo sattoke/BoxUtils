@@ -1167,3 +1167,51 @@ test("Box の差分ボタンを SVG から閉じると選択が解除される",
     await expect(page.locator("#diff-button, body svg")).toHaveCount(0);
   });
 });
+
+test("コピーの表示、幅、既定、ショートカットは同じ設定を使う", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(() => chrome.storage.sync.set({
+      copySettings: ["A", "B", "C", "D"].map(name => ({ name, output: name })),
+    }));
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="pathCopy"]').click();
+    await expect(options.locator("#key-list dt")).toHaveCount(4);
+    const rows = options.locator(".copy-setting");
+    for (const toggle of await rows.locator(".toggle").all()) await toggle.click();
+    await rows.nth(2).locator(".copy-width").selectOption("full");
+    await expect(options.locator("#unsaved")).toBeVisible();
+    await rows.nth(3).locator(".copy-width").selectOption("half");
+    await rows.first().locator(".copy-default").check();
+    await rows.nth(2).locator(".copy-default").check();
+    await expect(rows.first().locator(".copy-default")).not.toBeChecked();
+    await rows.first().locator(".copy-visible").uncheck();
+    await expect(rows.first().locator(".copy-default")).toBeDisabled();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await options.reload();
+    await expect(rows.nth(2).locator(".copy-default")).toBeChecked();
+    await expect(rows.first().locator(".copy-visible")).not.toBeChecked();
+    await expect(rows.nth(3).locator(".copy-width")).toHaveValue("half");
+    const portable = await options.evaluate(async () => portableSettings(
+      await chrome.storage.sync.get("copySettings")
+    ));
+    expect(portable.copySettings[0].hidden).toBe(true);
+    expect(portable.copySettings[2]).toMatchObject({ width:"full", isDefault:true });
+    await page.goto("https://app.box.com/file/123");
+    await page.evaluate(() => document.addEventListener("copy", () => {
+      window.copied = document.activeElement.value;
+    }));
+    const popup = await openPopup();
+    await expect(popup.locator(".copy-type")).toHaveText(["B", "C", "D"]);
+    await expect(popup.locator(".wide")).toHaveText(["B", "C"]);
+    await expect(popup.locator(".primary-copy")).toHaveText("C");
+    await popup.close();
+    await page.bringToFront();
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
+      await runShortcut("copy-default",tab);
+    });
+    await expect.poll(() => page.evaluate(() => window.copied)).toBe("C");
+  });
+});

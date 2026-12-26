@@ -187,6 +187,12 @@
           </div>
           <h2 data-i18n="copyList"></h2>
           <p data-i18n="copyListHint"></p>
+          <p data-i18n="copyFallback"></p>
+          <details class="shortcut-help">
+            <summary id="key-summary"></summary>
+            <dl id="key-list"></dl>
+            <button id="edit-keys" data-i18n="editKeys"></button>
+          </details>
           <div id="copy-settings-container">
             <template id="copy-setting-template">
               <div class="copy-setting">
@@ -217,6 +223,26 @@
                       data-i18n-placeholder="buttonName"
                       size="64"
                     />
+                  </div>
+                  <div class="copy-layout">
+                    <label
+                      ><input class="copy-visible" type="checkbox" /><span
+                        data-i18n="copyVisible"
+                      ></span
+                    ></label>
+                    <label
+                      ><input class="copy-default" type="checkbox" /><span
+                        data-i18n="copyDefaultLabel"
+                      ></span
+                    ></label>
+                    <label
+                      ><span data-i18n="copyWidth"></span>
+                      <select class="copy-width">
+                        <option value="auto" data-i18n="widthAuto"></option>
+                        <option value="half" data-i18n="widthHalf"></option>
+                        <option value="full" data-i18n="widthFull"></option>
+                      </select>
+                    </label>
                   </div>
                   <details class="icon-picker">
                     <summary>

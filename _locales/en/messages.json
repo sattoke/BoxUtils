@@ -889,5 +889,53 @@
   },
   "icon_none": {
     "message": "None"
+  },
+  "shortcutLabel": {
+    "message": "Shortcuts"
+  },
+  "copyDefaultLabel": {
+    "message": "Default copy"
+  },
+  "copyVisible": {
+    "message": "Show in popup"
+  },
+  "copyHidden": {
+    "message": "Hidden"
+  },
+  "copyWidth": {
+    "message": "Button width"
+  },
+  "widthAuto": {
+    "message": "Auto"
+  },
+  "widthHalf": {
+    "message": "One column"
+  },
+  "widthFull": {
+    "message": "Two columns"
+  },
+  "copyFallback": {
+    "message": "The first visible button is the default unless you choose one. Auto fills the row when the button is alone."
+  },
+  "editKeys": {
+    "message": "Edit shortcuts"
+  },
+  "noCopies": {
+    "message": "No visible formats. Add or show one in Options → Copy paths."
+  },
+  "keyMissing": {
+    "message": "Unassigned"
+  },
+  "cmdCopy": {
+    "message": "Copy using the default format"
+  },
+  "cmdFolder": {
+    "message": "Open the current folder"
+  },
+  "cmdFile": {
+    "message": "Open the current file"
+  },
+  "cmdPaste": {
+    "message": "Open the folder from the clipboard path"
   }
 }

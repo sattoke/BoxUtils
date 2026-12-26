@@ -120,10 +120,14 @@ async function getPopupState() {
     needsSetup:
       !reason &&
       (!clientId || !clientSecret) &&
-      copySettings.some(({ output, htmlOutput }) =>
-        requiresMetadata(output, htmlOutput),
+      copySettings.some(
+        ({ output, htmlOutput, hidden }) =>
+          hidden !== true && requiresMetadata(output, htmlOutput),
       ),
+    defaultIndex: defaultCopyIndex(copySettings),
     copies: copySettings.map((setting) => ({
+      hidden: setting.hidden === true,
+      width: copyWidth(setting),
       name: setting.name,
       icon: copyIcon(setting),
       reason: unavailableReason(url, setting.output, setting.htmlOutput),
@@ -1035,3 +1039,21 @@ async function getCachedBadge(url, versionNo) {
   await cacheBadgeInfo(value);
   return value;
 }
+
+// Deliver only to an open popup. Never queue an action for the next toolbar click.
+async function runShortcut(command, tab) {
+  if (!tab?.id || !chrome.action.openPopup) return;
+  await chrome.action.openPopup({ windowId: tab.windowId });
+  await chrome.runtime.sendMessage({
+    method: "popupShortcut",
+    command,
+    tabId: tab.id,
+  });
+}
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  runShortcut(command, tab).catch(() => {
+    // Chrome can refuse to open a popup while another surface has focus.
+    console.warn("BoxUtils shortcut could not open the popup.");
+  });
+});

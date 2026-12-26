@@ -15,16 +15,28 @@ function readCopy(row) {
   for (const [field, key] of Object.entries(copyFields))
     copy[key] = row.querySelector(".copy-setting-input-" + field).value;
   if (!copy.htmlOutput) delete copy.htmlOutput;
+  if (!row.querySelector(".copy-visible").checked) copy.hidden = true;
+  else if (row.querySelector(".copy-default").checked) copy.isDefault = true;
+  const width = row.querySelector(".copy-width").value;
+  if (width !== "auto") copy.width = width;
   return copy;
 }
 
 function renumberCopies() {
   const rows = copyList.querySelectorAll(".copy-setting");
+  const selected = defaultCopyIndex(Array.from(rows, readCopy));
   rows.forEach((row, i) => {
     row.querySelector(".copy-setting-title").textContent = msg(
       "copySetting",
       String(i + 1),
     );
+    const label = row.querySelector(".copy-setting-title");
+    if (i === selected) {
+      label.textContent += " · " + msg("copyDefaultLabel");
+      if (!row.querySelector(".copy-default").checked)
+        label.textContent += " (" + msg("widthAuto") + ")";
+    } else if (!row.querySelector(".copy-visible").checked)
+      label.textContent += " · " + msg("copyHidden");
     row.querySelector(".up").disabled = i === 0;
     row.querySelector(".down").disabled = i === rows.length - 1;
   });
@@ -96,6 +108,26 @@ function addCopySetting(preset = {}, before = null, open = true) {
     addIcon(row.querySelector("." + id), id, 16);
   addIcon(row.querySelector(".toggle"), "chevron", 16);
   setupIconPicker(row, copyIcon(preset));
+  const visible = row.querySelector(".copy-visible");
+  const primary = row.querySelector(".copy-default");
+  visible.checked = preset.hidden !== true;
+  primary.disabled = !visible.checked;
+  primary.checked =
+    visible.checked &&
+    preset.isDefault === true &&
+    !copyList.querySelector(".copy-default:checked");
+  row.querySelector(".copy-width").value = copyWidth(preset);
+  visible.oninput = () => {
+    primary.disabled = !visible.checked;
+    if (!visible.checked) primary.checked = false;
+    renumberCopies();
+  };
+  primary.oninput = () => {
+    if (primary.checked)
+      for (const other of copyList.querySelectorAll(".copy-default:checked"))
+        if (other !== primary) other.checked = false;
+    renumberCopies();
+  };
   const name = row.querySelector(".copy-setting-input-name");
   const syncName = () =>
     (row.querySelector(".row-name").textContent = name.value);
@@ -133,6 +165,8 @@ byId("undo-remove").onclick = () => {
   const { row, index } = removedCopies.pop();
   showTab("pathCopy");
   row.dispatchEvent(new Event("rootsChanged"));
+  if (copyList.querySelector(".copy-default:checked"))
+    row.querySelector(".copy-default").checked = false;
   moveCopy(row, copyList.children[index] ?? null);
 };
 
@@ -259,3 +293,24 @@ function setupRichPreview(row) {
   row.addEventListener("rootsChanged", update);
   update();
 }
+
+async function showShortcuts() {
+  const commands = await chrome.commands.getAll();
+  const list = byId("key-list");
+  list.replaceChildren();
+  for (const { name, description, shortcut } of commands) {
+    if (name.startsWith("_")) continue;
+    const label = document.createElement("dt");
+    const key = document.createElement("dd");
+    label.textContent = description;
+    key.textContent = shortcut || msg("keyMissing");
+    list.append(label, key);
+    if (name === "copy-default")
+      byId("key-summary").textContent =
+        msg("shortcutLabel") + " · " + description + " " + key.textContent;
+  }
+}
+byId("edit-keys").onclick = () =>
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+window.addEventListener("focus", showShortcuts);
+showShortcuts();
