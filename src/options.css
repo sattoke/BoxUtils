@@ -387,13 +387,12 @@ legend {
   align-items: center;
   grid-template-columns: 18px 1fr;
 }
-.toggle::before {
-  content: "›";
+.toggle [data-icon="chevron"]:not(.selected-icon) {
   grid-row: span 2;
   justify-self: center;
   font-size: 20px;
 }
-.toggle[aria-expanded="true"]::before {
+.toggle[aria-expanded="true"] [data-icon="chevron"]:not(.selected-icon) {
   transform: rotate(90deg);
 }
 .copy-setting-title {
@@ -568,4 +567,56 @@ td input[type="color"] {
     [data-i18n="testHelp"]
   ) {
   display: none;
+}
+
+.row-head .toggle:has(.selected-icon) {
+  grid-template-columns: 18px 28px minmax(0, 1fr);
+}
+.toggle .selected-icon {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  justify-self: center;
+  color: var(--accent);
+}
+.toggle .boxutils-icon:not(.selected-icon) {
+  grid-column: 1;
+  grid-row: 1 / 3;
+}
+.icon-picker {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.icon-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+  margin-inline-start: 16px;
+  color: var(--text);
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+.icon-grid button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 40px;
+  font-size: 13px;
+}
+.icon-grid button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+aside a .boxutils-icon {
+  margin-right: 8px;
+}
+a[href^="https:"] .boxutils-icon {
+  margin-inline-start: 4px;
 }

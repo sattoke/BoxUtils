@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BoxUtils · アイコン一覧</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 32px auto;
+        padding: 0 24px;
+        max-width: 1150px;
+        background: #f5f8fc;
+        color: #193352;
+        font:
+          14px/1.6 system-ui,
+          sans-serif;
+      }
+      h1 {
+        margin-bottom: 0;
+        letter-spacing: -0.03em;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 28px 0 10px;
+      }
+      p {
+        margin: 6px 0 14px;
+        color: #415875;
+      }
+      code {
+        font-size: 13px;
+        color: #0c589e;
+      }
+      section {
+        overflow: auto;
+        border: 1px solid #ccdcef;
+        border-radius: 12px;
+        background: white;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 10px;
+        text-align: left;
+        border-bottom: 1px solid #dce5f0;
+      }
+      th {
+        background: #e3edf9;
+        font-weight: 600;
+      }
+      .dark {
+        background: #192332;
+        color: #ecf2fb;
+        border-color: #35465d;
+      }
+      .samples {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        gap: 8px;
+      }
+      .samples > * {
+        display: grid;
+        place-items: center;
+        min-width: 34px;
+      }
+      details {
+        padding: 12px 16px;
+        border: 1px solid #ccdcef;
+        border-radius: 8px;
+        background: white;
+      }
+      summary {
+        cursor: pointer;
+        color: #075db8;
+        font-weight: 600;
+      }
+      #product td {
+        padding: 16px 10px;
+        text-align: center;
+      }
+      #product th {
+        text-align: center;
+      }
+      #product img {
+        vertical-align: middle;
+      }
+      #product td:first-child {
+        text-align: left;
+      }
+      #product small {
+        display: block;
+      }
+      .old {
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>BoxUtils · アイコン一覧</h1>
+    <p>
+      ブラウザのズームを 100% にすると、各サイズを CSS
+      ピクセル単位で比較できます。
+    </p>
+    <details>
+      <summary>旧版と比較する（任意）</summary>
+      <p>
+        旧版の <code>blue_folder_*.png</code> と
+        <code>theme.js</code>
+        を選ぶと、新旧を比較できます。選択したデータはブラウザ内で読み取り、送信・実行しません。
+      </p>
+      <input id="legacy" type="file" accept=".png,.js" multiple />
+    </details>
+    <h2>製品アイコン · boxutils</h2>
+    <section>
+      <table id="product">
+        <thead>
+          <tr>
+            <th>背景</th>
+            <th>16 px · ツールバー</th>
+            <th>32 px · 高密度</th>
+            <th>48 px · 拡張機能管理</th>
+            <th>128 px · ストア</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <h2>操作アイコン · 24 × 24 / 線幅 2</h2>
+    <p>
+      標準の使用箇所を示します。コピー設定では下記の全アイコンと「なし」を選択できます。
+    </p>
+    <section>
+      <table id="actions">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>機能・モチーフ</th>
+            <th>使用箇所</th>
+            <th class="old" hidden>旧 24</th>
+            <th>ライト</th>
+            <th class="dark">ダーク</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <script src="../src/icons.js"></script>
+    <script>
+      "use strict";
+      const uses = {
+        settings: ["オプション／歯車", "ポップアップ"],
+        folder: ["フォルダを開く", "ポップアップ"],
+        file: ["ファイルをアプリで開く", "ポップアップ"],
+        setupTab: ["セットアップ／チェックリスト", "サイドバー"],
+        pathCopy: ["パスのコピー／重ねた文書", "サイドバー"],
+        conversion: ["パス変換／左右の矢印", "サイドバー"],
+        badge: ["バッジ／タグ", "サイドバー"],
+        diff: ["差分／追加・削除", "サイドバー"],
+        appearance: ["外観・Web 表示／画面", "サイドバー"],
+        transfer: ["インポート・エクスポート", "サイドバー"],
+        debug: ["デバッグ／虫", "サイドバー"],
+        guide: ["使い方／開いた本", "サイドバー"],
+        external: ["外部リンク", "セットアップ"],
+        link: ["シンプル URL／チェーン", "コピー"],
+        path: ["Windows・macOS のパス", "コピー"],
+        folderLink: ["Box Drive と URL／フォルダと鎖", "コピー"],
+        markdown: ["Markdown／M と下矢印", "コピー"],
+        pathLink: ["Windows パス付き Web リンク", "コピー"],
+        web: ["現在の URL／地球", "コピー"],
+        name: ["ファイル名／文書", "コピー"],
+        fileLink: ["ファイル名付き Web リンク", "コピー"],
+        local: ["ローカルリンク／PC", "コピー"],
+        dual: ["2 種類のリンク／分岐", "コピー"],
+        up: ["上へ移動", "コピー設定"],
+        down: ["下へ移動", "コピー設定"],
+        grip: ["ドラッグ", "コピー設定"],
+        chevron: ["展開・折りたたみ", "コピー設定"],
+        close: ["差分ボタンを閉じる", "Box のバージョン履歴"],
+      };
+      const sizes = [16, 20, 24, 32];
+      function samples(cell, fn) {
+        const group = document.createElement("div");
+        group.className = "samples";
+        for (const n of sizes) {
+          const slot = document.createElement("span");
+          fn(slot, n);
+          group.append(slot);
+        }
+        cell.append(group);
+      }
+      const labels = document.querySelectorAll("#actions th");
+      for (const th of [labels[4], labels[5]])
+        samples(th, (slot, n) => (slot.textContent = n));
+      function render(old = {}, paths = {}) {
+        const product = document.querySelector("#product tbody"),
+          body = document.querySelector("#actions tbody");
+        product.replaceChildren();
+        body.replaceChildren();
+        for (const dark of [false, true]) {
+          const row = product.insertRow();
+          if (dark) row.className = "dark";
+          row.insertCell().textContent = dark ? "ダーク" : "ライト";
+          for (const n of [16, 32, 48, 128]) {
+            const cell = row.insertCell();
+            for (const [type, url] of [
+              ["旧", old[n]],
+              ["新", "../icons/boxutils_" + n + ".png"],
+            ]) {
+              if (!url) continue;
+              const image = new Image(n, n);
+              image.alt = type + " " + n;
+              image.src = url;
+              if (old[n]) {
+                const label = document.createElement("small");
+                label.textContent = type;
+                cell.append(label);
+              }
+              cell.append(image);
+            }
+          }
+        }
+        const compare = Object.keys(paths).length > 0;
+        labels[3].hidden = !compare;
+        for (const id of Object.keys(iconPaths)) {
+          const row = body.insertRow();
+          const code = document.createElement("code");
+          code.textContent = id;
+          row.insertCell().append(code);
+          for (const label of uses[id] ?? ["未登録", "未登録"])
+            row.insertCell().textContent = label;
+          if (compare) {
+            const cell = row.insertCell();
+            cell.className = "old";
+            const d = paths[id === "settings" ? "setupTab" : id];
+            if (d) {
+              const svg = addIcon(cell, id, 24);
+              svg.setAttribute("stroke-width", "1.8");
+              svg.firstChild.setAttribute("d", d);
+            } else cell.textContent = "—";
+          }
+          for (const dark of [false, true]) {
+            const cell = row.insertCell();
+            if (dark) cell.className = "dark";
+            samples(cell, (slot, n) => addIcon(slot, id, n));
+          }
+        }
+      }
+      render();
+      document.querySelector("#legacy").onchange = async (event) => {
+        const old = {},
+          paths = {};
+        for (const file of event.target.files) {
+          const size = file.name.match(/^blue_folder_(16|32|48|128)\.png$/);
+          if (size) old[size[1]] = URL.createObjectURL(file);
+          if (file.name === "theme.js") {
+            for (const [, key, d] of (await file.text()).matchAll(
+              /(\w+):\s*"(M[0-9a-zA-Z, .-]+)"/g,
+            ))
+              paths[key] = d;
+          }
+        }
+        render(old, paths);
+      };
+    </script>
+  </body>
+</html>

@@ -12,7 +12,7 @@ document.getElementById("open-options").addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
 });
 
-addIcon(document.getElementById("open-options"), "setupTab");
+addIcon(document.getElementById("open-options"), "settings");
 for (const button of document.querySelectorAll(".open_type"))
   addIcon(button, button.id.startsWith("open_folder") ? "folder" : "file");
 const review = document.getElementById("review-setup");
@@ -174,10 +174,11 @@ async function setText() {
 
   const template = document.getElementById("copy-setting-button-template");
   const buttons = document.getElementById("copy-settings-buttons");
-  state.copies.forEach(({ name, reason }, index) => {
+  state.copies.forEach(({ name, reason, icon }, index) => {
     const item = template.content.cloneNode(true);
     const button = item.querySelector(".copy-type");
     button.querySelector("span").textContent = name;
+    addIcon(button, icon, 16);
     button.title = name;
     button.id = `name${index}`;
     button.dataset.index = index;

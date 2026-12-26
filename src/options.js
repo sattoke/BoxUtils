@@ -584,6 +584,9 @@ async function clearToken(event) {
  * タブクリック時のコンテンツ切り替えに関するイベントを設定する。
  */
 function addTabEvent() {
+  addIcon(document.querySelector("aside a"), "guide");
+  for (const link of document.querySelectorAll('a[href^="https://"]'))
+    addIcon(link, "external", 16, true);
   const tabs = document.getElementsByClassName("tab");
   byId("version").textContent = "v" + chrome.runtime.getManifest().version;
   for (const tab of tabs) {

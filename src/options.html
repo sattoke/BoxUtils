@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <link rel="stylesheet" href="theme.css" />
+    <script src="icons.js"></script>
     <script src="theme.js"></script>
     <title data-i18n="optionsTitle"></title>
     <link rel="stylesheet" type="text/css" href="options.css" />
@@ -12,7 +13,7 @@
       <aside>
         <div class="brand">
           <img
-            src="../icons/blue_folder_48.png"
+            src="../icons/boxutils_48.png"
             alt=""
             width="32"
             height="32"
@@ -190,15 +191,17 @@
             <template id="copy-setting-template">
               <div class="copy-setting">
                 <div class="row-head">
-                  <span class="grip" draggable="true" data-i18n-title="dragMove"
-                    >⠿</span
-                  >
+                  <span
+                    class="grip"
+                    draggable="true"
+                    data-i18n-title="dragMove"
+                  ></span>
                   <button class="toggle" aria-expanded="true">
                     <span class="copy-setting-title"></span
                     ><strong class="row-name"></strong>
                   </button>
-                  <button class="up" data-i18n-title="moveUp">↑</button
-                  ><button class="down" data-i18n-title="moveDown">↓</button>
+                  <button class="up" data-i18n-title="moveUp"></button
+                  ><button class="down" data-i18n-title="moveDown"></button>
                   <button class="duplicate" data-i18n="duplicate"></button>
                   <button
                     class="copy-setting-remove"
@@ -215,6 +218,14 @@
                       size="64"
                     />
                   </div>
+                  <details class="icon-picker">
+                    <summary>
+                      <span data-i18n="iconLabel"></span
+                      ><span class="icon-preview"></span>
+                    </summary>
+                    <input type="hidden" class="copy-setting-input-icon" />
+                    <div class="icon-grid"></div>
+                  </details>
                   <div>
                     <label class="label-for-text" data-i18n="plain"></label>
                     <input

@@ -180,3 +180,17 @@ test("日本語と英語のメッセージキー、置換引数、画面から�
     }
   }
 });
+
+test("全プリセットの旧書式と不明なアイコンを安全に処理する", () => {
+  const bg = background("");
+  const presets = vm.runInContext("COPY_PRESETS", bg);
+  assert.equal(presets.length, 11);
+  for (const {icon, ...legacy} of presets) {
+    assert.ok(bg.knownIcon(icon));
+    assert.equal(bg.copyIcon({...legacy, name: "Renamed"}), icon);
+    assert.equal(bg.copyIcon({...legacy, search: "x"}), "none");
+    for (const id of ["none", "constructor", "<svg>", null, {}])
+      assert.equal(bg.copyIcon({...legacy, icon: id}), "none");
+  }
+  assert.equal(bg.copyIcon({output: "custom"}), "none");
+});

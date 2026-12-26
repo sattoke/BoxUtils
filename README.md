@@ -69,6 +69,7 @@
 
 「パスのコピー」でボタン名を押すと編集欄が開きます。ポップアップには設定順に左から右へ 2 列で並びます。
 
+- **アイコン**　絵柄を選ぶと見出しにも反映されます。「なし」で文字だけにできます。旧設定では標準書式と一致するものにだけ自動で絵柄が付きます。選択内容も設定と一緒に書き出せます。
 - **追加・複製**　プリセットを追加するか、似た設定の「複製」を押します。
 - **書式を試す**　「変数を挿入」で値を選び、サンプルで確認します。テキストだけを使う場合は HTML 出力を空欄にします。
 - **並べ替え**　左端のハンドルをドラッグするか、上下ボタンで移動します。削除した設定は保存前なら取り消せます。
@@ -150,10 +151,11 @@ Linux でブラウザの依存ライブラリも必要な場合は、インス�
 - ブラウザでは拡張機能のポップアップを別タブでも開き、Box Notes、通常ファイル、フォルダのコピー操作で API の呼び出し先と copy イベント時の文字列を検証する。コンソールエラーや未処理例外を検出すると失敗する。
 - 実際の Box へのログイン、API 通信、実サイトの画面、OS のクリップボードへの反映、Box Drive とネイティブヘルパーによるファイル・フォルダの起動や差分表示、バッジや更新日時の表示は自動テストの対象外のため、実環境で別途確認する。
 
-### リソース
+### アイコンの管理
 
-- アイコンは下記の [icon rainbow](https://icon-rainbow.com/) や [Google Fonts](https://fonts.google.com/) の素材を使用。
-  - [シンプルなフォルダのアイコン素材 4](https://icon-rainbow.com/%e3%82%b7%e3%83%b3%e3%83%97%e3%83%ab%e3%81%aa%e3%83%95%e3%82%a9%e3%83%ab%e3%83%80%e3%81%ae%e3%82%a2%e3%82%a4%e3%82%b3%e3%83%b3%e7%b4%a0%e6%9d%90-4/)
-  - [Folder Open](https://fonts.google.com/icons?icon.query=folder+open&icon.style=Rounded)
-  - [File Open](https://fonts.google.com/icons?icon.query=file+open&icon.style=Rounded)
-  - [Content Copy](https://fonts.google.com/icons?icon.query=content+copy&icon.style=Rounded)
+製品アイコンと操作用アイコンは BoxUtils 専用に作成しています。
+
+- 製品アイコンの原版は `icons/boxutils.svg`、操作用の原版は `icons/actions/<ID>.svg` です。操作用は 24×24、線幅 2、丸い線端と角、`currentColor` を共通とし、単一の `path` の `d` を編集します。個別の履歴は `git log --follow -- icons/actions/folder.svg` などで確認できます。
+- 上記のテスト環境で `npm run icons` を実行し、製品用 PNG と操作用の `src/icons.js` を再生成します。原版と生成物は一緒にコミットします。描画処理は `dev/icons.js.tmpl` で編集します。`npm run check:icons` で JavaScript の更新漏れを確認できます。
+- 操作用を追加するときは `dev/action-order.json` に表示順に ID を追加し、日英のメッセージに `icon_識別子`、`dev/icons.html` に用途を追加します。保存済みの ID は別の意味に転用しません。標準書式への割り当ては `src/presets.js` にあります。
+- リポジトリの `dev/icons.html` をブラウザで開くと、サイズ別に明暗両方の背景で確認できます。旧版の調査記録は `dev/ICON-AUDIT.md` にあります。配布用 ZIP には開発用の `dev/` と SVG 原版を含めず、`icons/` からは PNG だけを収録します。

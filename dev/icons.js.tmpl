@@ -1,0 +1,39 @@
+"use strict";
+
+// Inline geometry only. An external SVG <use> can block hidden popup startup.
+// Coordinates are in a 24-unit square. IDs stored in copy settings are stable.
+// Generated from icons/actions/*.svg and dev/icons.js.tmpl by npm run icons.
+// prettier-ignore
+const iconPaths = Object.freeze({
+__PATHS__
+});
+
+function knownIcon(id) {
+  return typeof id === "string" && Object.hasOwn(iconPaths, id);
+}
+
+function addIcon(element, id, size = 18, append = false) {
+  if (!knownIcon(id)) return;
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [name, value] of Object.entries({
+    "aria-hidden": "true",
+    viewBox: "0 0 24 24",
+    width: size,
+    height: size,
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": 2,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  }))
+    svg.setAttribute(name, value);
+  svg.dataset.icon = id;
+  svg.classList.add("boxutils-icon");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", iconPaths[id]);
+  svg.append(path);
+  if (append) element.append(svg);
+  else element.prepend(svg);
+  return svg;
+}

@@ -795,9 +795,99 @@
     "message": "設定を確認"
   },
   "guideLink": {
-    "message": "使い方を開く ↗"
+    "message": "使い方を開く"
   },
   "pendingKeys": {
     "message": "編集中"
+  },
+  "iconLabel": {
+    "message": "アイコン"
+  },
+  "icon_settings": {
+    "message": "設定"
+  },
+  "icon_folder": {
+    "message": "フォルダを開く"
+  },
+  "icon_file": {
+    "message": "ファイルを開く"
+  },
+  "icon_setupTab": {
+    "message": "チェックリスト"
+  },
+  "icon_pathCopy": {
+    "message": "文書のコピー"
+  },
+  "icon_conversion": {
+    "message": "変換"
+  },
+  "icon_badge": {
+    "message": "タグ"
+  },
+  "icon_diff": {
+    "message": "差分"
+  },
+  "icon_appearance": {
+    "message": "画面"
+  },
+  "icon_transfer": {
+    "message": "インポート・エクスポート"
+  },
+  "icon_debug": {
+    "message": "デバッグ"
+  },
+  "icon_guide": {
+    "message": "使い方"
+  },
+  "icon_external": {
+    "message": "外部リンク"
+  },
+  "icon_link": {
+    "message": "リンク"
+  },
+  "icon_path": {
+    "message": "フォルダ階層"
+  },
+  "icon_folderLink": {
+    "message": "フォルダとリンク"
+  },
+  "icon_markdown": {
+    "message": "Markdown"
+  },
+  "icon_pathLink": {
+    "message": "パス付きリンク"
+  },
+  "icon_web": {
+    "message": "Web ページ"
+  },
+  "icon_name": {
+    "message": "ファイル名"
+  },
+  "icon_fileLink": {
+    "message": "ファイルリンク"
+  },
+  "icon_local": {
+    "message": "この PC"
+  },
+  "icon_dual": {
+    "message": "2 つのリンク"
+  },
+  "icon_up": {
+    "message": "上へ"
+  },
+  "icon_down": {
+    "message": "下へ"
+  },
+  "icon_grip": {
+    "message": "並べ替え"
+  },
+  "icon_chevron": {
+    "message": "展開"
+  },
+  "icon_close": {
+    "message": "閉じる"
+  },
+  "icon_none": {
+    "message": "なし"
   }
 }

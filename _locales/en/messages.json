@@ -795,9 +795,99 @@
     "message": "Review settings"
   },
   "guideLink": {
-    "message": "User guide ↗"
+    "message": "User guide"
   },
   "pendingKeys": {
     "message": "Editing"
+  },
+  "iconLabel": {
+    "message": "Icon"
+  },
+  "icon_settings": {
+    "message": "Settings"
+  },
+  "icon_folder": {
+    "message": "Open folder"
+  },
+  "icon_file": {
+    "message": "Open file"
+  },
+  "icon_setupTab": {
+    "message": "Checklist"
+  },
+  "icon_pathCopy": {
+    "message": "Copy documents"
+  },
+  "icon_conversion": {
+    "message": "Convert"
+  },
+  "icon_badge": {
+    "message": "Tag"
+  },
+  "icon_diff": {
+    "message": "Compare"
+  },
+  "icon_appearance": {
+    "message": "Display"
+  },
+  "icon_transfer": {
+    "message": "Import and export"
+  },
+  "icon_debug": {
+    "message": "Debug"
+  },
+  "icon_guide": {
+    "message": "Guide"
+  },
+  "icon_external": {
+    "message": "External link"
+  },
+  "icon_link": {
+    "message": "Link"
+  },
+  "icon_path": {
+    "message": "Folder path"
+  },
+  "icon_folderLink": {
+    "message": "Folder and link"
+  },
+  "icon_markdown": {
+    "message": "Markdown"
+  },
+  "icon_pathLink": {
+    "message": "Path link"
+  },
+  "icon_web": {
+    "message": "Web page"
+  },
+  "icon_name": {
+    "message": "File name"
+  },
+  "icon_fileLink": {
+    "message": "File link"
+  },
+  "icon_local": {
+    "message": "Local computer"
+  },
+  "icon_dual": {
+    "message": "Two links"
+  },
+  "icon_up": {
+    "message": "Up"
+  },
+  "icon_down": {
+    "message": "Down"
+  },
+  "icon_grip": {
+    "message": "Reorder"
+  },
+  "icon_chevron": {
+    "message": "Expand"
+  },
+  "icon_close": {
+    "message": "Close"
+  },
+  "icon_none": {
+    "message": "None"
   }
 }

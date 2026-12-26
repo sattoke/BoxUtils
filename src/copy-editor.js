@@ -11,7 +11,7 @@ const copyFields = {
 };
 
 function readCopy(row) {
-  const copy = {};
+  const copy = { icon: row.querySelector(".copy-setting-input-icon").value };
   for (const [field, key] of Object.entries(copyFields))
     copy[key] = row.querySelector(".copy-setting-input-" + field).value;
   if (!copy.htmlOutput) delete copy.htmlOutput;
@@ -43,6 +43,43 @@ function moveCopy(row, before) {
   row.querySelector(".row-head").scrollIntoView({ block: "nearest" });
 }
 
+function setupIconPicker(row, initial) {
+  const picker = row.querySelector(".icon-picker");
+  const grid = picker.querySelector(".icon-grid");
+  const preview = picker.querySelector(".icon-preview");
+  const field = picker.querySelector("input");
+  const header = row.querySelector(".toggle");
+  function select(id) {
+    field.value = id;
+    preview.textContent = msg("icon_" + id);
+    addIcon(preview, id, 20);
+    header.querySelector(".selected-icon")?.remove();
+    addIcon(header, id)?.classList.add("selected-icon");
+    for (const choice of grid.children)
+      choice.setAttribute("aria-pressed", String(id === choice.value));
+  }
+  select(initial);
+  // Build the choices only when this row is edited.
+  picker.ontoggle = () => {
+    if (!picker.open || grid.childElementCount) return;
+    for (const id of ["none", ...Object.keys(iconPaths)]) {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.value = id;
+      choice.title = msg("icon_" + id);
+      choice.setAttribute("aria-label", choice.title);
+      choice.setAttribute("aria-pressed", String(id === field.value));
+      if (id === "none") choice.textContent = choice.title;
+      else addIcon(choice, id, 20);
+      choice.onclick = () => {
+        select(id);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      grid.append(choice);
+    }
+  };
+}
+
 function addCopySetting(preset = {}, before = null, open = true) {
   const row = byId("copy-setting-template").content.firstElementChild.cloneNode(
     true,
@@ -55,6 +92,10 @@ function addCopySetting(preset = {}, before = null, open = true) {
       input.parentElement.querySelector(".label-for-text").textContent,
     );
   }
+  for (const id of ["grip", "up", "down"])
+    addIcon(row.querySelector("." + id), id, 16);
+  addIcon(row.querySelector(".toggle"), "chevron", 16);
+  setupIconPicker(row, copyIcon(preset));
   const name = row.querySelector(".copy-setting-input-name");
   const syncName = () =>
     (row.querySelector(".row-name").textContent = name.value);

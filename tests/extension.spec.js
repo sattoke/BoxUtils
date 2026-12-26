@@ -1052,3 +1052,118 @@ test("Chrome のツールバーからポップアップが開き、表示が完�
     })).toBe(true);
   });
 });
+
+test("アイコンを選択、保存、再読込、書き出し、復元できる", async () => {
+  await withExtension(async ({ page, worker, openPopup }) => {
+    const assets = [];
+    page.context().on("request", (r) => {
+      if (
+        /^https?:/.test(r.url()) &&
+        ["image", "font"].includes(r.resourceType())
+      )
+        assets.push(r.resourceType());
+    });
+    await page.goto("https://app.box.com/file/123");
+    const popup = await openPopup();
+    await expect(popup.locator(".open_type svg")).toHaveCount(4);
+    const icons = popup.locator(".copy-type svg");
+    await expect(icons).toHaveCount(5);
+    expect(
+      await icons.evaluateAll((nodes) => nodes.map((n) => n.dataset.icon)),
+    ).toEqual(["link", "path", "folderLink", "markdown", "pathLink"]);
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    const tab = options.locator('.tab[data-i18n="pathCopy"]');
+    await tab.click();
+    const row = options.locator(".copy-setting").first();
+    await row.locator(".toggle").click();
+    await row.locator(".icon-picker summary").click();
+    await expect(row.locator(".icon-grid svg")).toHaveCount(28);
+    for (const colorScheme of ["light", "dark"]) {
+      for (const p of [popup, options]) {
+        await p.emulateMedia({ colorScheme });
+        expect(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        expect(
+          await p
+            .locator("svg[data-icon]")
+            .evaluateAll((ns) =>
+              ns.every(
+                (n) => getComputedStyle(n).stroke === getComputedStyle(n).color,
+              ),
+            ),
+        ).toBe(true);
+      }
+    }
+    await row.locator('button[value="none"]').click();
+    await expect(row.locator(".icon-preview svg")).toHaveCount(0);
+    await row.locator('button[value="debug"]').click();
+    await expect(
+      row.locator('.icon-preview [data-icon="debug"]'),
+    ).toBeVisible();
+    await expect(options.locator("#unsaved")).toBeVisible();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await options.reload();
+    await tab.click();
+    await expect(
+      row.locator('.selected-icon[data-icon="debug"]'),
+    ).toBeVisible();
+    await options.locator('.tab[data-i18n="transfer"]').click();
+    const download = options.waitForEvent("download");
+    await options.locator("#export").click();
+    const data = await (await fetch((await download).url())).json();
+    expect(data.copySettings[0].icon).toBe("debug");
+    data.copySettings[1].icon = "none";
+    data.copySettings[2].icon = "obsolete";
+    delete data.copySettings[3].icon;
+    const chooser = options.waitForEvent("filechooser");
+    await options.locator("#import").click();
+    await (
+      await chooser
+    ).setFiles({
+      name: "preset.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async () =>
+            (await chrome.storage.sync.get("copySettings")).copySettings[2]
+              .icon,
+        ),
+      )
+      .toBe("none");
+    const restored = await openPopup();
+    await expect(restored.locator(".copy-type svg")).toHaveCount(3);
+    expect(
+      await restored
+        .locator(".copy-type svg")
+        .evaluateAll((nodes) => nodes.map((n) => n.dataset.icon)),
+    ).toEqual(["debug", "markdown", "pathLink"]);
+    expect(assets).toEqual([]);
+  });
+});
+
+test("Box の差分ボタンを SVG から閉じると選択が解除される", async () => {
+  await withExtension(async ({ page }) => {
+    await page.goto("https://app.box.com/file/123");
+    await page.evaluate(() => {
+      document.body.innerHTML = [1, 2]
+        .map(
+          (n) =>
+            `<div><button class="bcs-VersionsItemBadge"><span>V${n}</span></button></div>`,
+        )
+        .join("");
+    });
+    const badges = page.locator(".bcs-VersionsItemBadge");
+    await badges.first().click();
+    await badges.last().click();
+    await page.locator('#diff-button [data-icon="close"]').click({ timeout: 4000 });
+    await expect(page.locator("#diff-button, body svg")).toHaveCount(0);
+  });
+});

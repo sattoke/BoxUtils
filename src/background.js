@@ -1,6 +1,7 @@
 "use strict";
 
 importScripts("drive-path.js");
+importScripts("icons.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
 
@@ -122,9 +123,10 @@ async function getPopupState() {
       copySettings.some(({ output, htmlOutput }) =>
         requiresMetadata(output, htmlOutput),
       ),
-    copies: copySettings.map(({ name, output, htmlOutput }) => ({
-      name,
-      reason: unavailableReason(url, output, htmlOutput),
+    copies: copySettings.map((setting) => ({
+      name: setting.name,
+      icon: copyIcon(setting),
+      reason: unavailableReason(url, setting.output, setting.htmlOutput),
     })),
   };
 }

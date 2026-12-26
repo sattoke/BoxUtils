@@ -402,9 +402,9 @@ async function modifyFileView() {
     diffButton.style.fontWeight = "bold";
     diffButton.style.cursor = "pointer";
 
-    // クローズボタンを作成 (diffボタンの右上に⛒を表示する)
+    // 差分ボタンの右上に閉じる操作を表示
     const closeButton = document.createElement("div");
-    closeButton.innerHTML = "&#x26d2;"; // Unicode character for "⛒"
+    addIcon(closeButton, "close", 14);
     closeButton.title = chrome.i18n.getMessage("close");
     closeButton.style.position = "absolute";
     closeButton.style.top = "-3px";

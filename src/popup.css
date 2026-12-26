@@ -224,3 +224,11 @@ button:disabled {
   color: var(--accent);
   font-weight: 600;
 }
+
+.copy-type:has(svg) {
+  gap: 5px;
+  padding-inline: 5px;
+}
+.copy-type span {
+  min-width: 0;
+}

@@ -3,7 +3,9 @@
     "@playwright/test": "^1.66.1"
   },
   "scripts": {
-    "test": "npm run test:unit && npm run test:browser",
+    "icons": "node dev/render-icons.cjs",
+    "check:icons": "node dev/render-icons.cjs --check",
+    "test": "npm run check:icons && npm run test:unit && npm run test:browser",
     "test:unit": "node --test tests/path.test.js",
     "test:browser": "playwright test tests/extension.spec.js"
   }
