@@ -205,3 +205,27 @@ test("既定コピーは表示対象のみ、旧設定の幅は自動", () => {
   assert.equal(bg.copyWidth({}), "auto");
   assert.equal(bg.copyWidth({width:"unknown"}), "auto");
 });
+
+test("VERSION から開発版、試験版、正式版の manifest を生成する", () => {
+  const { execFileSync } = require("node:child_process");
+  const dir = fs.mkdtempSync(require("node:path").join(require("node:os").tmpdir(), "boxutils-"));
+  try {
+    for (const file of ["Makefile", "manifest.json.tmpl"])
+      fs.copyFileSync(file, dir + "/" + file);
+    function generate(version) {
+      fs.writeFileSync(dir + "/VERSION", version + "\n");
+      execFileSync("make", ["-B", "manifest.json"], { cwd: dir, stdio: "pipe" });
+      return JSON.parse(fs.readFileSync(dir + "/manifest.json", "utf8"));
+    }
+    for (const suffix of ["-dev", "-beta.1", "-rc.2", ""]) {
+      const manifest = generate("0.10.0" + suffix);
+      assert.equal(manifest.version, "0.10.0");
+      assert.equal(manifest.version_name, suffix ? "0.10.0" + suffix : undefined);
+    }
+    for (const invalid of ["0.10.0b1", "0.01.0", "0.65536.0", "0.0.0"])
+      assert.throws(() => generate(invalid));
+    assert.deepEqual(generate(fs.readFileSync("VERSION","utf8").trim()), require("../manifest.json"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

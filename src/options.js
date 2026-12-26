@@ -588,7 +588,8 @@ function addTabEvent() {
   for (const link of document.querySelectorAll('a[href^="https://"]'))
     addIcon(link, "external", 16, true);
   const tabs = document.getElementsByClassName("tab");
-  byId("version").textContent = "v" + chrome.runtime.getManifest().version;
+  const manifest = chrome.runtime.getManifest();
+  byId("version").textContent = "v" + (manifest.version_name ?? manifest.version);
   for (const tab of tabs) {
     addIcon(tab, tab.dataset.i18n);
     tab.setAttribute("aria-current", String(tab.classList.contains("active")));

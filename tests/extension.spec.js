@@ -569,6 +569,9 @@ for (const lang of ["ja", "en", "fr"]) {
         "lang",
         ja ? "ja" : "en",
       );
+      await expect(options.locator("#version")).toHaveText(
+        "v" + require("node:fs").readFileSync("VERSION", "utf8").trim(),
+      );
       await expect(options.locator("#save")).toHaveText(ja ? "保存" : "Save");
       await options
         .getByText(ja ? "パスのコピー" : "Path Copy", { exact: true })

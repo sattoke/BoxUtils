@@ -135,6 +135,8 @@ aside {
   gap: 10px;
 }
 .brand {
+  flex-wrap: wrap;
+  row-gap: 2px;
   font-size: 21px;
   letter-spacing: -0.6px;
   margin: 0 8px 25px;
