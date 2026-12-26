@@ -54,6 +54,7 @@ function portableSettings(data) {
         open: value.open !== false,
         copy: value.copy !== false,
         more: value.more !== false,
+        breadcrumbs: value.breadcrumbs !== false,
       };
     } else if (key === "theme") {
       if (!["system", "dark", "light"].includes(value)) throw new Error();

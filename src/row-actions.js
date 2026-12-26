@@ -59,7 +59,157 @@ if (typeof boxRowMenu !== "undefined") {
     return best;
   }
 
-  function makeBar(row, url) {
+  function applyColors(host, row) {
+    const dark =
+      getComputedStyle(row)
+        .color.match(/\d+/g)
+        ?.slice(0, 3)
+        .reduce((sum, x) => sum + Number(x), 0) > 420;
+    host.style.setProperty("--surface", dark ? "#202e40" : "#fff");
+    host.style.setProperty("--ink", dark ? "#e3edfc" : "#375574");
+    host.style.setProperty("--accent", dark ? "#91c7ff" : "#095cbd");
+    host.style.setProperty("--tint", dark ? "#324d69" : "#e8f2ff");
+  }
+  // Box may re-render or reuse a breadcrumb during in-page navigation.
+  // Only trust an explicit folder destination, never the displayed name.
+  function breadcrumbURL(link) {
+    if (
+      !link?.isConnected ||
+      !/^\/(folder|file|notes)\/\d+\/?$/.test(location.pathname) ||
+      !link.closest(
+        '[class*="breadcrumb" i], [data-testid*="breadcrumb" i], [data-resin-target*="breadcrumb" i], [aria-label*="breadcrumb" i], [aria-label*="パンくず"]',
+      ) ||
+      link.closest(".table-row,[role=row]")
+    )
+      return;
+    if (link.hasAttribute("href")) {
+      const href = link.getAttribute("href").trim();
+      if (!href || href.startsWith("#") || href.startsWith("?")) return;
+      const url = URL.parse(href, document.baseURI);
+      if (url?.origin !== location.origin || url.username || url.password)
+        return;
+      const id = url.pathname.match(/^\/folder\/(\d+)\/?$/)?.[1];
+      if (id) return location.origin + "/folder/" + id;
+    } else if (link.hasAttribute("data-resin-folder_id"))
+      return boxRowMenu.rowURL(link);
+  }
+
+  let crumb, hideTimer;
+  function dismissCrumb() {
+    clearTimeout(hideTimer);
+    if (!crumb) return;
+    if (boxRowMenu.buttonRow === crumb.link) boxRowMenu.closeButtonMenu();
+    crumb.host.remove();
+    crumb = null;
+  }
+  function positionCrumb() {
+    if (!crumb) return;
+    const { link, url, page, host } = crumb;
+    if (page !== location.href || breadcrumbURL(link) !== url)
+      return dismissCrumb();
+    const rect = link.getBoundingClientRect();
+    if (
+      !rect.width ||
+      !rect.height ||
+      rect.bottom < 0 ||
+      rect.top > innerHeight
+    )
+      return dismissCrumb();
+    const left = Math.max(
+      4,
+      Math.min(
+        innerWidth - host.offsetWidth - 4,
+        rect.left + (rect.width - host.offsetWidth) / 2,
+      ),
+    );
+    const top =
+      rect.bottom + host.offsetHeight + 6 <= innerHeight
+        ? rect.bottom + 4
+        : rect.top - host.offsetHeight - 4;
+    host.style.left = left + "px";
+    host.style.top = Math.max(4, top) + "px";
+  }
+  function trackCrumb(event) {
+    if (
+      !settings?.breadcrumbs ||
+      settings.mode === "off" ||
+      event.pointerType === "touch"
+    )
+      return;
+    if (
+      crumb &&
+      (event.target === crumb.host || boxRowMenu.buttonRow === crumb.link)
+    ) {
+      clearTimeout(hideTimer);
+      return;
+    }
+    const link = event.target.closest?.(
+      "a[href],button[data-resin-folder_id],[role=link][data-resin-folder_id]",
+    );
+    const url = breadcrumbURL(link);
+    if (!url) {
+      if (crumb) leaveCrumb();
+      return;
+    }
+    clearTimeout(hideTimer);
+    if (crumb?.link === link && crumb.url === url) return;
+    dismissCrumb();
+    const { group, host } = makeBar(link, url, true);
+    if (!group.childElementCount) {
+      host.remove();
+      return;
+    }
+    crumb = { link, url, host, page: location.href };
+    host.dataset.boxutilsActions = "breadcrumb";
+    Object.assign(host.style, {
+      position: "fixed",
+      zIndex: "2147483645",
+      display: "block",
+    });
+    applyColors(host, link.parentElement);
+    positionCrumb();
+  }
+  function leaveCrumb() {
+    if (!crumb) return;
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (
+        crumb &&
+        boxRowMenu.buttonRow !== crumb.link &&
+        !crumb.host.matches(":hover") &&
+        !crumb.host.shadowRoot.activeElement?.matches(":focus-visible") &&
+        !crumb.link.matches(":hover,:focus-visible")
+      )
+        dismissCrumb();
+    }, 180);
+  }
+  document.addEventListener("pointerover", trackCrumb, true);
+  document.addEventListener("focusin", trackCrumb, true);
+  document.addEventListener("focusout", leaveCrumb, true);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (!crumb || boxRowMenu.buttonRow === crumb.link) return;
+      if (event.key === "Escape") {
+        if (event.target === crumb.host)
+          crumb.link.focus({ preventScroll: true });
+        dismissCrumb();
+      } else if (
+        event.target === crumb.link &&
+        event.key === "ArrowDown" &&
+        event.altKey
+      ) {
+        event.preventDefault();
+        crumb.host.shadowRoot
+          .querySelector("button")
+          .focus({ preventScroll: true });
+      }
+    },
+    true,
+  );
+
+  function makeBar(row, url, breadcrumb = false) {
+    const resolve = breadcrumb ? breadcrumbURL : boxRowMenu.rowURL;
     const host = document.createElement("span");
     host.dataset.boxutilsActions = "";
     host.style.display = "none";
@@ -69,7 +219,7 @@ if (typeof boxRowMenu !== "undefined") {
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", "BoxUtils");
     root.append(group);
-    const folder = row.hasAttribute("data-resin-folder_id");
+    const folder = breadcrumb || row.hasAttribute("data-resin-folder_id");
     function button(action, icon, label) {
       const control = document.createElement("button");
       control.type = "button";
@@ -80,12 +230,15 @@ if (typeof boxRowMenu !== "undefined") {
       control.onclick = (e) => {
         if (
           !e.isTrusted ||
-          !location.pathname.startsWith("/folder/") ||
-          boxRowMenu.rowURL(row) !== url ||
+          (breadcrumb
+            ? crumb?.page !== location.href
+            : !location.pathname.startsWith("/folder/")) ||
+          resolve(row) !== url ||
           !host.isConnected
         )
           return;
-        if (action === "more") boxRowMenu.openForButton(row, url, control);
+        if (action === "more")
+          boxRowMenu.openForButton(row, url, control, resolve);
         else
           chrome.runtime
             .sendMessage({
@@ -125,12 +278,13 @@ if (typeof boxRowMenu !== "undefined") {
       "keydown",
     ])
       host.addEventListener(event, (e) => e.stopPropagation());
-    row.append(host);
+    (breadcrumb ? document.body : row).append(host);
     return { url, host, group, x: 0, y: 0 };
   }
 
   function refresh() {
     scheduled = null;
+    positionCrumb();
     if (selectionDirty) updateBatch(settings);
     selectionDirty = false;
     const folder = location.pathname.startsWith("/folder/");
@@ -185,15 +339,7 @@ if (typeof boxRowMenu !== "undefined") {
         const hide = compact && button.dataset.action !== "more";
         if (button.hidden !== hide) button.hidden = hide;
       }
-      const dark =
-        getComputedStyle(row)
-          .color.match(/\d+/g)
-          ?.slice(0, 3)
-          .reduce((sum, x) => sum + Number(x), 0) > 420;
-      host.style.setProperty("--surface", dark ? "#202e40" : "#fff");
-      host.style.setProperty("--ink", dark ? "#e3edfc" : "#375574");
-      host.style.setProperty("--accent", dark ? "#91c7ff" : "#095cbd");
-      host.style.setProperty("--tint", dark ? "#324d69" : "#e8f2ff");
+      applyColors(host, row);
       host.style.display = "block";
 
       const origin = host.getBoundingClientRect();
@@ -221,6 +367,7 @@ if (typeof boxRowMenu !== "undefined") {
       .sendMessage({ method: "rowActionSettings" })
       .catch(() => null);
     if (version !== revision) return;
+    dismissCrumb();
     settings = prefs;
     updateBatch(settings);
     boxRowMenu.closeButtonMenu();
@@ -246,6 +393,7 @@ if (typeof boxRowMenu !== "undefined") {
     "pointerout",
     (event) => {
       if (!event.relatedTarget) {
+        leaveCrumb();
         hovered = null;
         schedule();
       }
@@ -259,10 +407,11 @@ if (typeof boxRowMenu !== "undefined") {
   document.addEventListener("change", selectionChanged, true);
   new MutationObserver((records) => {
     if (
-      records.some(
-        (record) =>
-          record.attributeName !== "class" ||
-          record.target.matches(".table-row,[role=row]"),
+      records.some((record) =>
+        record.attributeName === "href"
+          ? record.target === crumb?.link
+          : record.attributeName !== "class" ||
+            record.target.matches(".table-row,[role=row]"),
       )
     )
       selectionChanged();
@@ -273,6 +422,7 @@ if (typeof boxRowMenu !== "undefined") {
     attributeFilter: [
       "data-resin-file_id",
       "data-resin-folder_id",
+      "href",
       "aria-selected",
       "aria-checked",
       "data-selected",

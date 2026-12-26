@@ -1022,6 +1022,9 @@
   "rowMore": {
     "message": "More actions"
   },
+  "rowBreadcrumbs": {
+    "message": "Show these buttons when hovering over folders in the breadcrumb trail"
+  },
   "rowHint": {
     "message": "Buttons appear in available space. More actions shows the context menu items. Enable the default copy button to copy multiple selected items."
   },

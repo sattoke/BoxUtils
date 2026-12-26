@@ -228,6 +228,7 @@ async function persistOptions(driveRoots) {
       open: byId("row-open").checked,
       copy: byId("row-copy").checked,
       more: byId("row-more").checked,
+      breadcrumbs: byId("row-breadcrumbs").checked,
     },
     detailedDateTime,
     pathConversionRules,
@@ -329,7 +330,7 @@ async function restoreOptions() {
   const buttons = options.rowActions ?? {};
   const mode = byId("row-mode");
   mode.value = buttons.mode ?? "hover";
-  for (const key of ["open", "copy", "more"])
+  for (const key of ["open", "copy", "more", "breadcrumbs"])
     byId("row-" + key).checked = buttons[key] !== false;
   mode.onchange = () => (byId("row-choices").hidden = mode.value === "off");
   mode.onchange();

@@ -1912,3 +1912,99 @@ test("Excel 用一覧の編集、設定移行、単独コピーと一括コピ�
     expect(await worker.evaluate(() => requests.length)).toBe(3);
   });
 });
+
+test("パンくずの上位フォルダを開く・コピーする。リンク変更と表示設定に追従する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      globalThis.targets = [];
+      globalThis.getInfo = async (url) => {
+        targets.push(url);
+        return {
+          id: "23",
+          name: "Team",
+          path_collection: { entries: [{ name: "Root" }] },
+        };
+      };
+      chrome.runtime.sendNativeMessage = async (_, req) => {
+        targets.push(req.method);
+        return { status: "success" };
+      };
+      await chrome.storage.local.set({
+        driveRoots: { boxdrive_win: "D:\\Box" },
+      });
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "URL", output: "${url_simple}" },
+          { name: "Custom", output: "Link ${url_simple}" },
+        ],
+      });
+    });
+    await page.goto("https://app.box.com/folder/456");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<nav class="Breadcrumbs"><a href="/folder/0">Root</a> / <a href="/folder/23?foo=1">Team</a> / <a href="https://other.example/folder/7">External</a> / <span>Current</span></nav><p style="margin-top:96px"><a href="/folder/8">Ordinary</a></p>';
+      document.addEventListener(
+        "copy",
+        () => (window.copied = document.activeElement.value),
+      );
+    });
+    const bar = page.locator('[data-boxutils-actions="breadcrumb"]'),
+      team = page.getByText("Team"),
+      root = page.getByText("Root");
+    await team.hover();
+    await expect(bar.locator("button")).toHaveCount(3);
+    await bar.locator('[data-action="openFolder"]').click();
+    await expect
+      .poll(() => worker.evaluate(() => targets))
+      .toEqual(["https://app.box.com/folder/23", "openFolder"]);
+    await bar.locator('[data-action="copy-quick"]').click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("https://app.box.com/folder/23");
+    await root.hover();
+    await bar.locator('[data-action="more"]').click();
+    await page.getByRole("menuitem", { name: "Custom" }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("Link https://app.box.com/folder/0");
+    await expect(page).toHaveURL("https://app.box.com/folder/456");
+    await team.hover();
+    await bar.locator('[data-action="more"]').click();
+    await expect(page.getByRole("menuitem", { name: "Custom" })).toBeVisible();
+    await team.evaluate((el) => (el.href = "/folder/66"));
+    await expect(bar).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: "Custom" })).toHaveCount(0);
+    await page.getByText("External").hover();
+    await expect(bar).toHaveCount(0);
+    await page.getByText("Ordinary").hover();
+    await expect(bar).toHaveCount(0);
+    await team.focus();
+    await team.press("Alt+ArrowDown");
+    await expect(bar.locator("button").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(team).toBeFocused();
+    await expect(bar).toHaveCount(0);
+    await page.evaluate(() => {
+      document.querySelector("nav").onclick = (e) => {
+        window.linkClicked = !e.defaultPrevented;
+        e.preventDefault();
+      };
+    });
+    await team.click();
+    expect(await page.evaluate(() => window.linkClicked)).toBe(true);
+    await page.evaluate(() => history.pushState({}, "", "/file/123"));
+    await expect(bar).toHaveCount(0);
+    await root.hover();
+    await expect(bar).toBeVisible();
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="appearance"]').click();
+    await options.locator("#row-breadcrumbs").uncheck();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await page.bringToFront();
+    await expect(bar).toHaveCount(0);
+    await team.hover();
+    await expect(bar).toHaveCount(0);
+  });
+});

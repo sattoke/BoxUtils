@@ -21,7 +21,8 @@ const boxRowMenu = (() => {
       target === current &&
       target.page === location.href &&
       performance.now() - target.time < 60000 &&
-      (target.background || rowURL(target.row) === target.url)
+      (target.background ||
+        (target.resolve ?? rowURL)(target.row) === target.url)
     );
   }
 
@@ -156,7 +157,11 @@ const boxRowMenu = (() => {
         panel.append(button);
       }
       const rect = (anchor ?? trigger).getBoundingClientRect();
-      matchMenuColors(menu, panel, anchor);
+      matchMenuColors(
+        menu.matches("a") ? menu.parentElement : menu,
+        panel,
+        anchor,
+      );
       panel.showPopover();
       const top = anchor
         ? rect.bottom + panel.offsetHeight + 8 <= innerHeight
@@ -329,12 +334,13 @@ const boxRowMenu = (() => {
   });
   window.addEventListener("pagehide", clear);
   window.addEventListener("popstate", clear);
-  function openForButton(row, url, anchor) {
+  function openForButton(row, url, anchor, resolve) {
     clear();
     current = {
       row,
       url,
       anchor,
+      resolve,
       time: performance.now(),
       page: location.href,
     };

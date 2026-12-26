@@ -1030,6 +1030,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         open: rowActions.open !== false,
         copy: rowActions.copy !== false,
         more: rowActions.more !== false,
+        breadcrumbs: rowActions.breadcrumbs !== false,
         formats,
         defaultIndex: index,
         defaultName: formats.find((item) => item.index === index)?.name ?? null,
