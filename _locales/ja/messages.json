@@ -937,5 +937,53 @@
   },
   "cmdPaste": {
     "message": "クリップボードのパスからフォルダを開く"
+  },
+  "diagnostics": {
+    "message": "環境診断"
+  },
+  "diagnosticHint": {
+    "message": "保存済みの設定で Box API と Helper を確認します。結果を押すと設定に移動できます。コピーする診断結果には認証情報やパスを含めません。"
+  },
+  "runDiagnostics": {
+    "message": "診断を実行"
+  },
+  "copyReport": {
+    "message": "診断結果をコピー"
+  },
+  "apiConfig": {
+    "message": "Box API 設定"
+  },
+  "configured": {
+    "message": "設定済み"
+  },
+  "detected": {
+    "message": "検出済み"
+  },
+  "updateHelper": {
+    "message": "更新が必要"
+  },
+  "testRequired": {
+    "message": "接続テストが必要"
+  },
+  "diagnosticRoot": {
+    "message": "Windows のルートフォルダ"
+  },
+  "diagnosticDiff": {
+    "message": "差分比較ツール"
+  },
+  "toolCandidate": {
+    "message": "候補あり・未設定"
+  },
+  "checkedAt": {
+    "message": "最終診断 $1"
+  },
+  "helperSupport": {
+    "message": "Helper の機能"
+  },
+  "missingFeatures": {
+    "message": "未対応：$1"
+  },
+  "supportedFeatures": {
+    "message": "フォルダ・ファイル・差分に対応"
   }
 }

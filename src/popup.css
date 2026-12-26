@@ -242,3 +242,43 @@ button:disabled {
   color: var(--muted);
   font-size: 12px;
 }
+
+#connections {
+  display: flex;
+  gap: 4px;
+}
+#connections button {
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--amber);
+  font-weight: 600;
+  line-height: 18px;
+  padding: 2px 7px;
+  font-family: inherit;
+  font-size: 11px;
+}
+#connections button::before {
+  content: "!";
+  font-weight: 700;
+  margin-right: 4px;
+}
+#connections button[data-state="checkedNow"] {
+  color: var(--success);
+}
+#connections button[data-state="checkedNow"]::before {
+  content: "✓";
+}
+#connections button[data-state="unchecked"],
+#connections button[data-state="setupNeeded"] {
+  color: var(--muted);
+}
+#connections button[data-state="unchecked"]::before {
+  content: "?";
+}
+#connections button[data-state="setupNeeded"]::before {
+  content: "–";
+}
+#connections button:hover {
+  border-color: currentColor;
+}

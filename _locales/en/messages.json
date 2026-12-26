@@ -937,5 +937,53 @@
   },
   "cmdPaste": {
     "message": "Open the folder from the clipboard path"
+  },
+  "diagnostics": {
+    "message": "Environment diagnostics"
+  },
+  "diagnosticHint": {
+    "message": "Check Box API and Helper using saved settings. Select a result to open its settings. Copied reports exclude credentials and paths."
+  },
+  "runDiagnostics": {
+    "message": "Run checks"
+  },
+  "copyReport": {
+    "message": "Copy report"
+  },
+  "apiConfig": {
+    "message": "Box API configuration"
+  },
+  "configured": {
+    "message": "Configured"
+  },
+  "detected": {
+    "message": "Detected"
+  },
+  "updateHelper": {
+    "message": "Update required"
+  },
+  "testRequired": {
+    "message": "Run connection test"
+  },
+  "diagnosticRoot": {
+    "message": "Windows root folder"
+  },
+  "diagnosticDiff": {
+    "message": "Comparison tool"
+  },
+  "toolCandidate": {
+    "message": "Detected, not configured"
+  },
+  "checkedAt": {
+    "message": "Last checked $1"
+  },
+  "helperSupport": {
+    "message": "Helper capabilities"
+  },
+  "missingFeatures": {
+    "message": "Unsupported: $1"
+  },
+  "supportedFeatures": {
+    "message": "Folders, files and comparison supported"
   }
 }

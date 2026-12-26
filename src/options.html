@@ -57,6 +57,20 @@
               BoxUtilsHelper <span></span>
             </button>
           </div>
+          <details id="diagnostics">
+            <summary data-i18n="diagnostics"></summary>
+            <p data-i18n="diagnosticHint"></p>
+            <button id="diagnose" data-i18n="runDiagnostics"></button>
+            <button id="copy-report" disabled data-i18n="copyReport"></button>
+            <div id="diagnostic-status" role="status"></div>
+            <dl id="diagnostic-results"></dl>
+            <textarea
+              id="report-fallback"
+              readonly
+              hidden
+              data-i18n-title="diagnostics"
+            ></textarea>
+          </details>
           <section data-goals="url path">
             <h3 data-i18n="presetTitle"></h3>
             <p id="preset-count"></p>
@@ -543,6 +557,7 @@
     <script src="presets.js"></script>
     <script src="setup.js"></script>
     <script src="copy-editor.js"></script>
+    <script src="diagnostics.js"></script>
     <script src="options.js"></script>
   </body>
 </html>

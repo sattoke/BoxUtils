@@ -200,6 +200,7 @@ async function setText() {
     setAvailability(button, reason);
     buttons.appendChild(item);
   });
+  return state;
 }
 
 const popupReady = setText();
@@ -242,3 +243,36 @@ if (chrome.extension.getViews({ type: "popup" }).includes(window)) {
     return true;
   });
 }
+
+// Opening the popup must not trigger a Box request or start Helper.
+async function showChecks() {
+  const keys = ["apiCheck", "helperCheck"];
+  const [cached, popupState] = await Promise.all([
+    chrome.storage.session.get(keys),
+    popupReady,
+  ]);
+  for (const key of keys) {
+    const button = document.getElementById(key);
+    const check = cached[key];
+    const fresh = check && Date.now() - check.time < 15 * 60 * 1000;
+    const state = fresh
+      ? check.state
+      : key === "apiCheck" && popupState?.apiConfigured === false
+      ? "setupNeeded"
+      : "unchecked";
+    button.dataset.state = state;
+    button.title =
+      button.textContent +
+      " · " +
+      chrome.i18n.getMessage(state) +
+      (fresh ? " · " + new Date(check.time).toLocaleTimeString() : "");
+    button.setAttribute("aria-label", button.title);
+    button.onclick = async () => {
+      await chrome.storage.session.set({
+        diagnosticTarget: { target: key, time: Date.now() },
+      });
+      await chrome.runtime.openOptionsPage();
+    };
+  }
+}
+showChecks();

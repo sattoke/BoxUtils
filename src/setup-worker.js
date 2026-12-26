@@ -30,6 +30,7 @@ async function updateCredentials(clientId, clientSecret, reset = false) {
       old.clientId !== clientId ||
       old.clientSecret !== clientSecret
     ) {
+      await chrome.storage.session.remove("apiCheck");
       await chrome.storage.local.remove(TOKEN_KEYS);
       await chrome.storage.local.set({ clientId, clientSecret });
     }
@@ -57,6 +58,7 @@ async function disconnectBox() {
     } catch {
       // 通信障害時も端末から削除する。サーバーでの失効は保証しない。
     }
+    await chrome.storage.session.remove("apiCheck");
     await chrome.storage.local.remove([...TOKEN_KEYS, ...CLIENT_KEYS]);
     return { revoked };
   });
@@ -80,6 +82,11 @@ async function probeHelper() {
     return {
       state: "helperReady",
       version: reply.version,
+      missing: Array.isArray(reply.capabilities)
+        ? ["openFolder", "openFile", "showDiff"].filter(
+            (key) => !reply.capabilities.includes(key),
+          )
+        : null,
       root: isAbsoluteWindowsRoot(root) ? root : "",
       diff: reply.diffTool || "",
     };
@@ -93,6 +100,7 @@ async function probeHelper() {
 // 資格情報の変更や端末情報の取得は拡張機能の設定画面に限定する。
 async function setupRequest(request) {
   const { action, clientId, clientSecret } = request;
+  if (action === "diagnoseApi") return diagnoseApi();
   if (action === "probe") return probeHelper();
   if (action === "disconnect") return disconnectBox();
   if (!["save", "connect", "reauth"].includes(action)) throw new Error();
@@ -105,4 +113,30 @@ async function setupRequest(request) {
   if (info?.id !== "0")
     throw new OperationError(chrome.i18n.getMessage("invalidResponse"));
   return { verified: true };
+}
+
+// Read-only check: never start interactive OAuth or rotate credentials.
+async function diagnoseApi() {
+  const { clientId, clientSecret, access_token } =
+    await chrome.storage.local.get([...CLIENT_KEYS, "access_token"]);
+  if (!clientId || !clientSecret)
+    return { configured: false, state: "setupNeeded" };
+  if (!access_token) return { configured: true, state: "testRequired" };
+  try {
+    const info = await getFileDirInfo(
+      "https://app.box.com/folder/0",
+      access_token,
+      undefined,
+      AbortSignal.timeout(10000),
+    );
+    return {
+      configured: true,
+      state: info?.id === "0" ? "checkedNow" : "needsAttention",
+    };
+  } catch (error) {
+    return {
+      configured: true,
+      state: error.status === 401 ? "testRequired" : "needsAttention",
+    };
+  }
 }

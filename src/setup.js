@@ -155,7 +155,10 @@ async function handleAuth(action) {
     );
     await refreshAuthStatus();
     markSaved(byId("setup"));
-    if (action !== "disconnect") showConnection("box", "checkedNow", true);
+    if (action !== "disconnect") {
+      showConnection("box", "checkedNow", true);
+      await rememberCheck("apiCheck", "checkedNow");
+    }
     status.textContent = msg(
       action === "disconnect"
         ? result.revoked
@@ -164,6 +167,7 @@ async function handleAuth(action) {
         : "verified",
     );
   } catch (error) {
+    await rememberCheck("apiCheck", "needsAttention");
     showConnection("box", "needsAttention");
     byId("account").open = true;
     status.textContent = error.message;
@@ -197,6 +201,11 @@ async function checkHelper() {
     updateUnsaved();
   };
   byId("drive-roots").dispatchEvent(new Event("input"));
+  await rememberCheck(
+    "helperCheck",
+    ready && !result.missing?.length ? "checkedNow" : "needsAttention",
+  );
+  return result;
 }
 
 function showTab(key) {
@@ -236,6 +245,7 @@ function initializeSetup() {
       checkHelper();
   };
   goal.addEventListener("change", updatePlan);
+  initializeDiagnostics(updatePlan);
   const channel = new BroadcastChannel("boxutils-settings");
   channel.onmessage = ({ data }) => {
     if (data !== "setup") return;

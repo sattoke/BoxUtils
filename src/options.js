@@ -573,6 +573,7 @@ async function importOptions() {
 }
 
 async function clearToken(event) {
+  await chrome.storage.session.remove("apiCheck");
   if (event.target.id === "clearAccessToken") {
     await chrome.storage.local.remove("access_token");
   } else if (event.target.id === "clearRefreshToken") {

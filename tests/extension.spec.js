@@ -1218,3 +1218,59 @@ test("コピーの表示、幅、既定、ショートカットは同じ設定�
     await expect.poll(() => page.evaluate(() => window.copied)).toBe("C");
   });
 });
+
+test("環境診断は保存済みの情報を確認し、匿名化した結果と一時的な状態だけを共有する", async () => {
+  await withExtension(async ({worker,page,openPopup})=>{
+    await worker.evaluate(()=>{
+      globalThis.diagnosticCalls = [];
+      chrome.runtime.sendNativeMessage=async ()=>{
+        diagnosticCalls.push("helper");
+        return {status:"success",version:"0.5.0",capabilities:["openFolder","openFile","showDiff"],boxDriveRoot:"D:\\PrivateFolder\\Box",diffTool:"D:\\PrivateFolder\\Compare.exe"};
+      };
+      globalThis.fetch=async ()=>{
+        diagnosticCalls.push("api");
+        return Response.json({id:"0",name:"PrivateFolder"});
+      };
+      chrome.identity.launchWebAuthFlow=async ()=>{diagnosticCalls.push("auth");throw new Error()};
+    });
+    const options=await page.context().newPage();
+    await options.goto(new URL("options.html",worker.url()).href);
+    await expect(options.locator("#preset-count")).toContainText("5 件");
+    await options.locator("#diagnostics summary").click();
+    const run=options.locator("#diagnose"),results=options.locator("#diagnostic-results");
+    await run.click();
+    await expect(results).toContainText("未設定");
+    expect(await worker.evaluate(()=>diagnosticCalls)).toEqual(["helper"]);
+    await worker.evaluate(()=>chrome.storage.local.set({
+      clientId:crypto.randomUUID(),clientSecret:crypto.randomUUID(),access_token:crypto.randomUUID()
+    }));
+    await run.click();
+    await expect(results).toContainText("0.5.0");
+    await expect(results).toContainText("フォルダ・ファイル・差分に対応");
+    await expect(results.locator("dd").nth(2)).toContainText("接続済み");
+    await options.evaluate(()=>navigator.clipboard.writeText=async value=>{window.report=value});
+    await options.locator("#copy-report").click();
+    expect(await options.evaluate(()=>window.report.includes("0.5.0") && !/PrivateFolder|Compare.exe|[a-f0-9]{8}-[a-f0-9]{4}/.test(window.report))).toBe(true);
+    await options.locator('.tab[data-i18n="pathCopy"]').click();
+    await options.locator("#boxdrive_win").fill("draft");
+    await page.goto("https://app.box.com/file/123");
+    const popup=await openPopup();
+    for(const id of ["apiCheck","helperCheck"])
+      await expect(popup.locator("#"+id)).toHaveAttribute("data-state","checkedNow");
+    expect(await worker.evaluate(()=>diagnosticCalls.sort())).toEqual(["api","helper","helper"]);
+    await popup.locator("#helperCheck").dispatchEvent("click");
+    await expect(options.locator("#probe")).toBeFocused();
+    await expect(options.locator("#boxdrive_win")).toHaveValue("draft");
+    await worker.evaluate(async()=>{
+      globalThis.fetch=async()=>new Response("",{status:401});
+      chrome.runtime.sendNativeMessage=async()=>{throw new Error()};
+    });
+    await run.click();
+    await expect(results).toContainText("接続テストが必要");
+    await expect(results).toContainText("要確認");
+    await worker.evaluate(()=>chrome.storage.session.set({apiCheck:{time:0,state:"checkedNow"}}));
+    const next=await openPopup();
+    await expect(next.locator("#apiCheck")).toHaveAttribute("data-state","unchecked");
+    await expect(next.locator("#helperCheck")).toHaveAttribute("data-state","needsAttention");
+  });
+});

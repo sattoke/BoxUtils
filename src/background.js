@@ -117,6 +117,7 @@ async function getPopupState() {
   const reason = unavailableReason(url);
   return {
     reason,
+    apiConfigured: Boolean(clientId && clientSecret),
     needsSetup:
       !reason &&
       (!clientId || !clientSecret) &&
@@ -569,7 +570,7 @@ async function getTokensFromAuthorization(clientId, clientSecret, step) {
   return await res.json();
 }
 
-async function getFileDirInfo(url, accessToken, step) {
+async function getFileDirInfo(url, accessToken, step, signal) {
   step?.(chrome.i18n.getMessage("checkUrl"));
   let endpoint;
   try {
@@ -579,6 +580,7 @@ async function getFileDirInfo(url, accessToken, step) {
   }
   step?.(chrome.i18n.getMessage("waitApi"));
   const res = await boxRequest(endpoint, {
+    signal,
     headers: {
       Authorization: "Bearer " + accessToken,
       "Content-Type": "application/json",
