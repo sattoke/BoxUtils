@@ -1,6 +1,7 @@
 "use strict";
 
 importScripts("drive-path.js");
+importScripts("web-path.js");
 importScripts("icons.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
@@ -841,6 +842,7 @@ async function prepareBatch({ urls, index }, page, send, connected) {
 }
 
 async function runPopupAction({ method, index, text }, step, linkTarget) {
+  if (method === "openWebFromText") return openWebPath(text, step);
   let path;
   if (method === "openFolderFromText" || method === "openFileFromText") {
     step(chrome.i18n.getMessage("convertPath"));

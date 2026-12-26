@@ -129,7 +129,7 @@
     "message": "Backslash"
   },
   "conversionIntro": {
-    "message": "Convert paths from the clipboard before opening them on Box Drive."
+    "message": "Convert paths from the clipboard before opening them in Box Drive or Box Web."
   },
   "rules": {
     "message": "Path Conversion Rules"
@@ -435,7 +435,7 @@
     "message": "Open file in the associated local app."
   },
   "openClipboard": {
-    "message": "Open path contained in the clipboard on Box Drive"
+    "message": "Open path from clipboard"
   },
   "copyLocation": {
     "message": "Copy this location to the clipboard"
@@ -1048,5 +1048,23 @@
   },
   "batchDone": {
     "message": "Copied $1 items"
+  },
+  "openWeb": {
+    "message": "Open in Box Web"
+  },
+  "openWebHint": {
+    "message": "Open the file or folder in a new tab using its Windows Box Drive path."
+  },
+  "webPathInvalid": {
+    "message": "Copy a single Windows path inside Box Drive. Check the roots under Copy paths and your path conversion rules."
+  },
+  "webPathAmbiguous": {
+    "message": "Multiple items match this path. Nothing was opened."
+  },
+  "webPathMissing": {
+    "message": "No matching item in Box. Check the path, sync status and access permissions."
+  },
+  "webPathProgress": {
+    "message": "Matching Box path (level $1 of $2)"
   }
 }

@@ -248,3 +248,24 @@ test("リンクメニューは表示順と元のインデックスを保持し�
   for (const url of ["http://app.box.com/file/1", "https://app.box.com.example/file/1", "bad"])
     assert.equal(bg.boxPage(url), false);
 });
+
+test("Box Web 用のルート判定は境界と最長一致を守り、相対移動を拒否する", () => {
+  const bg = background("");
+  const roots = ["D:\\Box", "D:\\Box\\Local", "%USERPROFILE%\\Box", "\\\\server\\share"];
+  const parts = path => bg.webPathParts(path, roots)?.join("/");
+  assert.equal(parts("d:/box/LOCAL/a b/日本語.xlsx"), "a b/日本語.xlsx");
+  assert.equal(parts("%userprofile%\\box\\"), "");
+  assert.equal(parts("\\\\server\\share\\案件"), "案件");
+  for (const invalid of ["D:\\BoxOld\\a", "D:\\Box\\..\\a", "D:\\Box\\a:b", "D:\\Box\\a\\\\b", "X:\\Box\\file"])
+    assert.equal(parts(invalid), undefined);
+});
+
+test("Box Web の逆引きはページをまたぐ同名候補、不正なID、繰り返すマーカーを拒否する", async () => {
+  const bg = background("");
+  const entry = {name:"Sample",id:"21",type:"file"};
+  const page = (entries, next_marker) => ({json: async () => ({entries,next_marker})});
+  const pages = [page([entry],"more"),page([{...entry,name:"SAMPLE",id:"22"}])];
+  await assert.rejects(bg.findBoxChild("0","Sample",()=>pages.shift()), /複数/);
+  await assert.rejects(bg.findBoxChild("0","Sample",()=>page([{...entry,id:"1?bad"}])), {name:"Error"});
+  await assert.rejects(bg.findBoxChild("0","Sample",()=>page([],"loop")), {name:"Error"});
+});

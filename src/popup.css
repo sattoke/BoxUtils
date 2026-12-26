@@ -85,6 +85,7 @@ h2 {
   line-height: 16px;
 }
 
+#open_web_from_clipboard,
 .copy-type.wide {
   grid-column: 1 / -1;
 }

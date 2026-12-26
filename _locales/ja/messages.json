@@ -129,7 +129,7 @@
     "message": "バックスラッシュ"
   },
   "conversionIntro": {
-    "message": "クリップボードのパスを Box Drive で開くときの変換方法を設定します。"
+    "message": "クリップボードのパスを開くときの変換方法を設定します。"
   },
   "rules": {
     "message": "パス変換ルール"
@@ -435,7 +435,7 @@
     "message": "関連付けられたアプリでファイルを開く"
   },
   "openClipboard": {
-    "message": "クリップボードのパスを Box Drive で開く"
+    "message": "クリップボードのパスを開く"
   },
   "copyLocation": {
     "message": "現在の場所をクリップボードにコピー"
@@ -1048,5 +1048,23 @@
   },
   "batchDone": {
     "message": "$1 件をコピーしました"
+  },
+  "openWeb": {
+    "message": "Box Web で開く"
+  },
+  "openWebHint": {
+    "message": "Windows の Box Drive パスからファイルやフォルダを新しいタブで開きます。"
+  },
+  "webPathInvalid": {
+    "message": "Box Drive 内の Windows パスを 1 件コピーしてください。「パスのコピー」のルート設定と「パス変換」を確認してください。"
+  },
+  "webPathAmbiguous": {
+    "message": "同じ名前の候補が複数あるため、開けませんでした。"
+  },
+  "webPathMissing": {
+    "message": "Box に一致する項目がありません。パス、同期状態、アクセス権を確認してください。"
+  },
+  "webPathProgress": {
+    "message": "Box で照合中（$1 / $2 階層）"
   }
 }

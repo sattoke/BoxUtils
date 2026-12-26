@@ -1068,7 +1068,7 @@ test("アイコンを選択、保存、再読込、書き出し、復元でき�
     });
     await page.goto("https://app.box.com/file/123");
     const popup = await openPopup();
-    await expect(popup.locator(".open_type svg")).toHaveCount(4);
+    await expect(popup.locator(".open_type svg")).toHaveCount(5);
     const icons = popup.locator(".copy-type svg");
     await expect(icons).toHaveCount(5);
     expect(
@@ -1732,5 +1732,91 @@ test("複数選択を一覧順に一括コピーし、選択変更や途中の�
       chrome.storage.sync.set({ rowActions: { mode: "hover", copy: false } }),
     );
     await expect(bar).toHaveCount(0);
+  });
+});
+
+test("クリップボードの Windows パスから Box Web を開く。変換、ページ送り、再認証と誤一致を確認", async () => {
+  await withExtension(async ({ worker, openPopup }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.local.set({
+        driveRoots: { boxdrive_win_absolute: "D:\\Box" },
+      });
+      await chrome.storage.sync.set({
+        pathConversionRules: [{ search: "^Z:", replace: "D:\\Box" }],
+      });
+      globalThis.opened = [];
+      chrome.tabs.create = async ({ url }) => opened.push(url);
+      globalThis.queries = [];
+      globalThis.authCalls = [];
+      globalThis.getAccessToken = async (refresh) => {
+        authCalls.push(refresh);
+        return "";
+      };
+      globalThis.fetch = async (endpoint) => {
+        const url = new URL(endpoint);
+        queries.push([
+          url.origin,
+          url.pathname,
+          url.searchParams.get("marker"),
+        ]);
+        if (queries.length === 1) return new Response(null, { status: 401 });
+        if (url.pathname === "/2.0/folders/0/items") {
+          if (!url.searchParams.has("marker"))
+            return Response.json({
+              entries: [{ name: "Team 2", type: "folder", id: "81" }],
+              next_marker: "a+b=",
+            });
+          return Response.json({
+            entries: [{ name: "Team", type: "folder", id: "82" }],
+          });
+        }
+        return Response.json({
+          entries: [{ name: "資料 #1.xlsx", type: "file", id: "83" }],
+        });
+      };
+    });
+    const run = async (popup, path) => {
+      await popup.evaluate((path) => {
+        document.execCommand = (command) => {
+          if (command !== "paste") return false;
+          document.activeElement.value = path;
+          return true;
+        };
+      }, path);
+      await popup.locator("#open_web_from_clipboard").dispatchEvent("click");
+    };
+    const popup = await openPopup();
+    await run(popup, "D:\\BoxOther\\Team");
+    await expect(popup.locator("#failure")).toContainText("ルート");
+    expect(await worker.evaluate(() => queries)).toEqual([]);
+    const check = async (popup, path, expected) => {
+      await run(popup, path);
+      await expect.poll(() => popup.isClosed()).toBe(true);
+      expect(await worker.evaluate(() => opened.splice(0))).toEqual([
+        "https://app.box.com/" + expected,
+      ]);
+    };
+    await check(popup, '"Z:\\TEAM\\資料 #1.xlsx"', "file/83");
+    expect(await worker.evaluate(() => authCalls)).toEqual([false, true]);
+    expect(await worker.evaluate(() => queries)).toEqual([
+      ["https://api.box.com", "/2.0/folders/0/items", null],
+      ["https://api.box.com", "/2.0/folders/0/items", null],
+      ["https://api.box.com", "/2.0/folders/0/items", "a+b="],
+      ["https://api.box.com", "/2.0/folders/82/items", null],
+    ]);
+    await check(await openPopup(), "%USERPROFILE%\\Box\\Team", "folder/82");
+    await worker.evaluate(async () => {
+      await chrome.storage.local.remove("driveRoots");
+      chrome.runtime.sendNativeMessage = async () => ({
+        status: "success",
+        version: "0.5.0",
+        boxDriveRoot: "E:\\Drive",
+      });
+    });
+    await check(await openPopup(), "E:\\Drive\\", "folder/0");
+    const failed = await openPopup();
+    await run(failed, "E:\\Drive\\Tea");
+    await expect(failed.locator("#failure")).toContainText("一致");
+    expect(await worker.evaluate(() => opened)).toEqual([]);
   });
 });

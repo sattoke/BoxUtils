@@ -14,7 +14,11 @@ document.getElementById("open-options").addEventListener("click", () => {
 
 addIcon(document.getElementById("open-options"), "settings");
 for (const button of document.querySelectorAll(".open_type"))
-  addIcon(button, button.id.startsWith("open_folder") ? "folder" : "file");
+  addIcon(
+    button,
+    button.dataset.icon ??
+      (button.id.startsWith("open_folder") ? "folder" : "file"),
+  );
 const review = document.getElementById("review-setup");
 review.onclick = () => {
   // Select Setup in an already open options page without reloading its edits.
@@ -110,6 +114,7 @@ const methods = {
   open_file: "openFile",
   open_folder_from_clipboard: "openFolderFromText",
   open_file_from_clipboard: "openFileFromText",
+  open_web_from_clipboard: "openWebFromText",
 };
 
 actions.addEventListener("click", (event) => {
