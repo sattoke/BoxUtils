@@ -2,7 +2,7 @@
 
 [Box](https://www.box.com/) のファイルやフォルダを開いたまま、Box Drive のパスやパス付きの Web リンクをコピーできる Chrome 拡張機能です。Windows ではエクスプローラーや比較ツールも呼び出せます。
 
-**[Chrome ウェブストアから追加](https://chrome.google.com/webstore/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm)** · [Windows 用 Helper](https://github.com/sattoke/BoxUtilsHelper) · [プライバシーポリシー](https://github.com/sattoke/BoxUtils/blob/master/PrivacyPolicy.md)
+**[Chrome ウェブストアから追加](https://chrome.google.com/webstore/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm)** · [Windows 用 Helper](https://github.com/sattoke/BoxUtilsHelper) · [プライバシーポリシー](https://github.com/sattoke/BoxUtils/blob/master/PrivacyPolicy.md) · [変更履歴](https://github.com/sattoke/BoxUtils/blob/master/CHANGELOG.md)
 
 ## はじめに
 

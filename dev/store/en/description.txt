@@ -1,0 +1,37 @@
+Share a Box link that also tells people where to find the file in Box Drive. For example, when you paste a link into an email that supports rich text, the recipient can see the path to Estimate.xlsx in the Sales folder and click it to open the file in Box.
+
+Copy links and paths
+• Choose a URL, a web link labeled with a Windows path, Markdown, or your own format.
+• Copy from the popup or context menu, or use a keyboard shortcut for your default format.
+• Replace part of a path when a shared folder appears at a different level in the recipient’s Box Drive.
+
+Paste a file list into Excel
+• Copy multiple selected items at once or list an entire folder, including subfolders.
+• Paste folder paths, names, sizes, modification dates, editors and URLs into separate columns.
+
+Move between Box and Windows
+• Open a Box folder in File Explorer or open a file in its associated desktop app.
+• Copy a Windows path from an email and open the corresponding Box page or local file.
+• After migrating a file server to Box, set up replacement rules to map old paths to their new locations.
+
+Compare files and versions
+• Compare two versions of a file or two files, even if they are in different folders.
+• Choose a comparison tool such as WinMerge by file extension. Compare Excel workbooks (.xlsx) sheet by sheet or view a report of changed cells.
+
+Customize the Box file list
+• Show modification times down to the second and color them by how recently each item changed.
+• Display a custom badge when a specified range of bytes in a file matches a pattern.
+
+Getting started
+Most features, including retrieving paths, require a Box account and a Box API connection. Open Options in BoxUtils and follow Setup to configure an OAuth app in the Box Developer Console. Your organization may require administrator approval.
+
+Copying links and lists requires no additional Windows software. Opening a Box file on your PC requires Box Drive and BoxUtilsHelper for Windows. Comparisons require a compatible version of BoxUtilsHelper. Some comparison modes also require an external comparison tool or LibreOffice.
+
+Upgrading from 0.9.0
+Reload any open Box tabs. Your copy formats are preserved. Box connection settings are now stored separately on each device, so check Setup on each one.
+
+Setup guide and screenshots
+https://github.com/sattoke/BoxUtils
+
+BoxUtilsHelper for Windows
+https://github.com/sattoke/BoxUtilsHelper/releases
