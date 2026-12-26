@@ -1,0 +1,188 @@
+"use strict";
+
+const boxDocuments = ["https://*.app.box.com/*"];
+const fileLinks = [
+  "https://*.app.box.com/file/*",
+  "https://*.app.box.com/notes/*",
+];
+const itemLinks = [...fileLinks, "https://*.app.box.com/folder/*"];
+
+function menuActions(settings) {
+  const msg = chrome.i18n.getMessage;
+  const items = [
+    { id: "openFolder", title: msg("openFolder"), icon: "folder" },
+    {
+      id: "openFile",
+      title: msg("openFileLabel"),
+      icon: "file",
+    },
+  ];
+  const primary = defaultCopyIndex(settings);
+  const visible = settings
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => showInMenu(s));
+  if (visible.length) items.push({ id: "copySeparator", type: "separator" });
+  if (primary >= 0 && showInMenu(settings[primary]))
+    items.push({
+      id: "copy-default",
+      title: msg("cmdCopy"),
+      icon: copyIcon(settings[primary]),
+    });
+  for (const { s, i } of visible) {
+    // Chrome treats %s in menu titles as the current selection.
+    const title =
+      s.name?.trim().replaceAll("%s", "％s") ||
+      msg("copySetting", String(i + 1));
+    items.push({ id: "copy-" + i, title, icon: copyIcon(s) });
+  }
+  return items;
+}
+
+function linkMenuItems(settings) {
+  const items = [
+    { id: "boxutils", title: "BoxUtils" },
+    ...menuActions(settings),
+  ];
+  return items.map(({ icon, ...item }) => ({
+    contexts: ["link"],
+    documentUrlPatterns: boxDocuments,
+    targetUrlPatterns: item.id === "openFile" ? fileLinks : itemLinks,
+    ...(item.id === "boxutils" ? {} : { parentId: "boxutils" }),
+    ...item,
+  }));
+}
+
+// Chrome cannot filter non-link menu entries by the DOM node under the cursor.
+// Resolve the actual target in the originating document when an item is chosen.
+function rowMenuItems(settings) {
+  const entries = [
+    { id: "boxutils", title: "BoxUtils" },
+    ...menuActions(settings),
+  ];
+  return entries.map(({ icon, id, ...entry }) => ({
+    ...entry,
+    id: "row-" + id,
+    ...(id === "boxutils" ? {} : { parentId: "row-boxutils" }),
+    contexts: ["page", "selection", "image", "video", "audio", "frame"],
+    documentUrlPatterns: itemLinks,
+  }));
+}
+
+// Menu registrations survive service worker shutdown. Serialize rebuilds on sync/import.
+let pendingMenus = Promise.resolve();
+function refreshLinkMenus() {
+  pendingMenus = pendingMenus
+    .then(async () => {
+      const { copySettings = [] } = await chrome.storage.sync.get(
+        "copySettings",
+      );
+      await chrome.contextMenus.removeAll();
+      for (const item of [
+        ...linkMenuItems(copySettings),
+        ...rowMenuItems(copySettings),
+      ]) {
+        await new Promise((resolve, reject) =>
+          chrome.contextMenus.create(item, () => {
+            const error = chrome.runtime.lastError;
+            if (error) reject(new Error(error.message));
+            else resolve();
+          }),
+        );
+      }
+    })
+    .catch(() => console.warn("BoxUtils could not refresh link menus."));
+  return pendingMenus;
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.copySettings) refreshLinkMenus();
+});
+
+const busyMenuTabs = new Set();
+
+async function onBoxLink({ menuItemId, linkUrl }, tab) {
+  const [type] = getURLTypeAndIdentifier(linkUrl);
+  if (!tab?.id || !boxPage(tab.url)) return;
+  if (busyMenuTabs.has(tab.id)) return;
+  const update = (message, error = false, started = null) =>
+    chrome.tabs
+      .sendMessage(
+        tab.id,
+        { method: "linkFeedback", message, error, started },
+        { frameId: 0 },
+      )
+      .catch(() => {});
+  const msg = chrome.i18n.getMessage;
+  if (!linkUrl) return update(msg("menuNoTarget"), true);
+  const copy = /^copy-(default|\d+)$/.exec(menuItemId);
+  if (
+    !["file", "folder", "notes"].includes(type) ||
+    !boxPage(linkUrl) ||
+    (!copy && menuItemId !== "openFolder" && menuItemId !== "openFile")
+  )
+    return update(msg("unsupported"), true);
+  const request = copy
+    ? { method: "sendCopyRequest", index: copy[1] }
+    : { method: type === "folder" ? "openFolder" : menuItemId };
+  // Avoid flashing the progress indicator for quick URL copies.
+  busyMenuTabs.add(tab.id);
+  const started = Date.now();
+  let label = msg("starting");
+  let progress = Promise.resolve();
+  let visible = false;
+  const step = (next) => {
+    label = next;
+    if (visible) progress = progress.then(() => update(next, false, started));
+  };
+  const timer = setTimeout(() => {
+    visible = true;
+    step(label);
+  }, 250);
+  let failure;
+  try {
+    await runPopupAction(request, step, { tabId: tab.id, url: linkUrl });
+  } catch (error) {
+    failure =
+      error instanceof OperationError ? error.message : msg("operationError");
+  } finally {
+    clearTimeout(timer);
+    await progress;
+    await update(
+      failure || msg(copy ? "copyDone" : "success"),
+      Boolean(failure),
+    );
+    busyMenuTabs.delete(tab.id);
+  }
+}
+
+function boxPage(url) {
+  try {
+    const page = new URL(url);
+    return (
+      page.protocol === "https:" &&
+      /(^|\.)app\.box\.com$/.test(page.hostname) &&
+      !page.username &&
+      !page.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function onChromeMenu(info, tab) {
+  if (!String(info.menuItemId).startsWith("row-")) return onBoxLink(info, tab);
+  if (!tab?.id || !boxPage(tab.url)) return;
+  const [type] = getURLTypeAndIdentifier(tab.url);
+  const menuItemId = info.menuItemId.slice(4);
+  let linkUrl = null;
+  if (!info.pageUrl || info.pageUrl === tab.url) {
+    if (type === "file" || type === "notes") linkUrl = tab.url;
+    else if (type === "folder" && !info.frameId)
+      linkUrl = await chrome.tabs
+        .sendMessage(tab.id, { method: "boxRowTarget" }, { frameId: 0 })
+        .catch(() => null);
+  }
+  return onBoxLink({ menuItemId, linkUrl }, tab);
+}
+
+chrome.contextMenus.onClicked.addListener(onChromeMenu);

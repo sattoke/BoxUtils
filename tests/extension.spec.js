@@ -1274,3 +1274,279 @@ test("環境診断は保存済みの情報を確認し、匿名化した結果�
     await expect(next.locator("#helperCheck")).toHaveAttribute("data-state","needsAttention");
   });
 });
+
+test("右クリックはリンク先を対象とし、メニュー専用のコピー形式にも対応する", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/folder/321");
+    await page.evaluate(() =>
+      document.addEventListener("copy", () => {
+        window.copied = document.activeElement.value;
+      }),
+    );
+    await worker.evaluate(async () => {
+      globalThis.menuUpdates = [];
+      const create = chrome.contextMenus.create.bind(chrome.contextMenus);
+      chrome.contextMenus.create = (item, done) => {
+        menuUpdates.push(item.id);
+        return create(item, done);
+      };
+      globalThis.calls = [];
+      globalThis.getInfo = async (url) => {
+        calls.push(url);
+        if (url.endsWith("/folder/33"))
+          return { id: "33", name: "Reports", path_collection: { entries: [{ name: "Root" }] } };
+        return {
+          id: "123",
+          name: "Test.txt",
+          path_collection: { entries: [{ name: "Root" }, { name: "Work" }] },
+        };
+      };
+      chrome.runtime.sendNativeMessage = async (_, request) => {
+        calls.push(request);
+        return { status: "success" };
+      };
+      await chrome.storage.local.set({
+        driveRoots: { boxdrive_win: "D:\\Box" },
+      });
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "URL", output: "${url_simple}" },
+          { name: "Custom", output: "Test ${url}", hidden: true },
+        ],
+      });
+    });
+    const options = await page.context().newPage();
+    await options.goto(new URL("options.html", worker.url()).href);
+    await options.locator('.tab[data-i18n="pathCopy"]').click();
+    const row = options.locator(".copy-setting").last();
+    await row.locator(".toggle").click();
+    await row.locator(".copy-menu").selectOption("show");
+    await expect(options.locator("#unsaved")).toBeVisible();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await expect
+      .poll(() => worker.evaluate(() => menuUpdates.includes("copy-1")))
+      .toBe(true);
+    expect(
+      await options.evaluate(
+        async () =>
+          portableSettings(await chrome.storage.sync.get("copySettings"))
+            .copySettings[1].menuVisible,
+      ),
+    ).toBe(true);
+    await options.reload();
+    await expect(row.locator(".copy-menu")).toHaveValue("show");
+    const popup = await openPopup();
+    await expect(popup.locator(".copy-type")).toHaveCount(1);
+    await popup.close();
+    await page.bringToFront();
+    const link = "https://example.app.box.com/file/123?view=preview";
+    const click = (menuItemId, linkUrl = link) =>
+      worker.evaluate(
+        async (args) => {
+          const [tab] = await chrome.tabs.query({
+            active: true,
+            currentWindow: true,
+          });
+          await onBoxLink(args, tab);
+        },
+        { menuItemId, linkUrl },
+      );
+    await click("copy-default");
+    expect(await page.evaluate(() => window.copied)).toBe(link.split("?")[0]);
+    await click("copy-1");
+    expect(await page.evaluate(() => window.copied)).toBe("Test " + link);
+    await expect(page.locator('[role="status"]')).toContainText(
+      "コピーしました",
+    );
+    await click("openFile", "https://app.box.com/folder/33");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await click("openFile", "https://app.box.com.example/file/123");
+    await click("openFile");
+    await click("openFolder");
+    expect(await worker.evaluate(() => calls)).toEqual([
+      "https://app.box.com/folder/33",
+      { method: "openFolder", path: "D:\\Box\\Reports" },
+      link,
+      { method: "openFile", path: "D:\\Box\\Work\\Test.txt" },
+      link,
+      { method: "openFolder", path: "D:\\Box\\Work\\Test.txt" },
+    ]);
+  });
+});
+
+test("Box の行メニューと Chrome の再右クリックは同じ対象を使い、余白は現在のフォルダ、再利用された行では実行しない", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto("https://app.box.com/folder/456");
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row" data-resin-file_id="123"><span>File</span></div><div class="table-row" data-resin-folder_id="789">Folder</div></div><p>Outside</p>';
+      window.copies = [];
+      document.addEventListener("copy", () =>
+        window.copies.push(document.activeElement.value),
+      );
+      document.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        if (!event.target.closest(".table-row")) return;
+        document.querySelector("#box-test")?.remove();
+        const menu = document.createElement("div");
+        menu.id = "box-test";
+        menu.setAttribute("role", "menu");
+        menu.style.cssText =
+          "position:fixed;left:" +
+          event.clientX +
+          "px;top:" +
+          event.clientY +
+          "px;background:white;width:180px;";
+        menu.innerHTML = '<button role="menuitem">Share</button>';
+        document.body.append(menu);
+      });
+    });
+    const native = () =>
+      worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        await onChromeMenu({ menuItemId: "row-copy-default", frameId: 0 }, tab);
+      });
+    const file = page.getByText("File", { exact: true }),
+      folder = page.getByText("Folder", { exact: true });
+    const click = async (locator) =>
+      locator.click({ button: "right", position: { x: 5, y: 5 } });
+    const trigger = page.locator("[data-boxutils-menu] #trigger");
+    await click(file);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await trigger.hover({ timeout: 3500 });
+    const panel = page.locator("[data-boxutils-menu] [popover]");
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await page.getByRole("menuitem", { name: "Share" }).hover();
+    await expect(panel).toBeHidden();
+    await page.locator("#box-test").evaluate((el) => {
+      el.style.backgroundColor = "rgb(30, 40, 50)";
+      el.firstChild.style.color = "rgb(225, 235, 245)";
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await trigger.hover();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("background-color", "rgb(30, 40, 50)");
+    await expect(panel).toHaveCSS("color", "rgb(225, 235, 245)");
+    await expect(
+      page.getByRole("menuitem", { name: "ファイルを開く" }),
+    ).toBeVisible();
+    await page.getByRole("menuitem", { name: "シンプル URL" }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.copies))
+      .toEqual(["https://app.box.com/file/123"]);
+    await page.locator("#box-test").evaluate((el) => el.remove());
+    await click(folder);
+    await trigger.click();
+    await expect(
+      page.getByRole("menuitem", { name: "フォルダを開く" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "ファイルを開く" }),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await click(page.getByRole("menuitem", { name: "Share" }));
+    await native();
+    expect(await page.evaluate(() => window.copies)).toEqual([
+      "https://app.box.com/file/123",
+      "https://app.box.com/folder/789",
+    ]);
+    await page.locator("#box-test").evaluate((el) => el.remove());
+    await click(file);
+    await page.locator("#box-test").evaluate((el) => el.remove());
+    await click(page.getByText("Outside"));
+    await native();
+    expect(await page.evaluate(() => window.copies.at(-1))).toBe(
+      "https://app.box.com/folder/456",
+    );
+    await click(file);
+    await file.evaluate((el) =>
+      el.parentElement.setAttribute("data-resin-file_id", "999"),
+    );
+    await native();
+    expect(await page.evaluate(() => window.copies.length)).toBe(3);
+    await page.locator("#box-test").evaluate((el) => el.remove());
+    await click(file);
+    await expect(trigger).toBeVisible();
+    // A transparent overlay receives the second right-click and removes
+    // the Box menu before the native contextmenu event reaches the page.
+    await page.evaluate(() => {
+      const overlay = document.createElement("div");
+      overlay.style.cssText = "position:fixed;inset:0;z-index:100";
+      overlay.id = "backdrop";
+      overlay.onpointerdown = () =>
+        document.querySelector("#box-test").remove();
+      document.body.append(overlay);
+    });
+    const bounds = await file.boundingBox();
+    await page.mouse.click(bounds.x + 5, bounds.y + 5, { button: "right" });
+    await native();
+    expect(await page.evaluate(() => window.copies.at(-1))).toBe(
+      "https://app.box.com/file/999",
+    );
+    await native();
+    expect(await page.evaluate(() => window.copies.length)).toBe(4);
+  });
+});
+
+test("Chrome メニューはプレビュー中のファイルと Notes を対象にして待ち時間と結果を表示する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    const click = (menuItemId) =>
+      worker.evaluate(async (id) => {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          currentWindow: true,
+        });
+        await onChromeMenu(
+          { menuItemId: id, frameId: 0, pageUrl: tab.url },
+          tab,
+        );
+      }, menuItemId);
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        copySettings: [{ name: "Test", output: "${file_name}" }],
+      });
+      globalThis.fetch = async (url) => {
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        return Response.json({
+          id: "123",
+          name: url.split("/").pop() + ".txt",
+        });
+      };
+      globalThis.getAccessToken = async () => "";
+    });
+    await page.goto("https://app.box.com/file/123?test=1");
+    await page.evaluate(() =>
+      document.addEventListener(
+        "copy",
+        () => (window.copied = document.activeElement.value),
+      ),
+    );
+    const operation = click("row-copy-default");
+    await expect(page.getByRole("status")).toContainText(
+      /Box API の応答を待っています · \d+\.\d 秒/,
+    );
+    await operation;
+    await expect(page.getByRole("status")).toContainText("コピーしました");
+    expect(await page.evaluate(() => window.copied)).toBe("123.txt");
+    await page.goto("https://app.box.com/notes/512");
+    await page.evaluate(() =>
+      document.addEventListener(
+        "copy",
+        () => (window.copied = document.activeElement.value),
+      ),
+    );
+    await click("row-copy-default");
+    expect(await page.evaluate(() => window.copied)).toBe("512.txt");
+    await worker.evaluate(() => {
+      globalThis.fetch = async () => new Response("", { status: 403 });
+    });
+    await click("row-copy-default");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+  });
+});

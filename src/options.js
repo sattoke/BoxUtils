@@ -9,7 +9,7 @@ let previousAuthStatus;
 
 function panelValues(panel) {
   return Array.from(
-    panel.querySelectorAll("input:not([readonly]), textarea, #theme, .copy-width"),
+    panel.querySelectorAll("input:not([readonly]), textarea, #theme, .copy-width, .copy-menu"),
     (field) => (field.type === "checkbox" ? field.checked : field.value),
   );
 }

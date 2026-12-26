@@ -17,6 +17,8 @@ function readCopy(row) {
   if (!copy.htmlOutput) delete copy.htmlOutput;
   if (!row.querySelector(".copy-visible").checked) copy.hidden = true;
   else if (row.querySelector(".copy-default").checked) copy.isDefault = true;
+  const menu = row.querySelector(".copy-menu").value;
+  if (menu !== "auto") copy.menuVisible = menu === "show";
   const width = row.querySelector(".copy-width").value;
   if (width !== "auto") copy.width = width;
   return copy;
@@ -35,8 +37,13 @@ function renumberCopies() {
       label.textContent += " · " + msg("copyDefaultLabel");
       if (!row.querySelector(".copy-default").checked)
         label.textContent += " (" + msg("widthAuto") + ")";
-    } else if (!row.querySelector(".copy-visible").checked)
-      label.textContent += " · " + msg("copyHidden");
+    }
+    const visible = row.querySelector(".copy-visible").checked;
+    const menu = row.querySelector(".copy-menu").value;
+    if (!visible)
+      label.textContent +=
+        " · " + msg(menu === "show" ? "menuOnly" : "copyHidden");
+    else if (menu === "hide") label.textContent += " · " + msg("popupOnly");
     row.querySelector(".up").disabled = i === 0;
     row.querySelector(".down").disabled = i === rows.length - 1;
   });
@@ -117,6 +124,14 @@ function addCopySetting(preset = {}, before = null, open = true) {
     preset.isDefault === true &&
     !copyList.querySelector(".copy-default:checked");
   row.querySelector(".copy-width").value = copyWidth(preset);
+  const menu = row.querySelector(".copy-menu");
+  menu.value =
+    typeof preset.menuVisible === "boolean"
+      ? preset.menuVisible
+        ? "show"
+        : "hide"
+      : "auto";
+  menu.onchange = renumberCopies;
   visible.oninput = () => {
     primary.disabled = !visible.checked;
     if (!visible.checked) primary.checked = false;

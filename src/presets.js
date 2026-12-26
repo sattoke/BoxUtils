@@ -69,3 +69,9 @@ function defaultCopyIndex(settings) {
 function copyWidth(setting) {
   return ["half", "full"].includes(setting.width) ? setting.width : "auto";
 }
+
+function showInMenu(setting) {
+  return typeof setting.menuVisible === "boolean"
+    ? setting.menuVisible
+    : setting.hidden !== true;
+}

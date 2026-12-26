@@ -985,5 +985,26 @@
   },
   "supportedFeatures": {
     "message": "Folders, files and comparison supported"
+  },
+  "linkMenu": {
+    "message": "Context menu"
+  },
+  "menuInherit": {
+    "message": "Match popup"
+  },
+  "menuShow": {
+    "message": "Always show"
+  },
+  "menuHide": {
+    "message": "Never show"
+  },
+  "popupOnly": {
+    "message": "Popup only"
+  },
+  "menuOnly": {
+    "message": "Context menu only"
+  },
+  "menuNoTarget": {
+    "message": "Right-click the file or folder row again to select an item."
   }
 }

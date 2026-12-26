@@ -17,6 +17,7 @@ const rowFields = {
   copySettings: [
     "icon",
     "hidden",
+    "menuVisible",
     "isDefault",
     "width",
     "name",
@@ -61,7 +62,11 @@ function portableSettings(data) {
           rowFields[key]
             .filter((field) => Object.hasOwn(row, field))
             .map((field) => {
-              if (field === "hidden" || field === "isDefault")
+              if (
+                field === "hidden" ||
+                field === "isDefault" ||
+                field === "menuVisible"
+              )
                 return [field, row[field] === true];
               if (field === "width") return [field, copyWidth(row)];
               if (field === "icon") return [field, copyIcon(row)];

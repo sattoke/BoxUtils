@@ -4,12 +4,14 @@ importScripts("drive-path.js");
 importScripts("icons.js");
 importScripts("presets.js");
 importScripts("setup-worker.js");
+importScripts("context-menu.js");
 
 const STORAGE_VERSION = 2;
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   await migrateCredentials();
   await initializeSettings();
+  refreshLinkMenus();
   if (details.reason === "install") chrome.runtime.openOptionsPage();
 });
 
@@ -778,7 +780,7 @@ async function convertPath(path) {
   return path;
 }
 
-async function runPopupAction({ method, index, text }, step) {
+async function runPopupAction({ method, index, text }, step, linkTarget) {
   let path;
   if (method === "openFolderFromText" || method === "openFileFromText") {
     step(chrome.i18n.getMessage("convertPath"));
@@ -786,10 +788,17 @@ async function runPopupAction({ method, index, text }, step) {
     method = method.replace("FromText", "");
   } else {
     step(chrome.i18n.getMessage("getTab"));
-    const [tabId, url] = await getCurrentTabInfo();
+    const [tabId, url] = linkTarget
+      ? [linkTarget.tabId, linkTarget.url]
+      : await getCurrentTabInfo();
     if (method === "sendCopyRequest") {
       step(chrome.i18n.getMessage("loadCopy"));
       const { copySettings } = await chrome.storage.sync.get("copySettings");
+      if (linkTarget) {
+        if (index === "default") index = defaultCopyIndex(copySettings);
+        if (!copySettings[index] || !showInMenu(copySettings[index]))
+          throw new OperationError(chrome.i18n.getMessage("unsupported"));
+      }
       const { output, htmlOutput, search, replace } = copySettings[index];
       const reason = unavailableReason(url, output, htmlOutput);
       if (reason) throw new OperationError(reason);
@@ -917,7 +926,35 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   // returnがPromiseになってしまい、
   // return trueができず非同期処理を待たなくなることに注意
   (async () => {
-    if (message.method === "setup") {
+    if (message.method === "boxRowMenu" || message.method === "boxRowAction") {
+      if (
+        _sender.frameId !== 0 ||
+        !boxPage(_sender.url) ||
+        !boxPage(message.linkUrl) ||
+        !_sender.tab ||
+        new URL(_sender.url).origin !== new URL(message.linkUrl).origin ||
+        !["file", "folder", "notes"].includes(
+          getURLTypeAndIdentifier(message.linkUrl)[0],
+        )
+      ) {
+        sendResponse(null);
+        return;
+      }
+      if (message.method === "boxRowMenu") {
+        const { copySettings = [] } = await chrome.storage.sync.get(
+          "copySettings",
+        );
+        const folder = getURLTypeAndIdentifier(message.linkUrl)[0] === "folder";
+        sendResponse(
+          menuActions(copySettings).filter(
+            (item) => !folder || item.id !== "openFile",
+          ),
+        );
+      } else {
+        await onBoxLink(message, _sender.tab);
+        sendResponse(true);
+      }
+    } else if (message.method === "setup") {
       if (_sender.url !== chrome.runtime.getURL("src/options.html")) {
         sendResponse({ ok: false });
         return;

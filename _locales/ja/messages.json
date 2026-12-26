@@ -897,7 +897,7 @@
     "message": "既定のコピー"
   },
   "copyVisible": {
-    "message": "表示する"
+    "message": "ポップアップに表示"
   },
   "copyHidden": {
     "message": "非表示"
@@ -985,5 +985,26 @@
   },
   "supportedFeatures": {
     "message": "フォルダ・ファイル・差分に対応"
+  },
+  "linkMenu": {
+    "message": "右クリックメニュー"
+  },
+  "menuInherit": {
+    "message": "ポップアップと同じ"
+  },
+  "menuShow": {
+    "message": "常に表示"
+  },
+  "menuHide": {
+    "message": "表示しない"
+  },
+  "popupOnly": {
+    "message": "ポップアップのみ"
+  },
+  "menuOnly": {
+    "message": "右クリックのみ"
+  },
+  "menuNoTarget": {
+    "message": "対象を確認できません。ファイルまたはフォルダの行をもう一度右クリックしてください。"
   }
 }

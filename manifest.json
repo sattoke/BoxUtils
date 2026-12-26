@@ -8,6 +8,7 @@
   "permissions": [
     "storage",
     "tabs",
+    "contextMenus",
     "clipboardWrite",
     "clipboardRead",
     "identity",
@@ -55,6 +56,11 @@
       "default_popup": "src/popup.html"
     },
     "content_scripts": [
+      {
+        "matches": ["https://*.app.box.com/*"],
+        "js": ["src/row-menu.js"],
+        "run_at": "document_start"
+      },
       {
         "matches": ["https://*.box.com/*"],
         "js": ["src/icons.js", "src/rich-text.js", "src/content.js"],

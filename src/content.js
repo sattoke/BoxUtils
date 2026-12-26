@@ -195,7 +195,58 @@ function getFileVersionNo(element) {
   return spanElement.textContent;
 }
 
+let dismissFeedback;
+function showLinkFeedback({ message, error, started }) {
+  dismissFeedback?.();
+  const notice = document.createElement("div");
+  notice.setAttribute("role", error ? "alert" : "status");
+  notice.textContent = "BoxUtils · " + message;
+  Object.assign(notice.style, {
+    position: "fixed",
+    bottom: "24px",
+    left: "50%",
+    transform: "translateX(-50%)",
+    zIndex: "2147483647",
+    padding: "10px 16px",
+    borderRadius: "8px",
+    background: error ? "#962540" : "#193858",
+    color: "white",
+    font: "14px/1.5 system-ui",
+    pointerEvents: "none",
+    maxWidth: "80vw",
+    boxShadow: "0 4px 16px #0003",
+  });
+  let ticker;
+  if (started) {
+    const clock = document.createElement("span");
+    clock.setAttribute("aria-hidden", "true");
+    const text = document.createTextNode("");
+    clock.append(text);
+    notice.append(clock);
+    const tick = () => {
+      const seconds = (Math.max(0, Date.now() - started) / 1000).toFixed(1);
+      text.data = " · " + chrome.i18n.getMessage("seconds", seconds);
+    };
+    tick();
+    ticker = setInterval(tick, 100);
+  }
+  document.body.append(notice);
+  const dismiss = () => {
+    clearInterval(ticker);
+    clearTimeout(timeout);
+    notice.remove();
+    dismissFeedback = null;
+  };
+  const timeout = setTimeout(dismiss, started ? 120000 : error ? 6000 : 2500);
+  dismissFeedback = dismiss;
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.method === "linkFeedback") {
+    showLinkFeedback(request);
+    sendResponse({ ok: true });
+    return;
+  }
   if (request.method === "copyToClipboard") {
     let html;
     if (request.rich) {

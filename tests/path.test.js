@@ -12,9 +12,10 @@ function background(resource, info, driveRoots = {}) {
     importScripts: file => vm.runInContext(fs.readFileSync("src/" + file, "utf8"), context),
     chrome: {
       commands: { onCommand: listener },
+      contextMenus: { onClicked: listener },
       i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
       runtime: { onInstalled: listener, onMessage: listener, onConnect: listener },
-      storage: { local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
+      storage: { onChanged: listener, local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
     },
   });
@@ -228,4 +229,22 @@ test("VERSION から開発版、試験版、正式版の manifest を生成す�
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("リンクメニューは表示順と元のインデックスを保持し、非表示の既定を出さない", () => {
+  const bg = background("");
+  const items = bg.linkMenuItems([
+    { name: "A", isDefault: true, menuVisible: false },
+    { name: "B", hidden: true },
+    { name: "C", hidden: true, menuVisible: true },
+    { name: "D" },
+  ]);
+  assert.deepEqual(Array.from(items, item => item.id), [
+    "boxutils", "openFolder", "openFile", "copySeparator", "copy-2", "copy-3",
+  ]);
+  assert.ok(!items[2].targetUrlPatterns.some(pattern => pattern.includes("/folder/")));
+  assert.equal(bg.linkMenuItems([]).length, 3);
+  assert.ok(bg.linkMenuItems([{name:"A"}]).some(item => item.id === "copy-default"));
+  for (const url of ["http://app.box.com/file/1", "https://app.box.com.example/file/1", "bad"])
+    assert.equal(bg.boxPage(url), false);
 });
