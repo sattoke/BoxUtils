@@ -5,7 +5,9 @@
   "version": "0.11.0",
   "version_name": "0.11.0-dev",
   "manifest_version": 3,
+  "side_panel": { "default_path": "src/outline.html" },
   "permissions": [
+    "sidePanel",
     "storage",
     "tabs",
     "contextMenus",
@@ -25,6 +27,9 @@
       "open_in_tab": true
     },
     "commands": {
+      "toggle-outline": {
+        "description": "__MSG_cmdOutline__"
+      },
       "copy-default": {
         "suggested_key": {
           "default": "Alt+Shift+Y"

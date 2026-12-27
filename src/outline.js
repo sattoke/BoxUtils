@@ -1,0 +1,176 @@
+"use strict";
+const msg = chrome.i18n.getMessage;
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.title = document.querySelector("h1").textContent = msg("mdOutline");
+const search = document.querySelector("input");
+const statusText = document.querySelector("output");
+const list = document.querySelector("ul");
+search.placeholder = msg("mdSearchHeading");
+search.setAttribute("aria-label", search.placeholder);
+let initialFocus = true;
+let port,
+  rows = [],
+  current = -1,
+  generation = 0;
+const normalize = (text) => text.normalize("NFKC").toLowerCase();
+
+function reset() {
+  search.hidden = true;
+  search.value = "";
+  rows = [];
+  current = -1;
+  list.replaceChildren();
+  statusText.textContent = msg("mdPanelWait");
+}
+function filter() {
+  const query = normalize(search.value.trim());
+  let hiddenBelow = Infinity,
+    count = 0;
+  for (const item of rows) {
+    if (item.level <= hiddenBelow) hiddenBelow = Infinity;
+    item.row.hidden = query
+      ? !item.key.includes(query)
+      : item.level > hiddenBelow;
+    if (!item.row.hidden) count++;
+    if (item.toggle) {
+      item.toggle.hidden = !!query;
+      item.toggle.textContent = item.folded ? "▸" : "▾";
+      item.toggle.setAttribute("aria-expanded", String(!item.folded));
+      if (item.folded && !item.row.hidden) hiddenBelow = item.level;
+    }
+  }
+  statusText.textContent = !rows.length
+    ? msg("mdNoHeadings")
+    : !count
+    ? msg("mdNoMatch")
+    : count + " / " + rows.length;
+}
+function render(data) {
+  if (data.changed) reset();
+  if (!data.headings) return;
+  search.hidden = false;
+  const parents = [];
+  const { revision } = data;
+  rows = data.headings.map(({ text, level }, index) => {
+    while (parents.length && parents.at(-1) >= level) parents.pop();
+    const row = document.createElement("li");
+    row.style.setProperty("--depth", parents.length);
+    parents.push(level);
+    const key = normalize(text);
+    const item = {
+      row,
+      key,
+      level,
+      folded: rows[index]?.key === key && rows[index].folded,
+    };
+    if (data.headings[index + 1]?.level > level) {
+      const toggle = (item.toggle = document.createElement("button"));
+      toggle.setAttribute("aria-label", msg("mdToggle") + " " + text);
+      toggle.onclick = () => {
+        item.folded = !item.folded;
+        filter();
+      };
+      row.append(toggle);
+    }
+    const button = (item.button = document.createElement("button"));
+    const label = document.createElement("small");
+    label.textContent = "H" + level;
+    button.append(label, text);
+    button.onclick = () => port?.postMessage({ revision, index });
+    row.append(button);
+    return item;
+  });
+  list.replaceChildren(...rows.map((item) => item.row));
+  filter();
+}
+search.oninput = filter;
+function plainKey(event) {
+  return !(
+    event.isComposing ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  );
+}
+search.onkeydown = (event) => {
+  if (!plainKey(event) || !["Enter", "ArrowDown"].includes(event.key)) return;
+  event.preventDefault();
+  const first = rows.find((item) => !item.row.hidden)?.button;
+  if (event.key === "Enter") first?.click();
+  else first?.focus();
+};
+list.onkeydown = (event) => {
+  if (!plainKey(event) || !event.key.startsWith("Arrow")) return;
+  const visible = rows.filter((item) => !item.row.hidden);
+  const index = visible.findIndex((item) => item.row.contains(event.target));
+  const item = visible[index];
+  if (!item) return;
+  event.preventDefault();
+  if (event.key === "ArrowUp") {
+    if (index === 0) search.focus();
+    else visible[index - 1].button.focus();
+  } else if (event.key === "ArrowDown") {
+    visible[index + 1]?.button.focus();
+  } else if (!search.value.trim()) {
+    if (event.key === "ArrowRight") {
+      if (!item.toggle) return;
+      if (item.folded) item.toggle.click();
+      else visible[index + 1]?.button.focus();
+    } else if (item.toggle && !item.folded) {
+      item.toggle.click();
+    } else {
+      visible
+        .slice(0, index)
+        .findLast((parent) => parent.level < item.level)
+        ?.button.focus();
+    }
+  }
+};
+
+async function connect() {
+  const id = ++generation;
+  port?.disconnect();
+  port = null;
+  reset();
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (
+    generation !== id ||
+    !tab?.id ||
+    !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url)
+  )
+    return;
+  port = chrome.tabs.connect(tab.id, { name: "outline", frameId: 0 });
+  port.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError;
+    if (generation === id) {
+      port = null;
+      reset();
+    }
+  });
+  port.onMessage.addListener((data) => {
+    if (generation !== id) return;
+    rows[current]?.button.removeAttribute("aria-current");
+    if ("headings" in data) render(data);
+    current = data.current;
+    const active = rows[current]?.button;
+    active?.setAttribute("aria-current", "location");
+    // Focus only on opening. Later tab changes must not interrupt editing.
+    if (initialFocus && data.headings) {
+      initialFocus = false;
+      (active ?? search).focus();
+    }
+    if (active && !search.value && !list.matches(":hover, :focus-within"))
+      active.scrollIntoView({ block: "nearest" });
+  });
+}
+chrome.windows.getCurrent().then((win) => {
+  chrome.tabs.onActivated.addListener((info) => {
+    if (info.windowId === win.id) connect();
+  });
+  chrome.tabs.onUpdated.addListener((id, change, tab) => {
+    if (tab.active && tab.windowId === win.id && change.status === "complete")
+      connect();
+  });
+  connect();
+});

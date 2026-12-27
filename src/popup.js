@@ -364,6 +364,21 @@ async function showMarkdownTools() {
     };
   }
   action("markdown-outline", "markdownOutline", "guide");
+  if (chrome.sidePanel?.open) {
+    const panel = document.getElementById("markdown-panel");
+    panel.hidden = false;
+    addIcon(panel, "dual");
+    panel.onclick = async () => {
+      try {
+        await chrome.sidePanel.open({ windowId: tab.windowId });
+        window.close();
+      } catch {
+        const notice = document.getElementById("notice");
+        notice.textContent = chrome.i18n.getMessage("mdPanelError");
+        notice.hidden = false;
+      }
+    };
+  }
   if (tools.check) action("markdown-check", "markdownCheck", "link");
   document.getElementById("markdown-tools").hidden = false;
 }

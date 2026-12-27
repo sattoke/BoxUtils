@@ -1,4 +1,9 @@
 {
+  "cmdOutline": { "message": "Toggle the Markdown outline side panel" },
+  "mdPanel": { "message": "Open outline in side panel" },
+  "mdPanelWait": { "message": "Open a Box Markdown file in Preview or Split view." },
+  "mdPanelError": { "message": "Could not open the side panel." },
+  "mdToggle": { "message": "Toggle section" },
   "mdOutlineKeys": { "message": "↑ ↓ Select · Enter Go to heading · Esc Close" },
   "mdOutline": { "message": "Markdown outline" },
   "mdSearchHeading": { "message": "Search headings" },

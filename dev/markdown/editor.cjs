@@ -9,6 +9,18 @@ async function main() {
   for (const item of ["src", "_locales", "icons"])
     fs.cpSync(item, path.join(root, item), { recursive: true });
   fs.writeFileSync(path.join(root, "manifest.json"), JSON.stringify(manifest));
+  // Native side panels aren't Playwright pages. Report only a row count
+  // from the disposable extension when the native panel is opened.
+  fs.appendFileSync(
+    path.join(root, "src/outline.js"),
+    `
+    new MutationObserver(() => {
+      if (list.children.length) chrome.storage.session.set({
+        panelCount:list.children.length, panelFocus:list.contains(document.activeElement)
+      });
+    }).observe(list, {childList:true});
+  `,
+  );
   const c = await chromium.launchPersistentContext("", {
     channel: "chromium",
     headless: true,
@@ -131,12 +143,10 @@ async function main() {
       const tab = await popup();
       await expect(tab.locator(checkButton)).toBeVisible();
       if (process.env.MARKDOWN_POPUP_SHOT)
-        await tab
-          .locator("body")
-          .screenshot({
-            path: process.env.MARKDOWN_POPUP_SHOT,
-            caret: "initial",
-          });
+        await tab.locator("body").screenshot({
+          path: process.env.MARKDOWN_POPUP_SHOT,
+          caret: "initial",
+        });
       await tab.locator(checkButton).dispatchEvent("click");
       await expect(report).toBeVisible();
       if (!tab.isClosed()) await tab.close();
@@ -296,6 +306,7 @@ async function main() {
     const disabledPopup = await popup();
     await expect(disabledPopup.locator("#markdown-outline")).toBeVisible();
     await expect(disabledPopup.locator(checkButton)).toBeHidden();
+    await expect(disabledPopup.locator("#markdown-panel")).toBeVisible();
     await disabledPopup.close();
     const outlineButton = "#markdown-outline";
     const toc = p.getByRole("dialog", { name: /Markdown (目次|outline)/ });
@@ -370,6 +381,124 @@ async function main() {
     await expect(rows.last()).toContainText("補足");
     await p.keyboard.press("Escape");
     await expect(toc).toHaveCount(0);
+    // Exercise the panel document in a background extension tab so the
+    // simulated Box page stays active in headless Chromium.
+    const panel = await c.newPage();
+    await p.bringToFront();
+    await panel.goto(new URL("outline.html", w.url()).href);
+    const links = panel.locator("li:visible button:last-child");
+    await expect(links).toHaveCount(10);
+    await expect(panel.locator("[aria-current]")).toBeFocused();
+    if (process.env.MARKDOWN_PANEL_SHOT) {
+      await panel.setViewportSize({ width: 340, height: 530 });
+      await panel.screenshot({ path: process.env.MARKDOWN_PANEL_SHOT });
+    }
+    await p.locator("#preview").evaluate((n) => (n.hidden = true));
+    await expect(links).toHaveCount(0);
+    await p.locator("#preview").evaluate((n) => (n.hidden = false));
+    await expect(links).toHaveCount(10);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await expect(links.first()).toHaveAttribute("aria-current", "location");
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(links.first()).not.toHaveAttribute("aria-current", "location");
+    const query = panel.locator("input");
+    await query.press("ArrowDown");
+    await expect(links.first()).toBeFocused();
+    await panel.keyboard.press("ArrowRight");
+    await expect(links.nth(1)).toBeFocused();
+    await panel.keyboard.press("ArrowLeft");
+    await expect(links).toHaveCount(9);
+    await panel.keyboard.press("ArrowDown");
+    await expect(links.nth(2)).toBeFocused();
+    await panel.keyboard.press("ArrowUp");
+    await panel.keyboard.press("ArrowRight");
+    await expect(links).toHaveCount(10);
+    await panel.keyboard.press("ArrowRight");
+    await expect(links.nth(2)).toBeFocused();
+    await panel.keyboard.press("ArrowLeft");
+    await expect(links.nth(1)).toBeFocused();
+    await panel.keyboard.press("ArrowUp");
+    await panel.keyboard.press("ArrowUp");
+    await expect(query).toBeFocused();
+    await panel.locator("[aria-expanded]").first().dispatchEvent("click");
+    await expect(links).toHaveCount(1);
+    await panel.locator("input").fill("認証");
+    await expect(links).toHaveCount(2);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await query.press("ArrowDown");
+    await panel.keyboard.press("ArrowDown");
+    await expect(links.last()).toBeFocused();
+    await panel.keyboard.press("Enter");
+    await expect(p.locator("#toc-fixture h3").nth(2)).toBeInViewport();
+    await panel.locator("input").fill("");
+    await panel.locator("[aria-expanded]").first().dispatchEvent("click");
+    await p
+      .locator("#toc-fixture h1")
+      .evaluate((n) => (n.textContent = "Live"));
+    await expect(links.first()).toContainText("Live");
+    await options.bringToFront();
+    await expect(links).toHaveCount(0);
+    await p.bringToFront();
+    await expect(links).toHaveCount(10);
+    await p.evaluate(() => history.pushState({}, "", "/folder/1"));
+    await expect(links).toHaveCount(0);
+    await p.evaluate(() => history.pushState({}, "", "/file/10"));
+    await expect(links).toHaveCount(10);
+    await panel.close();
+    await w.evaluate(() => chrome.storage.session.remove("panelCount"));
+    const launcher = await popup();
+    await expect(launcher.locator("#markdown-panel")).toBeVisible();
+    await launcher.evaluate(() =>
+      document.querySelector("#markdown-panel").click(),
+    );
+    await expect
+      .poll(() =>
+        w.evaluate(
+          async () =>
+            (await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] }))
+              .length,
+        ),
+      )
+      .toBe(1);
+    await expect
+      .poll(() =>
+        w.evaluate(
+          async () =>
+            (await chrome.storage.session.get("panelCount")).panelCount,
+        ),
+      )
+      .toBe(10);
+    expect(
+      await w.evaluate(
+        async () => (await chrome.storage.session.get("panelFocus")).panelFocus,
+      ),
+    ).toBe(true);
+    const toggleOutline = () =>
+      w.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({
+          active: true,
+          lastFocusedWindow: true,
+        });
+        await runShortcut("toggle-outline", tab);
+      });
+    const panelCount = () =>
+      w.evaluate(
+        async () =>
+          (await chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] }))
+            .length,
+      );
+    await toggleOutline();
+    await expect.poll(panelCount).toBe(0);
+    // A direct worker.evaluate cannot grant the gesture needed to open.
+    // Use the popup again and check that shortcut tracking follows it.
+    const reopen = await popup();
+    await expect(reopen.locator("#markdown-panel")).toBeVisible();
+    await reopen.evaluate(() =>
+      document.querySelector("#markdown-panel").click(),
+    );
+    await expect.poll(panelCount).toBe(1);
+    await toggleOutline();
+    await expect.poll(panelCount).toBe(0);
     await outline();
     await p.evaluate(() => history.pushState({}, "", "/file/11"));
     await expect(toc).toHaveCount(0);

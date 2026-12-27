@@ -627,6 +627,134 @@
       },
     };
   }
+  // Only observe the preview while this window's side panel is connected.
+  chrome.runtime.onConnect.addListener((port) => {
+    if (
+      port.name !== "outline" ||
+      port.sender.url !== chrome.runtime.getURL("src/outline.html")
+    )
+      return;
+    let root,
+      path,
+      timer,
+      scrollTimer,
+      revision = 0,
+      current = -1,
+      headings = [];
+    function position() {
+      clearTimeout(scrollTimer);
+      scrollTimer = null;
+      if (!root?.isConnected || path !== route()) return;
+      const index = markdownPosition(root, headings);
+      if (index === current) return;
+      current = index;
+      port.postMessage({ current });
+    }
+    function scroll() {
+      scrollTimer ??= setTimeout(position, 90);
+    }
+    const resize = new ResizeObserver(scheduleRefresh);
+    function refresh() {
+      clearTimeout(timer);
+      const next = route() && previewRoot();
+      const changed = next !== root || path !== route();
+      if (changed) {
+        observer.disconnect();
+        resize.disconnect();
+        root = next;
+        path = route();
+        if (root) {
+          resize.observe(root);
+          observer.observe(root, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributeFilter: ["hidden", "class", "style"],
+          });
+          // Detect removal of the preview without tracking edits in other panes.
+          for (
+            let parent = root.parentElement;
+            parent;
+            parent = parent.parentElement
+          )
+            observer.observe(parent, { childList: true });
+        } else if (path) {
+          observer.observe(document.body, { subtree: true, childList: true });
+          for (const candidate of document.querySelectorAll(editor))
+            resize.observe(candidate);
+        }
+      }
+      const entries = root ? markdownHeadings(root) : [];
+      if (
+        !changed &&
+        entries.length === headings.length &&
+        entries.every(
+          ({ node, text, level }, i) =>
+            node === headings[i].node &&
+            text === headings[i].text &&
+            level === headings[i].level,
+        )
+      )
+        return position();
+      headings = entries;
+      current = root ? markdownPosition(root, entries) : -1;
+      port.postMessage({
+        revision: ++revision,
+        changed,
+        current,
+        headings: root
+          ? entries.map(({ text, level }) => ({ text, level }))
+          : null,
+      });
+    }
+    function scheduleRefresh() {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 120);
+    }
+    const observer = new MutationObserver((records) => {
+      if (root && !root.isConnected) return refresh();
+      if (root) return scheduleRefresh();
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          const candidate = node.matches(editor)
+            ? node
+            : node.querySelector(editor);
+          if (candidate) {
+            resize.observe(candidate);
+            scheduleRefresh();
+          }
+        }
+      }
+    });
+    port.onMessage.addListener((msg) => {
+      const entry = headings[msg.index];
+      if (
+        msg.revision === revision &&
+        entry &&
+        path === route() &&
+        root === previewRoot() &&
+        root.contains(entry.node) &&
+        entry.node.textContent.trim() === entry.text
+      )
+        markdownJump(entry.node);
+    });
+    function dispose() {
+      clearTimeout(timer);
+      clearTimeout(scrollTimer);
+      observer.disconnect();
+      resize.disconnect();
+      window.removeEventListener("scroll", scroll, true);
+      window.navigation?.removeEventListener("currententrychange", refresh);
+      window.removeEventListener("pagehide", dispose);
+      port.disconnect();
+    }
+    port.onDisconnect.addListener(dispose);
+    window.addEventListener("pagehide", dispose);
+    window.addEventListener("scroll", scroll, true);
+    window.navigation?.addEventListener("currententrychange", refresh);
+    refresh();
+  });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (
       sender.url !== chrome.runtime.getURL("src/popup.html") ||

@@ -1257,9 +1257,36 @@ async function getCachedBadge(url, versionNo) {
   }
 }
 
+// Awaiting getContexts in a command handler loses the user gesture required
+// by sidePanel.open(). Restore state on worker startup and track each window.
+const outlineWindows = new Set();
+if (chrome.sidePanel?.onClosed) {
+  let changed = new Set();
+  chrome.sidePanel.onOpened.addListener(({ windowId }) => {
+    changed?.add(windowId);
+    outlineWindows.add(windowId);
+  });
+  chrome.sidePanel.onClosed.addListener(({ windowId }) => {
+    changed?.add(windowId);
+    outlineWindows.delete(windowId);
+  });
+  chrome.runtime.getContexts({ contextTypes: ["SIDE_PANEL"] }).then((panels) => {
+    for (const { windowId } of panels)
+      if (!changed.has(windowId)) outlineWindows.add(windowId);
+    changed = null;
+  });
+}
+
 // Deliver only to an open popup. Never queue an action for the next toolbar click.
 async function runShortcut(command, tab) {
-  if (!tab?.id || !chrome.action.openPopup) return;
+  if (!tab?.id) return;
+  if (command === "toggle-outline") {
+    if (!chrome.sidePanel?.open) return;
+    const windowId = tab.windowId;
+    if (outlineWindows.has(windowId)) return chrome.sidePanel.close({ windowId });
+    return chrome.sidePanel.open({ windowId });
+  }
+  if (!chrome.action.openPopup) return;
   await chrome.action.openPopup({ windowId: tab.windowId });
   await chrome.runtime.sendMessage({
     method: "popupShortcut",
@@ -1271,6 +1298,6 @@ async function runShortcut(command, tab) {
 chrome.commands.onCommand.addListener((command, tab) => {
   runShortcut(command, tab).catch(() => {
     // Chrome can refuse to open a popup while another surface has focus.
-    console.warn("BoxUtils shortcut could not open the popup.");
+    console.warn("BoxUtils shortcut could not open or close the requested view.");
   });
 });

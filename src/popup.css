@@ -290,7 +290,11 @@ button:disabled {
 #folder-list[hidden] {
   display: none;
 }
+#markdown-tools #markdown-panel {
+  flex-basis: 100%;
+}
 #markdown-tools:not([hidden]) {
+  flex-wrap: wrap;
   display: flex;
   gap: 6px;
   flex: none;

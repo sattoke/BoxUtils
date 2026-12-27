@@ -57,11 +57,7 @@ function markdownDialog(title) {
   }
   function jump(node) {
     dialog.close();
-    node?.scrollIntoView({ block: "center", behavior: "instant" });
-    node?.animate(
-      [{ outline: "3px solid #e49b16" }, { outline: "3px solid transparent" }],
-      1800,
-    );
+    markdownJump(node);
   }
   return { dialog, header, status, list, footer, close, show, element, jump };
 }
@@ -100,25 +96,16 @@ function showMarkdownOutline(root) {
     const rows = document.createDocumentFragment();
     const parents = [];
     items = [];
-    // Box can scroll the preview pane independently from the document.
-    let top = 0;
-    for (let pane = root; pane; pane = pane.parentElement) {
-      if (getComputedStyle(pane).overflowY !== "visible")
-        top = Math.max(top, pane.getBoundingClientRect().top);
-    }
-    let current;
-    for (const node of root.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
-      if (node.closest(".cm-editor")) continue;
-      const text = node.textContent.trim();
-      if (!text || !node.getClientRects().length) continue;
-      const level = Number(node.localName[1]);
+    const headings = markdownHeadings(root);
+    const current = markdownPosition(root, headings);
+    for (const { node, text, level } of headings) {
       while (parents.length && parents.at(-1) >= level) parents.pop();
       const row = element("li", rows);
       const button = element("button", row);
       button.style.paddingInlineStart = 8 + parents.length * 18 + "px";
       element("small", button, "H" + level).className = "level";
-      if (!current || node.getBoundingClientRect().top <= top + 24)
-        current = button;
+      if (items.length === current)
+        button.setAttribute("aria-current", "location");
       element("span", button, text).dir = "auto";
       button.onclick = () => {
         if (!root.contains(node) || !node.isConnected) return render();
@@ -127,7 +114,6 @@ function showMarkdownOutline(root) {
       items.push({ row, key: normalize(text) });
       parents.push(level);
     }
-    current?.setAttribute("aria-current", "location");
     list.replaceChildren(rows);
     filter();
   }
@@ -171,4 +157,40 @@ function showMarkdownOutline(root) {
   show();
   list.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
   return dialog;
+}
+
+function markdownJump(node) {
+  node?.scrollIntoView({ block: "center", behavior: "instant" });
+  node?.animate(
+    [{ outline: "3px solid #e49b16" }, { outline: "3px solid transparent" }],
+    1800,
+  );
+}
+
+function markdownHeadings(root) {
+  const result = [];
+  for (const node of root.querySelectorAll("h1,h2,h3,h4,h5,h6")) {
+    if (node.closest(".cm-editor")) continue;
+    const text = node.textContent.trim();
+    if (!text || !node.getClientRects().length) continue;
+    const level = Number(node.localName[1]);
+
+    result.push({ node, text, level });
+  }
+  return result;
+}
+function markdownPosition(root, headings) {
+  // Box can scroll the preview pane independently from the document.
+  let top = 0;
+  for (let pane = root; pane; pane = pane.parentElement) {
+    if (getComputedStyle(pane).overflowY !== "visible")
+      top = Math.max(top, pane.getBoundingClientRect().top);
+  }
+
+  let index = headings.length ? 0 : -1;
+  for (let i = 1; i < headings.length; i++) {
+    if (headings[i].node.getBoundingClientRect().top > top + 24) break;
+    index = i;
+  }
+  return index;
 }

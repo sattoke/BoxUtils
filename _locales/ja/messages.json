@@ -1,4 +1,9 @@
 {
+  "cmdOutline": { "message": "Markdown 目次のサイドパネルを開く／閉じる" },
+  "mdPanel": { "message": "サイドパネルで目次を開く" },
+  "mdPanelWait": { "message": "Box の Markdown を Preview または Split で開いてください。" },
+  "mdPanelError": { "message": "サイドパネルを開けませんでした。" },
+  "mdToggle": { "message": "折りたたみ切り替え" },
   "mdOutlineKeys": { "message": "↑ ↓ で選択　Enter で移動　Esc で閉じる" },
   "mdOutline": { "message": "Markdown 目次" },
   "mdSearchHeading": { "message": "見出しを検索" },

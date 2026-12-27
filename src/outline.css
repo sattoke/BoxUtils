@@ -1,0 +1,86 @@
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#155db1, #94c6ff);
+  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+header {
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+h1 {
+  font-size: 16px;
+  margin: 0;
+}
+output {
+  font-size: 13px;
+  opacity: 0.8;
+}
+input,
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  padding: 6px;
+}
+input {
+  margin: 0 12px;
+  border: 1px solid color-mix(in srgb, CanvasText 30%, transparent);
+}
+ul {
+  list-style: none;
+  overflow: auto;
+  margin: 10px 0 0;
+  padding: 0 8px 12px;
+}
+li:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  padding-left: calc(var(--depth) * 12px);
+}
+button {
+  cursor: pointer;
+  text-align: start;
+}
+button:hover,
+[aria-current] {
+  background: var(--tint);
+}
+[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+button:last-child {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+button:only-child {
+  margin-left: 24px;
+}
+button[aria-expanded] {
+  width: 24px;
+  text-align: center;
+  color: var(--accent);
+}
+small {
+  color: var(--accent);
+  flex: none;
+  font-size: 11px;
+}
