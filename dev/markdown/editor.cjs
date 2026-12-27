@@ -98,18 +98,22 @@ async function main() {
       .find((page) => page.url().endsWith("/src/options.html"));
     await expect(options.locator("#markdown-images")).toBeChecked();
     await expect(options.locator("#markdown-links")).toBeChecked();
+    await expect(options.locator("#markdown-updates")).toBeChecked();
     await expect(options.locator("#markdown-reader")).not.toBeChecked();
     await options.locator('.tab[data-i18n="appearance"]').click();
+    await options.locator("#markdown-updates").uncheck();
     await options.locator("#markdown-reader").check();
     await expect(options.locator("#unsaved")).toBeVisible();
     await options.locator("#save").click();
     await expect(options.locator("#unsaved")).toBeHidden();
     await options.reload();
     await expect(options.locator("#markdown-reader")).toBeChecked();
+    await expect(options.locator("#markdown-updates")).not.toBeChecked();
     const values = {
       markdownImages: false,
       markdownLinks: true,
       markdownReader: true,
+      markdownUpdates: false,
     };
     expect(
       await options.evaluate(
@@ -509,6 +513,8 @@ async function main() {
       document.querySelector("#markdown-panel").click(),
     );
     await expect.poll(panelCount).toBe(1);
+    // The panel context may exist before Chrome delivers onOpened.
+    await expect.poll(() => w.evaluate(() => outlineWindows.size)).toBe(1);
     await toggleOutline();
     await expect.poll(panelCount).toBe(0);
     await outline();

@@ -3,7 +3,7 @@ import { marked } from "./vendor/marked.esm.js";
 const msg = chrome.i18n.getMessage;
 const get = (id) => document.getElementById(id);
 const article = document.querySelector("article");
-const status = document.querySelector("[role=status]");
+const status = document.querySelector("main [role=status]");
 const source = get("source"),
   raw = get("raw"),
   outline = get("outline"),
@@ -49,6 +49,85 @@ source.onclick = () => {
   source.textContent = msg(raw.hidden ? "mdOriginal" : "mdRendered");
   window.scrollTo(0, 0);
 };
+
+function watchVersion(version) {
+  const notice = get("update");
+  const minute = 60000;
+  let active = false,
+    enabled = false,
+    timer,
+    pending,
+    updated = false;
+  let next = Date.now() + minute;
+  function cancel() {
+    clearTimeout(timer);
+    pending?.disconnect();
+    pending = null;
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (!active || !enabled || document.hidden || updated) return cancel();
+    if (!pending) timer = setTimeout(check, Math.max(0, next - Date.now()));
+  }
+  function check() {
+    if (!active || !enabled || document.hidden || updated || pending) return;
+    const channel = (pending = chrome.runtime.connect({
+      name: "readerVersion",
+    }));
+    function finish(data) {
+      if (pending !== channel) return;
+      cancel();
+      const ok =
+        typeof data?.version === "string" && /^\d+$/.test(data.version);
+      updated = ok && data.version !== version;
+      notice.textContent = updated
+        ? msg("mdNewVersion")
+        : ok
+        ? ""
+        : msg("mdUpdateFailed");
+      if (updated) {
+        get("reload").textContent = msg("mdLoadLatest");
+        return;
+      }
+      next = Date.now() + (ok ? minute : 5 * minute);
+      schedule();
+    }
+    channel.onMessage.addListener(finish);
+    channel.onDisconnect.addListener(() => {
+      void chrome.runtime.lastError;
+      finish(null);
+    });
+  }
+  function configure(value) {
+    enabled = value !== false;
+    if (!enabled && !updated) notice.textContent = "";
+    schedule();
+  }
+  chrome.storage.sync
+    .get("markdownUpdates")
+    .then((s) => configure(s.markdownUpdates));
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && changes.markdownUpdates)
+      configure(changes.markdownUpdates.newValue);
+  });
+  // Chrome can keep an inactive extension tab visible to the renderer.
+  async function syncActiveTab() {
+    active = (await chrome.tabs.getCurrent())?.active === true;
+    schedule();
+  }
+  chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    if (windowId !== readerTab.windowId) return;
+    active = tabId === readerTab.id;
+    schedule();
+  });
+  chrome.tabs.onAttached.addListener((tabId) => {
+    if (tabId === readerTab.id) syncActiveTab();
+  });
+  syncActiveTab();
+  document.addEventListener("visibilitychange", schedule);
+  window.addEventListener("pagehide", cancel);
+  window.addEventListener("pageshow", syncActiveTab);
+}
 
 const port = chrome.runtime.connect({ name: "reader" });
 const refs = [];
@@ -248,6 +327,7 @@ port.onMessage.addListener((data) => {
   get("name").textContent = data.name;
   edit.href = data.source;
   edit.hidden = false;
+  if (data.version) watchVersion(data.version);
   raw.textContent = data.text;
   status.textContent = "";
   try {

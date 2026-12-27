@@ -1,4 +1,8 @@
 {
+  "mdCheckUpdates": { "message": "Check for newer versions every 60 seconds while the read-only viewer is visible" },
+  "mdNewVersion": { "message": "A newer version is available on Box" },
+  "mdLoadLatest": { "message": "Load latest version" },
+  "mdUpdateFailed": { "message": "Could not check for updates. Will retry later." },
   "mdOpenSetting": { "message": "Opening Markdown files" },
   "mdDefaultReader": { "message": "Open .md files read-only when clicking their names in a folder" },
   "mdDefaultHint": { "message": "When off, the Box editor opens. Read-only viewing requires a Box API connection and download permission." },

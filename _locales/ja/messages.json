@@ -1,4 +1,8 @@
 {
+  "mdCheckUpdates": { "message": "閲覧専用ビューアの表示中に新しい版を確認する（60 秒ごと）" },
+  "mdNewVersion": { "message": "Box に新しい版があります" },
+  "mdLoadLatest": { "message": "最新版を読み込む" },
+  "mdUpdateFailed": { "message": "更新を確認できません。後で再試行します。" },
   "mdOpenSetting": { "message": "Markdown の開き方" },
   "mdDefaultReader": { "message": "フォルダ一覧で .md のファイル名をクリックしたときに閲覧専用で開く" },
   "mdDefaultHint": { "message": "オフの場合は Box 標準エディタで開きます。閲覧専用には Box API 接続とダウンロード権限が必要です。" },

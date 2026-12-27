@@ -3273,7 +3273,7 @@ test("Markdown を閲覧専用で開き、Box エディタや外部画像にア�
       ["106", "2 MiB"],
     ]) {
       await reader.goto(readerUrl.replace(/102$/, id));
-      await expect(reader.locator("[role=status]")).toContainText(error);
+      await expect(reader.locator("main [role=status]")).toContainText(error);
     }
     await reader.close();
     await page.bringToFront();
@@ -3321,5 +3321,92 @@ test("Markdown を閲覧専用で開き、Box エディタや外部画像にア�
       );
     }
     expect(network).toEqual([]);
+  });
+});
+
+test("閲覧専用ビューアの更新確認は本文を維持し、非表示と無効時には停止する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(() => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.versionChecks = 0;
+      globalThis.downloads = [];
+      globalThis.latest = "1";
+      globalThis.fetch = async (input, options) => {
+        const url = new URL(input);
+        if (options.method && options.method !== "GET") throw Error();
+        if (url.pathname.endsWith("/content")) {
+          const version = url.searchParams.get("version");
+          downloads.push(version);
+          return new Response("# Version " + version);
+        }
+        if (url.searchParams.get("fields") === "id,file_version") {
+          versionChecks++;
+          if (versionChecks === 2) return new Response(null, { status: 429 });
+        }
+        return Response.json({
+          id: "101",
+          name: "README.md",
+          file_version: { id: latest },
+        });
+      };
+    });
+    await page.clock.install();
+    await page.bringToFront();
+    await page.goto(
+      new URL(
+        "reader.html?file=https%3A%2F%2Fapp.box.com%2Ffile%2F101",
+        worker.url(),
+      ).href,
+    );
+    const title = page.locator("article h1");
+    const update = page.locator("#update");
+    const checks = () => worker.evaluate(() => versionChecks);
+    await expect(title).toHaveText("Version 1");
+    await page.clock.fastForward(61000);
+    await expect.poll(checks).toBe(1);
+    await expect(update).toBeEmpty();
+    const other = await page.context().newPage();
+    await other.bringToFront();
+    await expect.poll(() => page.evaluate(async () => (await chrome.tabs.getCurrent()).active)).toBe(false);
+    await page.clock.fastForward(125000);
+    expect(await checks()).toBe(1);
+    // Check the visibility guard independently of the active-tab guard.
+    const setHidden = (hidden) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, "hidden", {
+          configurable: true,
+          value,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, hidden);
+    await setHidden(true);
+    await page.bringToFront();
+    await page.clock.fastForward(125000);
+    expect(await checks()).toBe(1);
+    await setHidden(false);
+    await page.clock.fastForward(100);
+    await expect(update).toContainText("再試行");
+    await page.clock.fastForward(120000);
+    expect(await checks()).toBe(2);
+    await worker.evaluate(() =>
+      chrome.storage.sync.set({ markdownUpdates: false }),
+    );
+    await expect(update).toBeEmpty();
+    await page.clock.fastForward(360000);
+    expect(await checks()).toBe(2);
+    await worker.evaluate(() => {
+      globalThis.latest = "2";
+      return chrome.storage.sync.set({ markdownUpdates: true });
+    });
+    await page.clock.fastForward(1000);
+    await expect(update).toContainText("新しい版");
+    await expect(title).toHaveText("Version 1");
+    await page.clock.fastForward(360000);
+    expect(await checks()).toBe(3);
+    expect(await worker.evaluate(() => downloads)).toEqual(["1"]);
+    await page.getByRole("button", { name: "最新版を読み込む" }).click();
+    await expect(title).toHaveText("Version 2");
+    await expect(update).toBeEmpty();
+    expect(await worker.evaluate(() => downloads)).toEqual(["1", "2"]);
   });
 });

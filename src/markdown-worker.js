@@ -332,8 +332,20 @@ async function connectReader(port) {
   const limit = 2 * 1024 * 1024;
   try {
     const request = await folderRequest(undefined, signal, false);
+    // Each poll has its own port so a suspended MV3 worker can restart
+    // without fetching the document again. The sender URL fixes the file ID.
+    if (port.name === "readerVersion") {
+      const response = await request(
+        getApiEndpoint(source) + "?fields=id,file_version",
+      );
+      const info = await response.json();
+      return send({ version: info.id === id ? info.file_version?.id : null });
+    }
     const info = await (
-      await request(getApiEndpoint(source) + "?fields=id,name,size,permissions")
+      await request(
+        getApiEndpoint(source) +
+          "?fields=id,name,size,permissions,file_version",
+      )
     ).json();
     if (
       info.id !== id ||
@@ -344,7 +356,12 @@ async function connectReader(port) {
     if (info.permissions?.can_download === false)
       return send({ error: "mdReadDenied" });
     if (info.size > limit) return send({ error: "mdReadLimit" });
-    const response = await request(getContentApiEndpoint(source));
+    const version = info.file_version?.id;
+    const suffix =
+      typeof version === "string" && /^\d+$/.test(version)
+        ? "?version=" + version
+        : "";
+    const response = await request(getContentApiEndpoint(source) + suffix);
     let text;
     try {
       const bytes = await markdownBytes(response, limit);
@@ -370,7 +387,7 @@ async function connectReader(port) {
       const result = await lookup(raw, image);
       send({ index, result });
     });
-    send({ name: info.name, text, source });
+    send({ name: info.name, text, source, version: suffix ? version : null });
   } catch (error) {
     send({ error: error.status === 403 ? "mdReadDenied" : "mdFetchError" });
   }
