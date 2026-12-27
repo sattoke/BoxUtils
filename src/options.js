@@ -362,6 +362,8 @@ async function persistOptions(driveRoots, rules) {
       breadcrumbs: byId("row-breadcrumbs").checked,
     },
     detailedDateTime,
+    markdownImages: byId("markdown-images").checked,
+    markdownLinks: byId("markdown-links").checked,
     pathConversionRules,
     badgeSettings,
     diffSettings,
@@ -408,6 +410,8 @@ async function restoreOptions() {
   // 詳細日時表示設定
   document.getElementById("detailed-datetime").checked =
     options.detailedDateTime;
+  byId("markdown-images").checked = options.markdownImages !== false;
+  byId("markdown-links").checked = options.markdownLinks !== false;
 
   // パス変換設定
   const container = document.getElementById("search-replace-container");

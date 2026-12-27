@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8" />
+<style>
+  body {
+    font: 14px system-ui;
+    width: 336px;
+    margin: 16px;
+  }
+  textarea {
+    width: 100%;
+    height: 140px;
+  }
+  button {
+    padding: 6px;
+  }
+</style>
+<strong>BoxUtils Markdown DOM Check v2</strong>
+<p>テスト用 Project のみで実行してください。</p>
+<select id="mode">
+  <option>Preview</option>
+  <option>Split</option>
+  <option>Code</option>
+  <option>Edited</option>
+  <option>Saved</option>
+  <option>Viewer</option>
+  <option>History</option>
+  <option>Shared</option>
+</select>
+<button id="run">調査</button> <button id="save" disabled>JSON 保存</button>
+<p id="status"></p>
+<textarea readonly></textarea>
+<script src="popup.js"></script>

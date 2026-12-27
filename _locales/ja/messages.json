@@ -1,4 +1,7 @@
 {
+  "markdownRelative": { "message": "Markdown 相対パス参照" },
+  "markdownImages": { "message": "相対パスの画像を表示する" },
+  "markdownLinks": { "message": "相対リンクからファイルやフォルダを開く" },
   "optionsTitle": {
     "message": "BoxUtils のオプション"
   },

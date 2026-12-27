@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "version": "0.2.0",
+  "name": "BoxUtils Markdown DOM Check",
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.box.com/*"],
+      "js": ["check.js"],
+      "all_frames": true
+    },
+    {
+      "matches": ["https://*.box.com/*"],
+      "js": ["page.js"],
+      "all_frames": true,
+      "world": "MAIN"
+    }
+  ]
+}

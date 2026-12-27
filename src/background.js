@@ -9,6 +9,8 @@ importScripts("setup-worker.js");
 importScripts("context-menu.js");
 importScripts("diff-worker.js");
 importScripts("folder-worker.js");
+importScripts("markdown-path.js");
+importScripts("markdown-worker.js");
 
 const STORAGE_VERSION = 2;
 
@@ -351,7 +353,7 @@ function makeVersionList(file, versions) {
  *            そのあとアクセストークンを取得することを考えるとやはりこの関数でやった方がいい？
  * @return {string} アクセストークン
  */
-async function getAccessToken(doRefresh = false, step) {
+async function getAccessToken(doRefresh = false, step, interactive = true) {
   // アクセストークンの有効期限は
   // https://ja.developer.box.com/guides/api-calls/permissions-and-errors/expiration/
   // によると60分(3600秒)。
@@ -375,14 +377,14 @@ async function getAccessToken(doRefresh = false, step) {
   }
 
   if (!doRefresh) step?.(chrome.i18n.getMessage("refreshToken"));
-  return refreshAccessToken(step);
+  return refreshAccessToken(step, interactive);
 }
 
 /**
  * アクセストークンのリフレッシュを行う。
  * @return {string} アクセストークン
  */
-async function refreshAccessToken(step) {
+async function refreshAccessToken(step, interactive = true) {
   // 有効期限の切れたアクセストークンを利用して
   // 複数のAPIアクセスが同時に行われた場合などは、
   // そのAPIアクセス一つ一つ毎にリフレッシュの要求が発生して、
@@ -441,6 +443,7 @@ async function refreshAccessToken(step) {
       !refreshToken ||
       Date.now() - refreshDateTime > REFRESH_TOKEN_EXPIRATION_TIME
     ) {
+      if (!interactive) throw new OperationError(chrome.i18n.getMessage("checkAuth"));
       tokenResponse = await getTokensFromAuthorization(
         clientId,
         clientSecret,
@@ -905,6 +908,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
 
 // 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
 chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "markdown") return connectMarkdown(port);
   if (port.name === "folderList") return connectFolderList(port);
   const batch = port.name === "batchCopy";
   if (batch) {

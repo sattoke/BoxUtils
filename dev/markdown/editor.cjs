@@ -1,0 +1,187 @@
+// Run from BoxUtils. Builds a disposable MV3 test extension, with no live Box calls.
+const { chromium, expect } = require("@playwright/test");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "bu-md-"));
+async function main() {
+  const manifest = JSON.parse(fs.readFileSync("manifest.json"));
+  for (const item of ["src", "_locales", "icons"])
+    fs.cpSync(item, path.join(root, item), { recursive: true });
+  fs.writeFileSync(path.join(root, "manifest.json"), JSON.stringify(manifest));
+  const c = await chromium.launchPersistentContext("", {
+    channel: "chromium",
+    headless: true,
+    args: ["--disable-extensions-except=" + root, "--load-extension=" + root],
+  });
+  try {
+    const w = c.serviceWorkers()[0] || (await c.waitForEvent("serviceworker"));
+    const samples = Object.fromEntries(
+      fs
+        .readdirSync(path.join(__dirname, "Project/images"))
+        .map((name) => [
+          name,
+          fs.readFileSync(
+            path.join(__dirname, "Project/images", name),
+            "base64",
+          ),
+        ]),
+    );
+    await w.evaluate(async (samples) => {
+      const paths = Object.keys(samples);
+      globalThis.hits = {};
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (url, options) => {
+        if (options?.method && options.method !== "GET") throw Error();
+        const u = new URL(url);
+        if (u.origin !== "https://api.box.com") throw Error();
+        const p = u.pathname;
+        hits[p] = (hits[p] || 0) + 1;
+        if (p === "/2.0/files/10")
+          return Response.json({
+            id: "10",
+            name: "README.md",
+            parent: { id: "30" },
+            path_collection: { entries: [{ id: "0" }, { id: "30" }] },
+          });
+        if (p === "/2.0/folders/30/items")
+          return Response.json({
+            entries: [
+              { type: "folder", name: "images", id: "31" },
+              { type: "file", name: "notes.md", id: "32" },
+            ],
+          });
+        if (p === "/2.0/folders/31/items")
+          return Response.json({
+            entries: paths.map((name, i) => ({
+              id: String(i + 100),
+              name,
+              type: "file",
+            })),
+          });
+        const name = paths[Number(p.split("/")[3]) - 100];
+        if (!name || !p.endsWith("/content")) throw Error();
+        if (name === "alternate.png")
+          await new Promise((done) => setTimeout(done, 500));
+        return new Response(
+          Uint8Array.from(atob(samples[name]), (x) => x.charCodeAt(0)),
+        );
+      };
+    }, samples);
+    await expect
+      .poll(() =>
+        c.pages().some((page) => page.url().endsWith("/src/options.html")),
+      )
+      .toBe(true);
+    const options = c
+      .pages()
+      .find((page) => page.url().endsWith("/src/options.html"));
+    await expect(options.locator("#markdown-images")).toBeChecked();
+    await expect(options.locator("#markdown-links")).toBeChecked();
+    const values = { markdownImages: false, markdownLinks: true };
+    expect(
+      await options.evaluate(
+        (data) => portableSettings(JSON.parse(JSON.stringify(data))),
+        values,
+      ),
+    ).toEqual(values);
+    const p = await c.newPage();
+    const html = `<meta charset="utf-8"><div class="MarkdownPreviewContent"><div class="MarkdownPreviewContent-editor">
+    <div class="ProseMirror" contenteditable="true"><div class="cm-editor"><div class="cm-content"><div class="cm-line">![BU-MD-D](images/architecture.png)</div></div></div></div>
+    <div class="ProseMirror ProseMirror-example-setup-style" contenteditable="true" id="preview">
+    <p><span data-image-placeholder contenteditable="false" title="BU-MD-D (images/architecture.png)" aria-label="Image not loaded: BU-MD-D (images/architecture.png)"><span></span><span class="markdown-editor-image-placeholder__label">BU-MD-D</span><button>Load Image</button></span><img alt=""></p>
+    <p><a id="file" href="./notes.md#heading">Notes</a><a href="./images/" id="folder">Folder</a><a href="https://example.org">outside</a></p>
+    </div></div></div>`;
+    await c.route("https://app.box.com/**", (r) =>
+      r.fulfill({ contentType: "text/html", body: html }),
+    );
+    await p.goto("https://app.box.com/file/10");
+    const spot = p.locator("[data-image-placeholder]");
+    const visual = () =>
+      spot.evaluate((n) => getComputedStyle(n, "::before").backgroundImage);
+    const markup = () => p.locator(".MarkdownPreviewContent").innerHTML();
+    const original = await markup();
+    await expect.poll(visual).toContain("blob:");
+    expect(await markup()).toBe(original);
+    const originalURL = await visual();
+    const change = async (
+      path,
+      label = "BU-MD-D",
+      status = "Image not loaded: ",
+    ) =>
+      spot.evaluate(
+        (n, [path, label, status]) => {
+          n.querySelector(
+            ".markdown-editor-image-placeholder__label",
+          ).textContent = label;
+          n.title = label + " (" + path + ")";
+          n.setAttribute("aria-label", status + n.title);
+        },
+        [path, label, status],
+      );
+    await change("./images/alternate.png", "BU-MD-A");
+    await expect.poll(visual).toBe("none");
+    await expect.poll(visual).toContain("blob:");
+    await change("https://example.org/images/architecture.png");
+    await expect.poll(visual).toBe("none");
+    await change("./images/alternate.png", "BU-MD-A");
+    await p.waitForTimeout(250);
+    await change("./images/demo.webp", "図 (1)", "未読み込み: ");
+    await expect.poll(visual).toContain("blob:");
+    const next = await visual();
+    expect(next).not.toBe(originalURL);
+    await p.waitForTimeout(600);
+    expect(await visual()).toBe(next);
+    await change("./images/missing.png");
+    await expect.poll(visual).toBe("none");
+    await change("images/architecture.png");
+    await expect.poll(visual).toContain("blob:");
+    expect(await markup()).toBe(original);
+    const settings = (images, links) =>
+      w.evaluate(
+        ([markdownImages, markdownLinks]) =>
+          chrome.storage.sync.set({ markdownImages, markdownLinks }),
+        [images, links],
+      );
+    await settings(false, false);
+    await expect.poll(visual).toBe("none");
+    const hits = () => w.evaluate(() => globalThis.hits);
+    const before = await hits();
+    const baseline = await p.evaluate(() => document.adoptedStyleSheets.length);
+    await change("./images/demo.gif");
+    await p.waitForTimeout(400);
+    expect(await hits()).toEqual(before);
+    await settings(true, true);
+    await expect.poll(visual).toContain("blob:");
+    await p.evaluate(() => {
+      window.view = document.querySelector("#preview");
+      view.remove();
+    });
+    await expect
+      .poll(() => p.evaluate(() => document.adoptedStyleSheets.length))
+      .toBe(baseline);
+    await p.evaluate(() =>
+      document.querySelector(".MarkdownPreviewContent-editor").append(view),
+    );
+    await expect.poll(visual).toContain("blob:");
+    await p.evaluate(() => history.pushState({}, "", "/folder/31"));
+    await expect.poll(visual).toBe("none");
+    await p.evaluate(() => history.pushState({}, "", "/file/10"));
+    await expect.poll(visual).toContain("blob:");
+    const opening = c.waitForEvent("page", { timeout: 3000 });
+    await p.locator("#folder").click({ modifiers: ["Control"] });
+    const tab = await opening;
+    await tab.waitForURL("https://app.box.com/folder/31", { timeout: 3000 });
+    await tab.close();
+    await p.locator("#file").click();
+    await p.waitForURL("https://app.box.com/file/32#heading", {
+      timeout: 3000,
+    });
+    console.log(
+      "MV3 editor isolation, images, links, edits, mode changes and options passed",
+    );
+  } finally {
+    await c.close();
+  }
+}
+main().finally(() => fs.rmSync(root, { recursive: true, force: true }));

@@ -1,0 +1,55 @@
+# Markdown 相対参照の技術検証
+
+このディレクトリは開発用。本体の実装は src/markdown*.js。新エディタの通常ファイル表示で相対画像を確認済み。DOM の取得は [調査手順](調査手順.md) を参照。
+
+## 対象の切り分け
+
+[新エディタの発表](https://blog.box.com/introducing-box-markdown-editor) では一覧・検索からの .md の起動と Code、Preview、Split が案内されている。[一般のプレビュー](https://support.box.com/hc/en-us/articles/360044195013-Introducing-Box-Preview) や [従来の相対リンク](https://community.box.com/support-forum-47/relative-path-of-markdown-file-preview-on-box-4468)、[画像の報告](https://community.box.com/support-forum-47/markdown-preview-and-images-from-box-5281) からは、閲覧専用・共有・過去版で旧 Markdown レンダラーが現在も使われているか確定できない。旧方式専用の実装は保留。共有 URL や過去版を現行ファイル扱いしない。
+
+## 実機の第1回調査
+
+通常の /file/数字 で Preview・Split・Edited はいずれもトップ文書の .MarkdownPreviewContent 内の .MarkdownPreviewContent-editor 配下に編集可能な .ProseMirror がある。iframe と開いた Shadow DOM は検出されなかった。Preview と Split のルートの一時番号は異なり、Split と Edited は同じ番号。内部レンダラーの同一性や保存前後の置換タイミングは未確定。Code は対象参照が0件。
+
+各表示で可視の a が11件。相対9件、外部1件、ページ内1件。href 属性には相対値があり、プロパティは同一オリジンの絶対 URL。代替テキスト一致の img は0件。画像自体が削除されたとは限らない。Edited は自動保存後の可能性がある。編集領域の href や src の変更が自動保存される危険があるので view.js はここに直接適用しない。リンクは元属性に触れない操作時の解決、画像は編集領域外での補助表示を検討する。
+
+第2版はテスト文書の要素構造、既知の目印、画像属性の種類とページ側の Blob 復号結果を追加する。ページ側からの応答は参考値で認可判断には使わない。模擬確認は node dev/markdown/probe.test.cjs を実行。
+
+## 試作の構成
+
+- src/markdown-path.js がパスを検証し、src/markdown-worker.js が API を呼ぶ。src/background.js の ID 抽出とエンドポイント生成、src/web-path.js の folderRequest と folderPages を使用。ファイルの parent と path_collection から出発し、階層ごとに一覧を最後まで取得する。NFC と小文字化後に一意でない項目や祖先を確認できない上位参照は解決しない。クエリ付き、先頭 /、不正なエスケープ、エンコードしたパス区切りは扱わない。例は Project/README.md を参照。
+- view.js は呼び出し元が指定する描画専用領域に限定した試作。src / href の元属性、ノードと処理の同一性を確認し、変更を120msまとめる。停止時には属性を戻して Blob URL を解放する。実際の Box の領域を推測する処理は含まない。
+- 最大3並列で保留128件。文書別メモリに一覧等32件、画像4件まで。正常結果30秒、失敗3秒、429後60秒休止。再要求時に再評価し、表示中の結果を定期更新する機能はない。1フォルダ2万項目、1画像5 MiB までの試験値。既存の永続バッジキャッシュへは書き込まない。
+- [元画像取得](https://developer.box.com/reference/get-files-id-content/) の結果を想定し、署名を確認して PNG、JPEG、GIF、WebP のバイトだけを JSON 通信する。SVG・HTML は画像として扱わない。Service Worker では [Blob URL を作成できない](https://developer.mozilla.org/en-US/docs/Web/API/URL/createObjectURL_static) ので Content Script 側で生成する。Data URL の長い文字列や期限付きの署名 URL を DOM に置かず、変換待ちのある Box 表現も初期候補から外した。実際のリダイレクト先・権限・ダウンロード制限は未検証。
+- [実行環境による CSP の差](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts) に注意。隔離環境でのデコード成功だけではページ側の許可を確認できない。browser.cjs はテスト専用の MAIN スクリプトで無害な1ピクセルだけを検査し、img-src 'none' なら画像の解決を行わない。本体でページからのイベントを認可の根拠にしてはいけない。Box の実 CSP を確認して方式を決定する。
+
+## 実行
+
+BoxUtils 直下で次を実行する。
+
+```sh
+node --test dev/markdown/resolve.test.cjs
+node dev/markdown/browser.cjs
+node dev/markdown/editor.cjs
+npm test
+```
+
+browser.cjs は一時フォルダ内の拡張機能と一時プロファイルを使用する。対象は人工的に用意した描画専用領域で、Box API 応答と認証は模擬。認証済み Box の動作を証明するテストではない。検証専用メッセージやテスト用フレーム判定を製品へ流用しない。
+
+## 第2回調査と本体での検証
+
+Preview と Split は .MarkdownPreviewContent-editor 内の .ProseMirror.ProseMirror-example-setup-style、Code と Split の入力側は別の .ProseMirror 内の .cm-editor。画像8件は編集不可の span[data-image-placeholder] と Load Image ボタン。後続の img には src がない。HTML の例はテキストになっている。第2版の pageBlob は3モードとも true。これはページ内の試験用 Blob の復号結果であり、本体による表示の確認ではない。
+
+src/markdown.js は title と aria-label の両方から同じ相対画像パスが一意に取れる場合に限定し、画面に近づいたときに取得する。実機で title が `BU-MD-A (./images/alternate.png)` と `BU-MD-D (images/architecture.png)`、aria-label が両方とも `Image not loaded: ` に続いて title 全体を含むことを確認した。表示ラベルと外側の括弧を除いてパスを取得する。状態文の言語には依存しない。editor.cjs でこの2件を再現する。CSS の疑似要素を使い、元の属性や子要素は変更しない。リンクは元の href を残してクリック時に遷移する。認証の自動更新時に対話が必要な場合は処理を中止する。開発者ツールの詳細ログで [BoxUtils Markdown] を確認できる。ファイル名や URL は記録しない。
+
+### Preview と Split の実機スクリーンショットでの確認結果
+
+両モードで A は変更後の赤い alternate.png、D は青い architecture.png。G は日本語と空白を含む JPEG、H は WebP、I はオレンジ色の 1×1 GIF。I は原寸のスクリーンショットで 4 枚とも該当位置に #E05A14 の画素が 1 個あることを確認した。P の参照形式と R のリンク内画像も表示された。J の欠損画像は Box の Load Image が残り、Q の HTML はテキスト表示。Split の入力欄には元の相対パスが残っている。
+
+その後の実機操作で相対リンクから正常に移動できたとの報告を受けた。クリック方法別の結果や見出し位置への移動は個別に記録していない。追加の実機確認では、閲覧とモード切り替えだけで版番号や更新日時が変わらないこと、Split での画像パスの変更・削除・取り消しが表示に反映されること、自動保存後の再読み込みでも原文の相対パスと表示が保たれることが報告された。設定をオフにしてから再びオンにする操作も、ページを再読み込みせずに反映された。
+
+### 実機確認手順
+
+1. テスト用プロファイルに本体を読み込み、Box API に接続する。既存の Project/README.md の版番号と共有状態を記録する。調査用拡張機能は不要。
+2. フォルダから開き Preview と Split で A、D、G、H、I、P、R の画像を確認する。J は元のまま。Q は HTML のテキスト。L と M は Box の挙動のまま。画像が出なければ A と D の title と aria-label の書式をテスト文書だけで確認する。
+3. B は docs/design.md、C は docs、E は直下の notes.md。design.md の C と D が別ファイルを開くことも確認する。戻る操作、Code からの切り替え、オプションの両チェックの変更を試す。閲覧だけでは版番号や共有状態が変わらないことを確認する。
+4. 編集テストはコピー上で行う。Split で A の参照を alternate.png と architecture.png の間で切り替え、削除・再追加する。保存後に Code で Blob URL や Box URL が混入していないことを確認する。Box 自身の自動保存による版の追加とは区別する。

@@ -53,12 +53,13 @@ async function clipboardDrivePath(text, step) {
   return parts;
 }
 
-async function folderRequest(step, signal) {
-  let token = await getAccessToken(false, step);
+async function folderRequest(step, signal, interactive = true) {
+  let token = await getAccessToken(false, step, interactive);
   return async (endpoint) => {
     const get = () =>
       boxRequest(endpoint, {
-        signal,
+        signal: interactive ? signal : AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+        cache: interactive ? "default" : "no-store",
         headers: { Authorization: "Bearer " + token },
       });
     try {
@@ -66,7 +67,7 @@ async function folderRequest(step, signal) {
     } catch (error) {
       if (signal?.aborted || error.status !== 401) throw error;
       step?.(chrome.i18n.getMessage("refreshToken"), "HTTP 401");
-      token = await getAccessToken(true, step);
+      token = await getAccessToken(true, step, interactive);
       return get();
     }
   };
