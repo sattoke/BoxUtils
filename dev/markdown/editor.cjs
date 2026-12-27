@@ -215,6 +215,63 @@ async function main() {
     await expect.poll(visual).toBe("none");
     await p.evaluate(() => history.pushState({}, "", "/file/10"));
     await expect.poll(visual).toContain("blob:");
+    const menu = p.getByRole("group", {
+      name: /BoxUtils (link menu|のリンクメニュー)/,
+    });
+    const right = { button: "right" };
+    await c.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: "https://app.box.com",
+    });
+    await p.bringToFront();
+    await p.locator("#file").click(right);
+    await expect(menu).toBeVisible();
+    await expect(menu.locator("header")).toContainText("BoxUtils");
+    await expect(menu.locator("section strong")).toHaveText([
+      /Relative path|相対パス/,
+      /Destination|リンク先/,
+    ]);
+    await expect(menu.locator("footer")).toContainText("Shift");
+    await expect(menu.locator("section div")).toHaveText("./notes.md#heading");
+    await expect(menu.locator("section small")).toContainText("Chrome");
+    const nativeLink = menu.getByRole("link");
+    await expect(nativeLink).toHaveText("https://app.box.com/file/32#heading");
+    await expect(nativeLink).toHaveAttribute(
+      "href",
+      "https://app.box.com/file/32#heading",
+    );
+    await nativeLink.click(right);
+    await expect(menu).toBeVisible();
+    await menu
+      .getByRole("button", { name: /Copy link URL|リンク先の URL をコピー/ })
+      .click();
+    expect(await p.evaluate(() => navigator.clipboard.readText())).toBe(
+      "https://app.box.com/file/32#heading",
+    );
+    await expect(menu).toHaveCount(0);
+    expect(await markup()).toContain('href="./notes.md#heading"');
+    await p.locator("#folder").click(right);
+    const newTab = c.waitForEvent("page", { timeout: 3000 });
+    await menu
+      .getByRole("button", { name: /Open in new tab|新しいタブで開く/ })
+      .click();
+    const folder = await newTab;
+    await folder.waitForURL("https://app.box.com/folder/31", { timeout: 3000 });
+    await folder.close();
+    await p.locator("#file").click({ ...right, modifiers: ["Shift"] });
+    await expect(menu).toHaveCount(0);
+    await p.locator("#file").click(right);
+    await p.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await p.locator("#file").click(right);
+    await p
+      .locator("#file")
+      .evaluate((a) => a.setAttribute("href", "./missing.md"));
+    await expect(menu).toHaveCount(0);
+    await p
+      .locator("#file")
+      .evaluate((a) => a.setAttribute("href", "./notes.md#heading"));
+    await p.locator("a[href^='https:']").click(right);
+    await expect(menu).toHaveCount(0);
     const opening = c.waitForEvent("page", { timeout: 3000 });
     await p.locator("#folder").click({ modifiers: ["Control"] });
     const tab = await opening;

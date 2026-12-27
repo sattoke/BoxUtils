@@ -392,6 +392,125 @@
         else void apply(node, r);
       }
     }
+    // Keep native href and selection inside ProseMirror untouched.
+    let dismiss;
+    function contextMenu(event) {
+      dismiss?.();
+      if (
+        !event.isTrusted ||
+        event.shiftKey ||
+        !valid() ||
+        event.target.closest("button")
+      )
+        return;
+      const link = event.target.closest("a");
+      const record = records.get(link);
+      if (!record?.url) return;
+      const current = () =>
+        valid() &&
+        root.contains(link) &&
+        records.get(link) === record &&
+        read(link) === record.raw;
+      if (!current()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      const style = new CSSStyleSheet();
+      style.replaceSync(`
+        [popover]{position:fixed;inset:auto;margin:0;padding:5px;max-width:calc(100vw - 26px);
+          border:1px solid #8291a455;border-radius:10px;background:Canvas;color:CanvasText;
+          color-scheme:light dark;font:14px/1.4 system-ui;box-shadow:0 6px 24px #0003}
+        [popover]{width:310px;max-height:calc(100vh - 26px);overflow:auto;overflow-wrap:anywhere}
+        header{font-weight:600;padding:6px 12px}
+        section{margin:4px 0;padding:0 12px 10px;border-block:1px solid #8291a455}
+        strong,small,footer{display:block;font-size:12px;opacity:.82}
+        strong{margin:9px 0 2px}
+        small{margin-top:4px}
+        footer{margin-top:5px;border-top:1px solid #8291a455;padding:8px 12px 4px}
+        a{color:LinkText;text-underline-offset:2px}
+        button{box-sizing:border-box;text-decoration:none;display:flex;align-items:center;gap:9px;padding:9px 12px;border:0;border-radius:6px;
+          width:100%;font:inherit;color:inherit;background:none;text-align:left;cursor:pointer}
+        :is(button,a):is(:hover,:focus-visible){background:rgba(60,133,226,.16)}
+      `);
+      shadow.adoptedStyleSheets = [style];
+      const panel = document.createElement("div");
+      panel.popover = "auto";
+      panel.setAttribute("role", "group");
+      const heading = document.createElement("header");
+      heading.textContent = chrome.i18n.getMessage("markdownLinkMenu");
+      panel.setAttribute("aria-label", heading.textContent);
+      const details = document.createElement("section");
+      const pathLabel = document.createElement("strong");
+      pathLabel.textContent = chrome.i18n.getMessage("markdownPathLabel");
+      const path = document.createElement("div");
+      path.dir = "auto";
+      path.textContent = record.raw;
+      const destination = document.createElement("strong");
+      destination.textContent = chrome.i18n.getMessage("markdownDestination");
+      const linkUrl = document.createElement("a");
+      linkUrl.dir = "ltr";
+      linkUrl.href = linkUrl.textContent = record.url;
+      linkUrl.target = "_blank";
+      linkUrl.rel = "noopener";
+      const hint = document.createElement("small");
+      hint.textContent = chrome.i18n.getMessage("markdownNativeBox");
+      details.append(pathLabel, path, destination, linkUrl, hint);
+      panel.append(heading, details);
+      let timeout;
+      const close = () => {
+        clearTimeout(timeout);
+        if (dismiss === close) dismiss = null;
+        host.remove();
+      };
+      dismiss = close;
+      panel.ontoggle = (e) => {
+        if (e.newState === "closed") close();
+      };
+      // Keep the native link outside the editable Markdown.
+      linkUrl.onclick = (e) => {
+        if (!e.isTrusted || dismiss !== close || !current()) e.preventDefault();
+        setTimeout(close, 0);
+      };
+      const open = document.createElement("button");
+      open.textContent = chrome.i18n.getMessage("markdownOpenTab");
+      addIcon(open, "external", 17);
+      open.onclick = (e) => {
+        if (!e.isTrusted || dismiss !== close || !current()) return close();
+        window.open(record.url, "_blank", "noopener");
+        close();
+      };
+      const copy = document.createElement("button");
+      copy.textContent = chrome.i18n.getMessage("markdownCopyUrl");
+      addIcon(copy, "pathCopy", 17);
+      copy.onclick = async (e) => {
+        if (!e.isTrusted || dismiss !== close || !current()) return close();
+        try {
+          await navigator.clipboard.writeText(record.url);
+          copy.textContent = chrome.i18n.getMessage("copied");
+          timeout = setTimeout(close, 800);
+        } catch {
+          copy.textContent = chrome.i18n.getMessage("copyError");
+        }
+      };
+      const footer = document.createElement("footer");
+      footer.textContent = chrome.i18n.getMessage("markdownNativeOriginal");
+      panel.append(open, copy, footer);
+      shadow.append(panel);
+      document.body.append(host);
+      panel.showPopover();
+      panel.style.left =
+        Math.max(
+          4,
+          Math.min(event.clientX, innerWidth - panel.offsetWidth - 6),
+        ) + "px";
+      panel.style.top =
+        Math.max(
+          4,
+          Math.min(event.clientY, innerHeight - panel.offsetHeight - 6),
+        ) + "px";
+      open.focus({ preventScroll: true });
+    }
     function click(event) {
       if (
         !event.isTrusted ||
@@ -438,7 +557,11 @@
         window.open(r.url, "_blank", "noopener");
       else location.assign(r.url);
     }
-    const observer = new MutationObserver(schedule);
+    root.addEventListener("contextmenu", contextMenu, true);
+    const observer = new MutationObserver(() => {
+      dismiss?.();
+      schedule();
+    });
     observer.observe(root, {
       childList: true,
       subtree: true,
@@ -457,6 +580,8 @@
       update,
       close() {
         closed = true;
+        dismiss?.();
+        root.removeEventListener("contextmenu", contextMenu, true);
         observer.disconnect();
         near.disconnect();
         for (const type of ["click", "auxclick"])

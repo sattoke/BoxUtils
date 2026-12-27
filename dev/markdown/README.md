@@ -53,3 +53,7 @@ src/markdown.js は title と aria-label の両方から同じ相対画像パス
 2. フォルダから開き Preview と Split で A、D、G、H、I、P、R の画像を確認する。J は元のまま。Q は HTML のテキスト。L と M は Box の挙動のまま。画像が出なければ A と D の title と aria-label の書式をテスト文書だけで確認する。
 3. B は docs/design.md、C は docs、E は直下の notes.md。design.md の C と D が別ファイルを開くことも確認する。戻る操作、Code からの切り替え、オプションの両チェックの変更を試す。閲覧だけでは版番号や共有状態が変わらないことを確認する。
 4. 編集テストはコピー上で行う。Split で A の参照を alternate.png と architecture.png の間で切り替え、削除・再追加する。保存後に Code で Blob URL や Box URL が混入していないことを確認する。Box 自身の自動保存による版の追加とは区別する。
+
+### 相対リンクの右クリック
+
+Preview と Split で B を右クリックし、元のパスと 2 つの操作が出ること、コピーした URL の末尾が `#architecture` になることを確認する。「リンク先」に表示された URL を右クリックしたときの Chrome 標準メニューでは、リンクのアドレスが解決済みの Box URL になることを確認する。C は新しいタブに docs フォルダが開く。リンク内画像 R でも同じメニューを確認する。Esc で閉じ、Shift＋右クリック、外部リンク L、アンカー M、リンク設定オフでは専用メニューが出ないことを確認する。Code View の原文に変更がないことも確認する。
