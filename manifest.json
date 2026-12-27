@@ -27,7 +27,16 @@
       "open_in_tab": true
     },
     "commands": {
+      "toggle-preview-controls": {
+        "suggested_key": {
+          "default": "Alt+Shift+H"
+        },
+        "description": "__MSG_cmdPreviewControls__"
+      },
       "toggle-outline": {
+        "suggested_key": {
+          "default": "Alt+Shift+M"
+        },
         "description": "__MSG_cmdOutline__"
       },
       "copy-default": {
@@ -43,15 +52,9 @@
         "description": "__MSG_cmdFolder__"
       },
       "open-file": {
-        "suggested_key": {
-          "default": "Alt+Shift+F"
-        },
         "description": "__MSG_cmdFile__"
       },
       "clipboard-folder": {
-        "suggested_key": {
-          "default": "Alt+Shift+V"
-        },
         "description": "__MSG_cmdPaste__"
       }
     },

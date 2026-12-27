@@ -134,7 +134,38 @@ function showLinkFeedback({ message, error, started }) {
   dismissFeedback = dismiss;
 }
 
+// Keep Box in charge of its hover timer and fullscreen layout. The sheet
+// survives control re-renders and can be removed without restoring inline CSS.
+let previewSheet;
+let previewPath;
+function restorePreviewControls() {
+  if (!previewSheet) return;
+  const index = document.adoptedStyleSheets.indexOf(previewSheet);
+  if (index >= 0) document.adoptedStyleSheets.splice(index, 1);
+  previewSheet = null;
+  window.navigation?.removeEventListener("currententrychange", previewRoute);
+  window.removeEventListener("pagehide", restorePreviewControls);
+}
+function previewRoute() {
+  if (location.pathname !== previewPath) restorePreviewControls();
+}
+function togglePreviewControls() {
+  if (previewSheet) return restorePreviewControls();
+  previewPath = location.pathname;
+  previewSheet = new CSSStyleSheet();
+  previewSheet.replaceSync(".bp-ControlsLayer { visibility: hidden !important; }");
+  document.adoptedStyleSheets.push(previewSheet);
+  window.navigation?.addEventListener("currententrychange", previewRoute);
+  window.addEventListener("pagehide", restorePreviewControls);
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.method === "previewControls" || request.method === "togglePreviewControls") {
+    if (!previewSheet && !document.querySelector(".bp-ControlsLayer")) return;
+    if (request.method === "togglePreviewControls") togglePreviewControls();
+    sendResponse({ hidden: Boolean(previewSheet) });
+    return;
+  }
   if (request.method === "linkFeedback") {
     showLinkFeedback(request);
     sendResponse({ ok: true });

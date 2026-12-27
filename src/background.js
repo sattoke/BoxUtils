@@ -1280,6 +1280,12 @@ if (chrome.sidePanel?.onClosed) {
 // Deliver only to an open popup. Never queue an action for the next toolbar click.
 async function runShortcut(command, tab) {
   if (!tab?.id) return;
+  if (command === "toggle-preview-controls") {
+    if (!boxPage(tab.url)) return;
+    // A preview may be in a Box frame. Only frames with controls respond.
+    await chrome.tabs.sendMessage(tab.id, { method: "togglePreviewControls" }).catch(() => {});
+    return;
+  }
   if (command === "toggle-outline") {
     if (!chrome.sidePanel?.open) return;
     const windowId = tab.windowId;

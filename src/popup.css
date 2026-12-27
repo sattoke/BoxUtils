@@ -61,6 +61,11 @@ h2 {
   flex: none;
 }
 
+#preview-controls:not([hidden]) {
+  margin-top: 6px;
+  flex: none;
+}
+#preview-controls:not([hidden]),
 #markdown-tools button,
 #source-card button,
 .open_type,

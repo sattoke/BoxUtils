@@ -330,6 +330,27 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 showSource();
 
+async function showPreviewControls() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab?.id || !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url)) return;
+  const send = (method) =>
+    chrome.tabs.sendMessage(tab.id, { method }).catch(() => null);
+  const button = document.getElementById("preview-controls");
+  const label = button.querySelector("span");
+  function update(state) {
+    button.hidden = !state;
+    if (state) label.textContent = chrome.i18n.getMessage(
+      state.hidden ? "restorePreviewControls" : "hidePreviewControls",
+    );
+  }
+  const state = await send("previewControls");
+  if (!state) return;
+  addIcon(button, "appearance");
+  update(state);
+  button.onclick = async () => update(await send("togglePreviewControls"));
+}
+showPreviewControls();
+
 async function showMarkdownTools() {
   const [tab] = await chrome.tabs.query({
     active: true,

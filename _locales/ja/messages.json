@@ -1,4 +1,7 @@
 {
+  "cmdPreviewControls": { "message": "Box プレビューの下部操作パネルを表示／非表示" },
+  "hidePreviewControls": { "message": "下部の操作パネルを隠す" },
+  "restorePreviewControls": { "message": "下部の操作パネルを標準表示に戻す" },
   "cmdOutline": { "message": "Markdown 目次のサイドパネルを開く／閉じる" },
   "mdPanel": { "message": "サイドパネルで目次を開く" },
   "mdPanelWait": { "message": "Box の Markdown を Preview または Split で開いてください。" },

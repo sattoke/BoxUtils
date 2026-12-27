@@ -1,4 +1,7 @@
 {
+  "cmdPreviewControls": { "message": "Toggle the Box preview toolbar" },
+  "hidePreviewControls": { "message": "Hide preview toolbar" },
+  "restorePreviewControls": { "message": "Restore preview toolbar" },
   "cmdOutline": { "message": "Toggle the Markdown outline side panel" },
   "mdPanel": { "message": "Open outline in side panel" },
   "mdPanelWait": { "message": "Open a Box Markdown file in Preview or Split view." },

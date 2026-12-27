@@ -1196,6 +1196,44 @@ test("Box の差分ボタンを SVG から閉じると選択が解除される",
   });
 });
 
+test("プレビュー操作パネルをポップアップとショートカットで切り替える", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/101");
+    const empty = await openPopup();
+    await expect(empty.locator("#preview-controls")).toBeHidden();
+    await empty.close();
+    await page.evaluate(() => {
+      document.body.innerHTML = '<main>slide</main><div class="bp-ControlsLayer bp-is-visible"><button>Zoom</button></div>';
+    });
+    const popup = await openPopup();
+    const action = popup.locator("#preview-controls");
+    const zoom = page.locator(".bp-ControlsLayer button");
+    await expect(action).toContainText("隠す");
+    await action.dispatchEvent("click");
+    await expect(action).toContainText("標準表示");
+    await expect(zoom).toHaveCSS("visibility", "hidden");
+    await expect(page.locator("main")).toBeVisible();
+    await page.evaluate(() => {
+      const layer = document.querySelector(".bp-ControlsLayer");
+      layer.replaceWith(layer.cloneNode(true));
+      history.pushState({}, "", "?page=2");
+    });
+    await expect(zoom).toHaveCSS("visibility", "hidden");
+    await popup.close();
+    const toggle = () => worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      await runShortcut("toggle-preview-controls", tab);
+    });
+    await page.bringToFront();
+    await toggle();
+    await expect(zoom).toBeVisible();
+    await toggle();
+    await expect(zoom).toHaveCSS("visibility", "hidden");
+    await page.evaluate(() => history.pushState({}, "", "/file/102"));
+    await expect(zoom).toBeVisible();
+  });
+});
+
 test("コピーの表示、幅、既定、ショートカットは同じ設定を使う", async () => {
   await withExtension(async ({ worker, page, openPopup }) => {
     await worker.evaluate(() =>
@@ -1209,7 +1247,21 @@ test("コピーの表示、幅、既定、ショートカットは同じ設定�
     const options = await page.context().newPage();
     await options.goto(new URL("options.html", worker.url()).href);
     await options.locator('.tab[data-i18n="pathCopy"]').click();
-    await expect(options.locator("#key-list dt")).toHaveCount(4);
+    await expect(options.locator("#key-list dt")).toHaveCount(6);
+    const shortcuts = await worker.evaluate(async () =>
+      Object.fromEntries(
+        (await chrome.commands.getAll()).map(({ name, shortcut }) => [name, shortcut]),
+      ),
+    );
+    expect(shortcuts).toMatchObject({
+      "copy-default": "Alt+Shift+Y",
+      "open-folder": "Alt+Shift+O",
+      "toggle-outline": "Alt+Shift+M",
+      "toggle-preview-controls": "Alt+Shift+H",
+      "open-file": "",
+      "clipboard-folder": "",
+    });
+    await expect(options.locator("#key-list")).toContainText("下部操作パネル");
     const rows = options.locator(".copy-setting");
     for (const toggle of await rows.locator(".toggle").all())
       await toggle.click();
