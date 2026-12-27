@@ -77,3 +77,13 @@ Preview と Split で B を右クリックし、元のパスと 2 つの操作�
 模擬画面の撮影には BoxUtils 直下で `MARKDOWN_REPORT_SHOT=docs/markdown-link-check.png npm run test:markdown` を使う。日本語の画像を更新する際は Chrome の表示言語を確認する。
 
 利用者から Project/README.md を使ったリンク切れチェックの実機確認で問題はなかったとの報告を受けた。
+
+### Markdown 目次
+
+`src/markdown-dialog.js` に目次とリンク検査のダイアログ、本文への移動処理をまとめた。プレビュー内にある h1〜h6 を文書順に読み、見出しノードを直接参照する。編集領域に ID を設定しない。見出しの監視は目次を開いている間に限る。画像・リンクの補正が無効でも目次は利用できる。
+
+1. テスト用に `Project/outline.md` だけを Box に追加する。Preview と Split でポップアップから目次を開く。見出しが 11 件あり、コードブロック内の行が入っていないことを確認する。
+2. 「認証」を検索し、H4 からは「1 件目」、H3 からは「2 件目」の本文に移動することを確認する。「ａｐｉ」から Enter で「API 仕様」へ移動する。最後の H6 も確認する。
+3. Code のみの画面ではボタンが出ないこと、閲覧だけで原文や版番号が変わらないことを確認する。
+
+模擬画面の撮影は BoxUtils 直下の `MARKDOWN_OUTLINE_SHOT=docs/markdown-outline.png npm run test:markdown` で行う。ダークテーマ用の保存先は `MARKDOWN_DARK_SHOT`、ポップアップは `MARKDOWN_POPUP_SHOT` で指定できる。

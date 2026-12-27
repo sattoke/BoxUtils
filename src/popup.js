@@ -330,7 +330,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 showSource();
 
-async function showMarkdownCheck() {
+async function showMarkdownTools() {
   const [tab] = await chrome.tabs.query({
     active: true,
     lastFocusedWindow: true,
@@ -342,23 +342,29 @@ async function showMarkdownCheck() {
     )
   )
     return;
-  const send = (run) =>
+  const send = (method) =>
     chrome.tabs
       .sendMessage(
         tab.id,
-        { method: "markdownCheck", path: new URL(tab.url).pathname, run },
+        { method, path: new URL(tab.url).pathname },
         { frameId: 0 },
       )
       .catch(() => false);
-  if (!(await send(false))) return;
-  const button = document.getElementById("markdown-check");
-  addIcon(button, "link");
-  button.hidden = false;
-  button.onclick = async () => {
-    if (await send(true)) return window.close();
-    const notice = document.getElementById("notice");
-    notice.textContent = chrome.i18n.getMessage("mdNoPreview");
-    notice.hidden = false;
-  };
+  const tools = await send("markdownTools");
+  if (!tools) return;
+  function action(id, method, icon) {
+    const button = document.getElementById(id);
+    addIcon(button, icon);
+    button.hidden = false;
+    button.onclick = async () => {
+      if (await send(method)) return window.close();
+      const notice = document.getElementById("notice");
+      notice.textContent = chrome.i18n.getMessage("mdNoPreview");
+      notice.hidden = false;
+    };
+  }
+  action("markdown-outline", "markdownOutline", "guide");
+  if (tools.check) action("markdown-check", "markdownCheck", "link");
+  document.getElementById("markdown-tools").hidden = false;
 }
-showMarkdownCheck();
+showMarkdownTools();

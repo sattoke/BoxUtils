@@ -26,7 +26,8 @@
       ? raw
       : null;
   }
-  let settings = {},
+  let outline,
+    settings = {},
     session,
     timer,
     generation = 0;
@@ -53,6 +54,8 @@
       schedule();
   });
   function stop() {
+    outline?.close();
+    outline = null;
     clearTimeout(timer);
     session?.close();
     session = null;
@@ -82,7 +85,7 @@
   }
   function previewRoot() {
     return [...document.querySelectorAll(editor)].find(
-      (n) => !n.querySelector(".cm-editor") && n.getClientRects().length,
+      (n) => !n.closest(".cm-editor") && n.getClientRects().length,
     );
   }
   function scan() {
@@ -369,6 +372,7 @@
       if (settings.links) selectors.push("a[href]");
       const refs = new Map();
       for (const node of root.querySelectorAll(selectors.join(","))) {
+        if (node.closest(".cm-editor")) continue;
         const raw = read(node);
         if (markdownPath(raw))
           refs.set(node, { raw, image: node.localName !== "a" });
@@ -626,17 +630,30 @@
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (
       sender.url !== chrome.runtime.getURL("src/popup.html") ||
-      message.method !== "markdownCheck"
+      !["markdownTools", "markdownCheck", "markdownOutline"].includes(
+        message.method,
+      )
     )
       return;
-    // The popup can open before the debounced preview scan after a mode change.
     const path = route();
-    const root =
-      path &&
-      path === message.path &&
-      (settings.images || settings.links) &&
-      previewRoot();
-    if (!root || !message.run) return respond(Boolean(root));
+    const root = path && path === message.path && previewRoot();
+    const check = Boolean(root && (settings.images || settings.links));
+    if (message.method === "markdownTools")
+      return respond(root ? { check } : null);
+    if (!root) return respond(false);
+    if (message.method === "markdownOutline") {
+      outline?.close();
+      outline = showMarkdownOutline(root);
+      outline.addEventListener(
+        "close",
+        (event) => {
+          if (outline === event.target) outline = null;
+        },
+        { once: true },
+      );
+      return respond(true);
+    }
+    if (!check) return respond(false);
     if (session?.root !== root) {
       stop();
       session = bind(root, path);

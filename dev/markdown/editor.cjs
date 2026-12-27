@@ -97,6 +97,7 @@ async function main() {
     const html = `<meta charset="utf-8"><div class="MarkdownPreviewContent"><div class="MarkdownPreviewContent-editor">
     <div class="ProseMirror" contenteditable="true"><div class="cm-editor"><div class="cm-content"><div class="cm-line">![BU-MD-D](images/architecture.png)</div></div></div></div>
     <div class="ProseMirror ProseMirror-example-setup-style" contenteditable="true" id="preview">
+    <div class="cm-editor"><div class="cm-content"><h2>Code sample</h2><a href="./sample.md">sample</a></div></div>
     <p><span data-image-placeholder contenteditable="false" title="BU-MD-D (images/architecture.png)" aria-label="Image not loaded: BU-MD-D (images/architecture.png)"><span></span><span class="markdown-editor-image-placeholder__label">BU-MD-D</span><button>Load Image</button></span><img alt=""></p>
     <p><a id="file" href="./notes.md#heading">Notes</a><a href="./images/" id="folder">Folder</a><a href="https://example.org">outside</a></p>
     </div></div></div>`;
@@ -129,6 +130,13 @@ async function main() {
     async function inspect() {
       const tab = await popup();
       await expect(tab.locator(checkButton)).toBeVisible();
+      if (process.env.MARKDOWN_POPUP_SHOT)
+        await tab
+          .locator("body")
+          .screenshot({
+            path: process.env.MARKDOWN_POPUP_SHOT,
+            caret: "initial",
+          });
       await tab.locator(checkButton).dispatchEvent("click");
       await expect(report).toBeVisible();
       if (!tab.isClosed()) await tab.close();
@@ -286,8 +294,88 @@ async function main() {
     await expect.poll(visual).toBe("none");
     const hits = () => w.evaluate(() => globalThis.hits);
     const disabledPopup = await popup();
+    await expect(disabledPopup.locator("#markdown-outline")).toBeVisible();
     await expect(disabledPopup.locator(checkButton)).toBeHidden();
     await disabledPopup.close();
+    const outlineButton = "#markdown-outline";
+    const toc = p.getByRole("dialog", { name: /Markdown (目次|outline)/ });
+    async function outline() {
+      const tab = await popup();
+      await expect(tab.locator(outlineButton)).toBeVisible();
+      await tab.locator(outlineButton).dispatchEvent("click");
+      await expect(toc).toBeVisible();
+      if (!tab.isClosed()) await tab.close();
+    }
+    const callsBeforeToc = await hits();
+    await outline();
+    await expect(toc.locator("output")).toHaveText(
+      /見出しがありません|No headings/,
+    );
+    await p.locator("#preview").evaluate((n) => {
+      n.insertAdjacentHTML(
+        "beforeend",
+        `<section id="toc-fixture"><h1>プロジェクト設計書</h1>
+        <h2>概要</h2><h3>目的と対象範囲</h3><h2>システム構成</h2>
+        <h3>API <em>仕様</em></h3><h4>認証</h4><h2>運用</h2>
+        <div style="height:150vh"></div><h3>認証</h3><h3 hidden>Hidden</h3><h4></h4></section>`,
+      );
+    });
+    const rows = toc.locator("li:visible");
+    await expect(rows).toHaveCount(8);
+    const indent = (i) =>
+      rows
+        .nth(i)
+        .locator("button")
+        .evaluate((b) => parseInt(getComputedStyle(b).paddingInlineStart));
+    expect(await indent(2)).toBeGreaterThan(await indent(1));
+    expect(await indent(1)).toBe(await indent(3));
+    if (process.env.MARKDOWN_OUTLINE_SHOT)
+      await toc.screenshot({
+        path: process.env.MARKDOWN_OUTLINE_SHOT,
+        caret: "initial",
+      });
+    if (process.env.MARKDOWN_DARK_SHOT) {
+      await p.emulateMedia({ colorScheme: "dark" });
+      await toc.screenshot({
+        path: process.env.MARKDOWN_DARK_SHOT,
+        caret: "initial",
+      });
+      await p.emulateMedia({ colorScheme: "light" });
+    }
+    const beforeJump = await markup();
+    const search = toc.getByRole("searchbox");
+    await search.fill("no result");
+    await expect(rows).toHaveCount(0);
+    await search.fill("ａｐｉ");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText("API 仕様");
+    await search.fill("認証");
+    await expect(rows).toHaveCount(2);
+    await search.press("ArrowDown");
+    await p.keyboard.press("ArrowDown");
+    await expect(rows.last().locator("button")).toBeFocused();
+    await p.keyboard.press("Enter");
+    await expect(toc).toHaveCount(0);
+    await expect(p.locator("#toc-fixture h3").nth(2)).toBeInViewport();
+    expect(await markup()).toBe(beforeJump);
+    await outline();
+    await p
+      .locator("#toc-fixture h1")
+      .evaluate((n) => (n.textContent = "変更後"));
+    await expect(rows.first()).toContainText("変更後");
+    await p.locator("#toc-fixture").evaluate((n) => {
+      n.insertAdjacentHTML("beforeend", "<h5>詳細</h5><h6>補足</h6>");
+    });
+    await expect(rows.last()).toContainText("H6");
+    await expect(rows.last()).toContainText("補足");
+    await p.keyboard.press("Escape");
+    await expect(toc).toHaveCount(0);
+    await outline();
+    await p.evaluate(() => history.pushState({}, "", "/file/11"));
+    await expect(toc).toHaveCount(0);
+    await p.evaluate(() => history.pushState({}, "", "/file/10"));
+    await p.locator("#toc-fixture").evaluate((n) => n.remove());
+    expect(await hits()).toEqual(callsBeforeToc);
     const before = await hits();
     const baseline = await p.evaluate(() => document.adoptedStyleSheets.length);
     await change("./images/demo.gif");
@@ -307,10 +395,15 @@ async function main() {
     await settings(true, true);
     await expect(report).toHaveCount(0);
     await expect.poll(visual).toContain("blob:");
+    await outline();
     await p.evaluate(() => {
       window.view = document.querySelector("#preview");
       view.remove();
     });
+    await expect(toc).toHaveCount(0);
+    const codePopup = await popup();
+    await expect(codePopup.locator(outlineButton)).toBeHidden();
+    await codePopup.close();
     await expect
       .poll(() => p.evaluate(() => document.adoptedStyleSheets.length))
       .toBe(baseline);
@@ -322,6 +415,7 @@ async function main() {
     await expect.poll(visual).toBe("none");
     const folderPopup = await popup();
     await expect(folderPopup.locator(checkButton)).toBeHidden();
+    await expect(folderPopup.locator(outlineButton)).toBeHidden();
     await folderPopup.close();
     await p.evaluate(() => history.pushState({}, "", "/file/10"));
     await expect.poll(visual).toContain("blob:");

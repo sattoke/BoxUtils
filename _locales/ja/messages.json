@@ -1,4 +1,9 @@
 {
+  "mdOutlineKeys": { "message": "↑ ↓ で選択　Enter で移動　Esc で閉じる" },
+  "mdOutline": { "message": "Markdown 目次" },
+  "mdSearchHeading": { "message": "見出しを検索" },
+  "mdNoHeadings": { "message": "見出しがありません。" },
+  "mdNoMatch": { "message": "一致する見出しがありません。" },
   "mdCheck": { "message": "Markdown リンク切れチェック" },
   "mdFound": { "message": "参照先あり" },
   "mdNotFound": { "message": "見つからない" },

@@ -1,4 +1,9 @@
 {
+  "mdOutlineKeys": { "message": "↑ ↓ Select · Enter Go to heading · Esc Close" },
+  "mdOutline": { "message": "Markdown outline" },
+  "mdSearchHeading": { "message": "Search headings" },
+  "mdNoHeadings": { "message": "No headings in this preview." },
+  "mdNoMatch": { "message": "No matching headings." },
   "mdCheck": { "message": "Check Markdown links" },
   "mdFound": { "message": "Found" },
   "mdNotFound": { "message": "Not found" },
