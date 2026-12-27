@@ -51,7 +51,8 @@ async function getCurrentTabInfo() {
     active: true,
     lastFocusedWindow: true,
   });
-  return [tabs[0].id, tabs[0].url];
+  const source = readerSource(tabs[0].url);
+  return [tabs[0].id, source || tabs[0].url, Boolean(source)];
 }
 
 const VARIABLE_PATTERN = /(?<!\$)\${(.*?)}/g;
@@ -94,8 +95,8 @@ function requiresMetadata(output, htmlOutput, forAuth = false) {
   return false;
 }
 
-async function getPopupState() {
-  const [, url] = await getCurrentTabInfo();
+async function getPopupState(url) {
+  if (!url) [, url] = await getCurrentTabInfo();
   const { copySettings = [] } = await chrome.storage.sync.get("copySettings");
   const { clientId, clientSecret } = await chrome.storage.local.get(
     CLIENT_KEYS,
@@ -848,7 +849,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
     method = method.replace("FromText", "");
   } else {
     step(chrome.i18n.getMessage("getTab"));
-    const [tabId, url] = linkTarget
+    const [tabId, url, reader] = linkTarget
       ? [linkTarget.tabId, linkTarget.url]
       : await getCurrentTabInfo();
     if (method === "folderList") return openFolderList(url);
@@ -870,6 +871,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
         url,
         step,
       );
+      if (reader) return { message, rich };
       await writeTabClipboard(tabId, message, rich, step);
       return;
     }
@@ -955,8 +957,8 @@ chrome.runtime.onConnect.addListener((port) => {
           send,
           () => connected,
         );
-      await runPopupAction(request, step);
-      send({ done: true });
+      const clipboard = await runPopupAction(request, step);
+      send({ done: true, clipboard: request.method === "sendCopyRequest" ? clipboard : undefined });
     } catch (error) {
       send({
         error:
@@ -1083,8 +1085,24 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           status: error instanceof OperationError ? error.status : undefined,
         });
       }
+    } else if (message.method === "readerCopy") {
+      const url = readerSource(_sender.url);
+      if (!url || _sender.frameId !== 0) return sendResponse(null);
+      try {
+        const { copySettings = [] } = await chrome.storage.sync.get("copySettings");
+        const setting = copySettings[message.index];
+        if (!Number.isInteger(message.index) || !setting || setting.hidden)
+          return sendResponse(null);
+        sendResponse({ item: await prepareCopy(setting, url) });
+      } catch (error) {
+        sendResponse({
+          error: error instanceof OperationError
+            ? error.message
+            : chrome.i18n.getMessage("copyError"),
+        });
+      }
     } else if (message.method === "getPopupState") {
-      sendResponse(await getPopupState().catch(() => null));
+      sendResponse(await getPopupState(readerSource(_sender.url)).catch(() => null));
     } else if (message["method"] === "getInfo") {
       const info = await getInfo(message["url"]).catch(() => null);
       sendResponse({

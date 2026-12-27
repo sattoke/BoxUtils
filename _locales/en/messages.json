@@ -1,4 +1,6 @@
 {
+  "mdCopyMenu": { "message": "Copy" },
+  "mdCheckButton": { "message": "Check links" },
   "mdCheckUpdates": { "message": "Check for newer versions every 60 seconds while the read-only viewer is visible" },
   "mdNewVersion": { "message": "A newer version is available on Box" },
   "mdLoadLatest": { "message": "Load latest version" },

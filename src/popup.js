@@ -142,9 +142,10 @@ actions.addEventListener("click", (event) => {
       finish(chrome.i18n.getMessage("disconnected"));
     });
     port.onMessage.addListener(
-      ({ label, previousError, error, status, done }) => {
+      ({ label, previousError, error, status, done, clipboard }) => {
         if (label) return step(label, previousError);
         port.disconnect();
+        if (clipboard) return finish(copyItems([clipboard]));
         finish(done ? null : error + (status ? " (HTTP " + status + ")" : ""));
       },
     );

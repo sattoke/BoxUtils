@@ -152,3 +152,44 @@ button.zoom {
   border-color: var(--accent);
   color: var(--accent);
 }
+#copy {
+  anchor-name: --copy;
+}
+#copies {
+  position: fixed;
+  position-anchor: --copy;
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
+  position-try-fallbacks: flip-inline;
+  margin: 4px 0;
+  max-height: 60vh;
+  max-width: min(340px, 85vw);
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0002;
+}
+#copies button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+  width: 100%;
+  border: none;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+#feedback:not([hidden]) {
+  position: fixed;
+  z-index: 2;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  color: var(--surface);
+  background: var(--text);
+  border-radius: 8px;
+}

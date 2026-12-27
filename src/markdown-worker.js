@@ -237,14 +237,18 @@ function markdownLookup(source, request, signal, settings, log = () => {}) {
   };
 }
 
-// One port per preview. Only the top-level Box tab supplies the source ID.
+// One port per Box preview or read-only link report.
 function connectMarkdown(port) {
   const { sender } = port;
-  if (sender.frameId !== 0 || !boxPage(sender.url) || !boxPage(sender.tab?.url))
-    return port.disconnect();
-  const source = new URL(sender.tab.url);
+  const reader = port.name === "markdownCheck" && readerSource(sender.url);
   if (
-    source.origin !== new URL(sender.url).origin ||
+    sender.frameId !== 0 ||
+    (!reader && (!boxPage(sender.url) || !boxPage(sender.tab?.url)))
+  )
+    return port.disconnect();
+  const source = new URL(reader || sender.tab.url);
+  if (
+    (!reader && source.origin !== new URL(sender.url).origin) ||
     !/^\/file\/\d+\/?$/.test(source.pathname) ||
     source.search
   )
@@ -308,21 +312,24 @@ function connectMarkdown(port) {
   });
 }
 
+// Derive the original Box file from trusted extension tab URLs only.
+function readerSource(url) {
+  if (!url?.startsWith(chrome.runtime.getURL("src/reader.html?"))) return null;
+  const source = new URL(url).searchParams.get("file");
+  const [type, id] = getURLTypeAndIdentifier(source);
+  return type === "file" &&
+    boxPage(source) &&
+    source === new URL(source).origin + "/file/" + id
+    ? source
+    : null;
+}
+
 // Only the bundled reader can request the original document. Never visit
 // the Box web editor or create a shared link to load a preview.
 async function connectReader(port) {
-  const page = new URL(port.sender.url);
-  const source = page.searchParams.get("file");
-  const [type, id] = getURLTypeAndIdentifier(source);
-  if (
-    page.href.split("?")[0] !== chrome.runtime.getURL("src/reader.html") ||
-    port.sender.frameId !== 0 ||
-    type !== "file" ||
-    !boxPage(source) ||
-    source !== new URL(source).origin + "/file/" + id
-  )
-    return port.disconnect();
-
+  const source = readerSource(port.sender.url);
+  if (!source || port.sender.frameId !== 0) return port.disconnect();
+  const [, id] = getURLTypeAndIdentifier(source);
   const controller = new AbortController();
   const { signal } = controller;
   port.onDisconnect.addListener(() => controller.abort());

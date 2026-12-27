@@ -11,7 +11,73 @@ const source = get("source"),
 document.documentElement.lang = chrome.i18n.getUILanguage();
 get("mode").textContent = msg("mdReadonly");
 get("reload").textContent = msg("mdReadReload");
-get("reload").onclick = () => location.reload();
+// Consume a position only on an explicit reader reload, never when following a link.
+get("reload").onclick = () => {
+  const offset = document
+    .querySelector("header")
+    .getBoundingClientRect().bottom;
+  const headings = [...anchors.entries()];
+  const section = headings.findLastIndex(
+    ([, node]) => node.getBoundingClientRect().top <= offset + 24,
+  );
+  history.replaceState(
+    {
+      readerPosition: {
+        source: !raw.hidden,
+        y: scrollY,
+        anchor: raw.hidden ? headings[section]?.[0] : undefined,
+        delta:
+          section < 0
+            ? 0
+            : headings[section][1].getBoundingClientRect().top - offset,
+      },
+    },
+    "",
+  );
+  location.reload();
+};
+function positionDocument() {
+  const position = history.state?.readerPosition;
+  if (position) history.replaceState(null, "");
+  if (position?.source) source.click();
+  const hash = location.hash;
+  function align() {
+    if (position) {
+      const heading = !position.source && anchors.get(position.anchor);
+      if (heading)
+        window.scrollBy(
+          0,
+          heading.getBoundingClientRect().top -
+            document.querySelector("header").getBoundingClientRect().bottom -
+            position.delta,
+        );
+      else window.scrollTo(0, position.y);
+    } else if (hash) followHash();
+  }
+  align();
+  if ((!position && !hash) || !refs.some((ref) => ref.image)) return;
+  // Images can change the page height after the first layout.
+  const observer = new ResizeObserver(align);
+  const control = new AbortController();
+  const stop = () => {
+    observer.disconnect();
+    control.abort();
+  };
+  for (const event of [
+    "pointerdown",
+    "keydown",
+    "wheel",
+    "hashchange",
+    "pagehide",
+  ])
+    window.addEventListener(event, stop, {
+      once: true,
+      signal: control.signal,
+    });
+  observer.observe(article);
+  setTimeout(stop, 10000);
+}
+
 edit.textContent = msg("mdEditBox");
 outline.textContent = msg("mdOutline");
 outline.onclick = () => showMarkdownOutline(article);
@@ -45,9 +111,95 @@ source.textContent = msg("mdOriginal");
 source.onclick = () => {
   raw.hidden = !raw.hidden;
   article.hidden = outline.hidden = !raw.hidden;
+  void loadCheckSettings();
   panel.hidden = !raw.hidden || !chrome.sidePanel?.open;
   source.textContent = msg(raw.hidden ? "mdOriginal" : "mdRendered");
   window.scrollTo(0, 0);
+};
+
+const copy = get("copy");
+const copies = get("copies");
+const check = get("check");
+copy.textContent = msg("mdCopyMenu") + " ▾";
+copy.title = msg("copyLocation");
+check.textContent = msg("mdCheckButton");
+check.title = msg("mdCheck");
+let feedbackTimer;
+function feedback(text, pending = false) {
+  const output = get("feedback");
+  clearTimeout(feedbackTimer);
+  output.textContent = text;
+  output.hidden = false;
+  if (!pending) feedbackTimer = setTimeout(() => (output.hidden = true), 3200);
+}
+async function copyPreset(index) {
+  copies.hidePopover();
+  copy.disabled = true;
+  feedback(msg("copying"), true);
+  try {
+    const result = await chrome.runtime.sendMessage({
+      method: "readerCopy",
+      index,
+    });
+    feedback(
+      result?.item
+        ? copyItems([result.item]) || msg("copyDone")
+        : result?.error || msg("copyError"),
+    );
+  } catch {
+    feedback(msg("copyError"));
+  } finally {
+    copy.disabled = false;
+  }
+}
+async function loadCopies() {
+  const state = await chrome.runtime
+    .sendMessage({ method: "getPopupState" })
+    .catch(() => null);
+  copies.replaceChildren();
+  state?.copies.forEach((setting, index) => {
+    if (setting.hidden) return;
+    const button = element(
+      copies,
+      "button",
+      setting.name || msg("copySetting", String(index + 1)),
+    );
+    addIcon(button, setting.icon, 16);
+    button.disabled = Boolean(setting.reason);
+    if (setting.reason) button.title = setting.reason;
+    button.onclick = () => copyPreset(index);
+  });
+  copy.hidden = !copies.childElementCount;
+}
+let report;
+let checkSettings = {};
+async function loadCheckSettings() {
+  report?.close();
+  checkSettings = await chrome.storage.sync.get([
+    "markdownImages",
+    "markdownLinks",
+  ]);
+  check.hidden =
+    article.hidden ||
+    !edit.href ||
+    (checkSettings.markdownImages === false &&
+      checkSettings.markdownLinks === false);
+}
+check.onclick = () => {
+  const records = new Map();
+  for (const ref of refs) {
+    if (
+      (ref.image
+        ? checkSettings.markdownImages
+        : checkSettings.markdownLinks) !== false
+    )
+      records.set(ref.node, ref);
+  }
+  report = showMarkdownCheck(
+    new URL(edit.href).pathname,
+    records,
+    loadCheckSettings,
+  );
 };
 
 function watchVersion(version) {
@@ -157,6 +309,9 @@ port.onDisconnect.addListener(() => {
   if (!edit.href && !status.dataset.error) showStatus("mdFetchError");
 });
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes.copySettings && edit.href) void loadCopies();
+  if (area === "sync" && (changes.markdownImages || changes.markdownLinks))
+    void loadCheckSettings();
   if (
     area === "local" &&
     (changes.clientId ||
@@ -174,9 +329,19 @@ function element(parent, tag, text) {
   parent.append(node);
   return node;
 }
+function headingKey(text) {
+  return text
+    .normalize("NFC")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M} _-]/gu, "")
+    .replace(/ /g, "-");
+}
 function followHash() {
   try {
-    anchors.get(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    const key = decodeURIComponent(location.hash.slice(1)).normalize("NFC");
+    const target = anchors.get(key) ?? anchors.get(headingKey(key));
+    target?.scrollIntoView();
   } catch {}
 }
 window.addEventListener("hashchange", followHash);
@@ -188,6 +353,16 @@ function reference(parent, t) {
   if (t.title) node.title = t.title;
   if (!image && t.href.startsWith("#")) {
     node.href = t.href;
+    node.addEventListener("click", (event) => {
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        node.hash === location.hash
+      )
+        followHash();
+    });
     return;
   }
   if (!image && /^https?:\/\//i.test(t.href)) {
@@ -210,7 +385,7 @@ function applyReference(index, result) {
     img.alt = node.textContent;
     img.title = node.title;
     img.onload = () => {
-      if (node.closest("a")) return node.replaceWith(img);
+      if (node.closest("a")) return node.replaceChildren(img);
       const button = document.createElement("button");
       button.className = "zoom";
       button.setAttribute("aria-label", msg("mdExpandImage") + " · " + img.alt);
@@ -220,7 +395,7 @@ function applyReference(index, result) {
           { blob: url, width: img.naturalWidth, height: img.naturalHeight },
           img.alt || msg("mdExpandImage"),
         );
-      node.replaceWith(button);
+      node.replaceChildren(button);
     };
     img.src = url;
   } else {
@@ -263,11 +438,7 @@ function render(parent, tokens) {
         case "heading": {
           const h = element(parent, "h" + t.depth);
           render(h, t.tokens);
-          const base = h.textContent
-            .trim()
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-            .replace(/\s+/g, "-");
+          const base = headingKey(h.textContent);
           let key = base,
             i = 0;
           while (anchors.has(key)) key = base + "-" + ++i;
@@ -327,6 +498,7 @@ port.onMessage.addListener((data) => {
   get("name").textContent = data.name;
   edit.href = data.source;
   edit.hidden = false;
+  void loadCopies();
   if (data.version) watchVersion(data.version);
   raw.textContent = data.text;
   status.textContent = "";
@@ -339,6 +511,7 @@ port.onMessage.addListener((data) => {
   }
   source.hidden = outline.hidden = false;
   panel.hidden = !chrome.sidePanel?.open;
-  followHash();
+  void loadCheckSettings();
+  positionDocument();
   for (let i = 0; i < 3; i++) requestNext();
 });

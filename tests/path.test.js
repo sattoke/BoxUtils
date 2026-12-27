@@ -14,7 +14,7 @@ function background(resource, info, driveRoots = {}) {
       commands: { onCommand: listener },
       contextMenus: { onClicked: listener },
       i18n: { getMessage: key => require("../_locales/ja/messages.json")[key].message },
-      runtime: { onStartup: listener, onInstalled: listener, onMessage: listener, onConnect: listener },
+      runtime: { getURL: path => "chrome-extension://test/" + path, onStartup: listener, onInstalled: listener, onMessage: listener, onConnect: listener },
       storage: { onChanged: listener, local: { setAccessLevel: async () => {}, get: async () => ({ driveRoots }) } },
       tabs: { query: async () => [{ id: 1, url }] },
     },
@@ -358,4 +358,19 @@ test("一覧は 2,505 件を 3 ページで取得し、項目ごとの API 呼�
   );
   assert.equal(count, 2505);
   assert.equal(requests, 3);
+});
+
+test("閲覧専用タブの対象は同じ拡張機能の正規の Box ファイル URL に限る", async () => {
+  const bg = background("file/123", {
+    id: "123", name: "仕様.md",
+    path_collection: { entries: [{name:"Root"}, {name:"Project"}] },
+  });
+  const page = "chrome-extension://test/src/reader.html?file=";
+  const file = "https://example.app.box.com/file/123";
+  bg.chrome.tabs.query = async () => [{id: 7, url: page + encodeURIComponent(file) + "#section"}];
+  assert.equal(await bg.resolveVariable("url_simple"), file);
+  assert.equal(await bg.resolveVariable("boxdrive_win"), "%USERPROFILE%\\Box\\Project\\仕様.md");
+  assert.equal(bg.readerSource(page.replace("test","other") + file), null);
+  for (const url of ["https://evil.example/file/123", file+"?token=x", file+"/extra", "bad", "https://app.box.com/folder/1"])
+    assert.equal(bg.readerSource(page + encodeURIComponent(url)), null);
 });

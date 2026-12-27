@@ -3410,3 +3410,111 @@ test("閲覧専用ビューアの更新確認は本文を維持し、非表示�
     expect(await worker.evaluate(() => downloads)).toEqual(["1", "2"]);
   });
 });
+test("閲覧専用のコピー、リンク検査、見出し移動と再読み込み位置", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        copySettings: [
+          { name: "Box URL", output: "${url_simple}" },
+          {
+            name: "Custom",
+            output: "ID ${file_id}",
+            htmlOutput: '<a href="${url_simple}">Link</a>',
+          },
+          { name: "Secret", output: "skip", hidden: true },
+        ],
+      });
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (url) => {
+        const path = new URL(url).pathname;
+        if (path.endsWith("/content"))
+          return new Response(
+            [
+              globalThis.insertSection ? "# 仕様書\n\n## 前書き" : "# 仕様書",
+              "[次項](#日本語-api-1)",
+              "[リンク](missing.md)",
+              "## 日本語 API",
+              "段落\n\n".repeat(45),
+              "## 日本語 API",
+              "メモ\n\n".repeat(50),
+            ].join("\n\n"),
+          );
+        if (path.endsWith("/items")) return Response.json({ entries: [] });
+        return Response.json({
+          id: "101",
+          name: "README.md",
+          parent: { id: "10" },
+          path_collection: { entries: [{ id: "0" }, { id: "10" }] },
+        });
+      };
+    });
+    await page.bringToFront();
+    const base = "https://app.box.com/file/101";
+    const url = new URL("reader.html", worker.url());
+    url.searchParams.set("file", base);
+    await page.goto(url.href);
+    const capture = () => {
+      document.addEventListener(
+        "copy",
+        (e) => {
+          window.saved = [
+            document.activeElement.value,
+            e.clipboardData.getData("text/html"),
+          ];
+        },
+        true,
+      );
+      const original = window.copyText;
+      window.copyText = (text, html) => {
+        const result = original(text, html);
+        window.formatted = html;
+        return result;
+      };
+    };
+    await page.evaluate(capture);
+    await page.locator("#copy").click();
+    await expect(page.locator("#copies button")).toHaveCount(2);
+    await page.getByRole("button", { name: "Box URL" }).click();
+    await expect.poll(() => page.evaluate(() => window.saved?.[0])).toBe(base);
+    await page.locator("#copy").click();
+    await page.getByRole("button", { name: "Custom" }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.formatted))
+      .toContain(base);
+    expect(await page.evaluate(() => window.saved[0])).toBe("ID 101");
+    const popup = await page.context().newPage();
+    await page.bringToFront();
+    await popup.goto(new URL("popup.html", worker.url()).href);
+    await popup.evaluate(capture);
+    await expect(popup.locator("#name0")).toBeEnabled();
+    await popup.locator("#name0").dispatchEvent("click");
+    await expect.poll(() => popup.evaluate(() => window.saved?.[0])).toBe(base);
+    await popup.close();
+    await page.locator("#check").click();
+    const report = page.getByRole("dialog");
+    await expect(report.locator("li[data-state=mdNotFound]")).toContainText(
+      "missing.md",
+    );
+    await report.locator("li button").click();
+    await page.getByRole("link", { name: "次項" }).click();
+    const target = page.locator("h2").last();
+    await expect(target).toBeInViewport();
+    await page.evaluate(() => window.scrollBy(0, 230));
+    const y = await page.evaluate(() => scrollY);
+    expect(y).toBeGreaterThan(1000);
+    const before = await target.evaluate(n => n.getBoundingClientRect().top);
+    await worker.evaluate(() => {globalThis.insertSection = true;});
+    await Promise.all([
+      page.waitForEvent("load"),
+      page.locator("#reload").click(),
+    ]);
+    await expect(target).toBeAttached();
+    await expect(page.locator("h2")).toHaveCount(3);
+    await expect.poll(() => target.evaluate(n => n.getBoundingClientRect().top)).toBeCloseTo(before,-1);
+    await page.locator("#source").click();
+    await page.evaluate(() => window.scrollTo(0, 430));
+    await Promise.all([page.waitForEvent("load"),page.locator("#reload").click()]);
+    await expect(page.locator("#raw")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(430);
+  });
+});

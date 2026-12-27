@@ -12,11 +12,18 @@
 <script src="theme.js"></script>
 <script src="markdown-path.js"></script>
 <script src="markdown-dialog.js"></script>
+<script src="rich-text.js"></script>
+<script src="clipboard.js"></script>
+<script src="icons.js"></script>
+<script src="markdown-check.js"></script>
 <script type="module" src="reader.js"></script>
 <header>
   <strong>BoxUtils</strong>
   <span id="mode"></span>
   <bdi id="name"></bdi>
+  <button id="copy" popovertarget="copies" hidden></button>
+  <div id="copies" popover></div>
+  <button id="check" hidden></button>
   <button id="outline" hidden></button>
   <button id="panel" hidden></button>
   <button id="source" hidden></button>
@@ -24,6 +31,7 @@
   <button id="reload"></button>
   <a id="edit" hidden></a>
 </header>
+<output id="feedback" hidden></output>
 <main>
   <p role="status"></p>
   <article></article>
