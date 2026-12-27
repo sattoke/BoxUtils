@@ -45,7 +45,7 @@ package: $(MANIFEST_DST) $(README_DST)
 	tmp=$$(mktemp -d dist/build.XXXXXX); \
 	trap 'rm -rf "$$tmp"' EXIT; \
 	zip -q "$$tmp/package.zip" $(MANIFEST_DST) $(README_DST) LICENSE $(PRIVACY_POLICY) \
-	  src/*.js src/*.css src/*.html _locales/*/messages.json icons/boxutils_*.png; \
+	  src/*.js src/vendor/marked.esm.js src/vendor/marked.LICENSE src/*.css src/*.html _locales/*/messages.json icons/boxutils_*.png; \
 	mv "$$tmp/package.zip" "dist/BoxUtils-$$version.zip"; \
 	echo "dist/BoxUtils-$$version.zip"
 

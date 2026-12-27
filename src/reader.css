@@ -1,0 +1,130 @@
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 3%;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 14px;
+}
+header strong,
+a[href] {
+  color: var(--accent);
+}
+#name {
+  flex: 1;
+  min-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mode {
+  background: var(--tint);
+  color: var(--accent);
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+button,
+#edit {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 6px 10px;
+  text-decoration: none;
+}
+button:hover,
+#edit:hover {
+  background: var(--tint);
+}
+main {
+  margin: 24px auto;
+  max-width: 860px;
+  padding: clamp(16px, 4vw, 56px);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+[role="status"]:empty {
+  display: none;
+}
+article > :first-child {
+  margin-top: 0;
+}
+h1,
+h2 {
+  line-height: 1.45;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+:is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 100px;
+}
+pre,
+code {
+  background: var(--soft);
+  border-radius: 5px;
+  font-size: 0.95em;
+}
+code {
+  padding: 2px 5px;
+}
+pre {
+  overflow: auto;
+  padding: 14px;
+}
+pre code {
+  font-size: inherit;
+  padding: 0;
+}
+#raw {
+  white-space: pre-wrap;
+}
+blockquote {
+  margin-left: 0;
+  border-left: 4px solid var(--accent);
+  padding-left: 16px;
+  color: var(--muted);
+}
+table {
+  display: block;
+  overflow: auto;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+}
+th,
+tr:nth-child(even) {
+  background: var(--soft);
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+@media print {
+  header {
+    display: none;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+}

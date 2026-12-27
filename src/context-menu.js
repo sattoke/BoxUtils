@@ -29,6 +29,7 @@ function menuActions(settings, source, markdownBase) {
           : ""),
       icon: "diff",
     });
+  items.push({ id: "mdRead", title: msg("mdRead"), icon: "guide" });
   for (const id of markdownActions) {
     if (!markdownBase && id !== "mdBase") continue;
     const suffix =
@@ -68,6 +69,7 @@ function linkMenuItems(settings, source, markdownBase) {
     documentUrlPatterns: boxDocuments,
     targetUrlPatterns:
       item.id.startsWith("diff") ||
+      item.id === "mdRead" ||
       item.id === "mdBase" ||
       item.id === "mdImage"
         ? [fileLinks[0]]
@@ -157,7 +159,7 @@ chrome.runtime.onStartup.addListener(refreshLinkMenus);
 const busyMenuTabs = new Set();
 
 async function onBoxLink({ menuItemId, linkUrl }, tab) {
-  const [type] = getURLTypeAndIdentifier(linkUrl);
+  const [type, fileId] = getURLTypeAndIdentifier(linkUrl);
   if (!tab?.id || !boxPage(tab.url)) return;
   if (busyMenuTabs.has(tab.id)) return;
   const update = (message, error = false, started = null) =>
@@ -170,6 +172,15 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
       .catch(() => {});
   const msg = chrome.i18n.getMessage;
   if (!linkUrl) return update(msg("menuNoTarget"), true);
+  if (menuItemId === "mdRead") {
+    if (type !== "file" || !boxPage(linkUrl))
+      return update(msg("mdReadOnlyFile"), true);
+    const page = new URL(chrome.runtime.getURL("src/reader.html"));
+    page.searchParams.set("file", new URL(linkUrl).origin + "/file/" + fileId);
+    return chrome.tabs
+      .create({ url: page.href })
+      .catch(() => update(msg("operationError"), true));
+  }
   if (menuItemId === "folderList") {
     if (type !== "folder") return update(msg("listFolderOnly"), true);
     return openFolderList(linkUrl).catch(() =>

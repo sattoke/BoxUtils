@@ -3130,3 +3130,150 @@ test("Markdown の基準を選び別フォルダからコピーし、解除す�
     await expect(action("Markdown リンクをコピー")).toHaveCount(0);
   });
 });
+test("Markdown を閲覧専用で開き、Box エディタや外部画像にアクセスしない", async () => {
+  await withExtension(async ({ worker, page }) => {
+    const source = [
+      "# プロジェクト設計書",
+      "",
+      "## 概要",
+      "**サンプル** と [設計メモ](notes.md#design)",
+      "",
+      "| 形式 | 用途 |",
+      "| --- | --- |",
+      "| Markdown | 閲覧 |",
+      "",
+      "![図](diagram.png)",
+      "",
+      "![remote](https://example.org/image.png)",
+      "",
+      "[unsafe](javascript:alert%281%29)",
+      "",
+      "<img src=https://example.org/test onerror=alert(1)>",
+    ].join("\n");
+    await page.goto("https://app.box.com/folder/10");
+    const context = page.context();
+    const network = [];
+    context.on("request", (req) => {
+      if (/^https?:/.test(req.url())) network.push(req.url());
+    });
+    await context.route("https://example.org/**", (r) => r.abort());
+    await worker.evaluate(
+      ({ source, image }) => {
+        globalThis.getAccessToken = async () => "";
+        globalThis.readerCalls = [];
+        globalThis.fetch = async (url, opts) => {
+          const u = new URL(url);
+          readerCalls.push([u.origin, opts?.method || "GET", u.pathname]);
+          const id = u.pathname.split("/")[3];
+          if (u.pathname === "/2.0/folders/10/items")
+            return Response.json({
+              entries: [
+                { type: "file", id: "102", name: "notes.md" },
+                { type: "file", id: "103", name: "diagram.png" },
+              ],
+            });
+          if (u.pathname.endsWith("/content")) {
+            if (id === "103")
+              return new Response(
+                Uint8Array.from(atob(image), (c) => c.charCodeAt(0)),
+              );
+            return new Response(id === "101" ? source : "# Design");
+          }
+          return Response.json({
+            id,
+            name: id === "104" ? "data.txt" : "README.md",
+            permissions: { can_download: id !== "105" },
+            size: id === "106" ? 3000000 : 100,
+            parent: { id: "10" },
+            path_collection: { entries: [{ id: "0" }, { id: "10" }] },
+          });
+        };
+      },
+      {
+        source,
+        image: require("node:fs").readFileSync(
+          path.join(__dirname, "../icons/boxutils_16.png"),
+          "base64",
+        ),
+      },
+    );
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<div class="files-list"><div class="table-row" data-resin-file_id="101">README.md</div></div>';
+      document.oncontextmenu = (e) => {
+        e.preventDefault();
+        document.body.insertAdjacentHTML(
+          "beforeend",
+          '<div role="menu"><button role="menuitem">Share</button></div>',
+        );
+      };
+    });
+    await page.locator(".table-row").click({ button: "right" });
+    await page
+      .locator("[data-boxutils-menu] #trigger")
+      .hover({ timeout: 4000 });
+    const opened = context.waitForEvent("page");
+    await page
+      .getByRole("menuitem", { name: "Markdown を閲覧専用で開く" })
+      .click({ timeout: 4000 });
+    const reader = await opened;
+    await expect(reader.locator("article h1")).toHaveText("プロジェクト設計書");
+    await expect(reader.locator("td").first()).toHaveText("Markdown");
+    await expect(reader.locator("article img")).toHaveCount(1);
+    await expect(reader.locator("article img")).toHaveAttribute(
+      "src",
+      /^blob:/,
+    );
+    await expect(
+      reader.locator("article [href^='javascript:'],article [contenteditable]"),
+    ).toHaveCount(0);
+    await expect(reader.locator("#edit")).toHaveAttribute(
+      "href",
+      "https://app.box.com/file/101",
+    );
+    await reader.locator("#outline").click();
+    await expect(reader.getByRole("dialog")).toBeVisible();
+    await reader.keyboard.press("Escape");
+    if (process.env.BU_READER_SHOT)
+      await reader.screenshot({ path: process.env.BU_READER_SHOT });
+    await reader.locator("#source").click();
+    expect(await reader.locator("#raw").textContent()).toBe(source);
+    await reader.locator("#source").click();
+    await reader.getByRole("link", { name: "設計メモ" }).click();
+    await expect(reader.locator("article h1")).toHaveText("Design");
+    expect(reader.url()).toMatch(/reader.html.*102#design$/);
+    const readerUrl = reader.url().split("#")[0];
+    for (const [id, error] of [
+      ["104", ".md"],
+      ["105", "ダウンロード"],
+      ["106", "2 MiB"],
+    ]) {
+      await reader.goto(readerUrl.replace(/102$/, id));
+      await expect(reader.locator("[role=status]")).toContainText(error);
+    }
+    await reader.close();
+    await page.bringToFront();
+    const chromeOpened = context.waitForEvent("page");
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      await onChromeMenu(
+        { menuItemId: "mdRead", linkUrl: "https://app.box.com/file/102" },
+        tab,
+      );
+    });
+    await expect((await chromeOpened).locator("h1")).toHaveText("Design");
+    const calls = await worker.evaluate(() => readerCalls);
+    expect(calls.length).toBeGreaterThan(5);
+    for (const [origin, method, url] of calls) {
+      expect(origin).toBe("https://api.box.com");
+      expect(method).toBe("GET");
+      expect(url).toMatch(
+        /^\/2\.0\/(files\/10[1-6]|files\/10[123]\/content|folders\/10\/items)$/,
+      );
+    }
+    expect(network).toEqual([]);
+  });
+});

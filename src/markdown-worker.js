@@ -105,9 +105,7 @@ function markdownResolver(source, request, signal) {
   return resolve;
 }
 
-// Validate bytes, not the extension or the server's sometimes generic MIME type.
-async function markdownRaster(response) {
-  const limit = 5 * 1024 * 1024;
+async function markdownBytes(response, limit) {
   if (response.status !== 200 || !response.body) throw Error("content");
   const reader = response.body.getReader(),
     chunks = [];
@@ -131,6 +129,13 @@ async function markdownRaster(response) {
     data.set(chunk, pos);
     pos += chunk.length;
   }
+  return data;
+}
+
+// Validate bytes, not the extension or the server's sometimes generic MIME type.
+async function markdownRaster(response) {
+  const data = await markdownBytes(response, 5 * 1024 * 1024);
+  const size = data.length;
   const head = String.fromCharCode(...data.subarray(0, 12));
   let type;
   if (head.startsWith("\x89PNG\r\n\x1a\n")) type = "image/png";
@@ -301,4 +306,72 @@ function connectMarkdown(port) {
     }
     if (!signal.aborted) port.postMessage({ id, result });
   });
+}
+
+// Only the bundled reader can request the original document. Never visit
+// the Box web editor or create a shared link to load a preview.
+async function connectReader(port) {
+  const page = new URL(port.sender.url);
+  const source = page.searchParams.get("file");
+  const [type, id] = getURLTypeAndIdentifier(source);
+  if (
+    page.href.split("?")[0] !== chrome.runtime.getURL("src/reader.html") ||
+    port.sender.frameId !== 0 ||
+    type !== "file" ||
+    !boxPage(source) ||
+    source !== new URL(source).origin + "/file/" + id
+  )
+    return port.disconnect();
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  port.onDisconnect.addListener(() => controller.abort());
+  const send = (data) => {
+    if (!signal.aborted) port.postMessage(data);
+  };
+  const limit = 2 * 1024 * 1024;
+  try {
+    const request = await folderRequest(undefined, signal, false);
+    const info = await (
+      await request(getApiEndpoint(source) + "?fields=id,name,size,permissions")
+    ).json();
+    if (
+      info.id !== id ||
+      typeof info.name !== "string" ||
+      !/\.md$/i.test(info.name)
+    )
+      return send({ error: "mdReadOnlyFile" });
+    if (info.permissions?.can_download === false)
+      return send({ error: "mdReadDenied" });
+    if (info.size > limit) return send({ error: "mdReadLimit" });
+    const response = await request(getContentApiEndpoint(source));
+    let text;
+    try {
+      const bytes = await markdownBytes(response, limit);
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch (error) {
+      if (error.message === "size" || error instanceof TypeError)
+        return send({ error: "mdReadLimit" });
+      throw error;
+    }
+    const { markdownImages = true, markdownLinks = true } =
+      await chrome.storage.sync.get(["markdownImages", "markdownLinks"]);
+    const lookup = markdownLookup(source, request, signal, {
+      images: markdownImages,
+      links: markdownLinks,
+    });
+    port.onMessage.addListener(async ({ index, raw, image }) => {
+      if (
+        !Number.isSafeInteger(index) ||
+        typeof image !== "boolean" ||
+        !markdownPath(raw)
+      )
+        return;
+      const result = await lookup(raw, image);
+      send({ index, result });
+    });
+    send({ name: info.name, text, source });
+  } catch (error) {
+    send({ error: error.status === 403 ? "mdReadDenied" : "mdFetchError" });
+  }
 }

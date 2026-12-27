@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'self'; img-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+/>
+<title>BoxUtils</title>
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="reader.css" />
+<script src="theme.js"></script>
+<script src="markdown-path.js"></script>
+<script src="markdown-dialog.js"></script>
+<script type="module" src="reader.js"></script>
+<header>
+  <strong>BoxUtils</strong>
+  <span id="mode"></span>
+  <bdi id="name"></bdi>
+  <button id="outline" hidden></button>
+  <button id="source" hidden></button>
+  <button id="reload"></button>
+  <a id="edit" hidden></a>
+</header>
+<main>
+  <p role="status"></p>
+  <article></article>
+  <pre id="raw" hidden></pre>
+</main>

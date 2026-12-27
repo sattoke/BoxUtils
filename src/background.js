@@ -913,6 +913,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
 
 // 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
 chrome.runtime.onConnect.addListener((port) => {
+  if (port.name === "reader") return connectReader(port);
   if (port.name === "markdown" || port.name === "markdownCheck")
     return connectMarkdown(port);
   if (port.name === "folderList") return connectFolderList(port);
@@ -1033,7 +1034,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         ]);
         sendResponse(
           menuActions(copySettings, diffSource, markdownBase).filter((item) =>
-            item.id === "mdBase" || item.id === "mdImage"
+            ["mdRead", "mdBase", "mdImage"].includes(item.id)
               ? kind === "file"
               : item.id.startsWith("diff")
               ? kind === "file" && (item.id === "diffMark" || !!diffSource)
