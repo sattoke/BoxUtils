@@ -134,13 +134,18 @@ async function connect() {
   port = null;
   reset();
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const reader = tab?.url?.startsWith(
+    chrome.runtime.getURL("src/reader.html?"),
+  );
   if (
     generation !== id ||
     !tab?.id ||
-    !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url)
+    (!reader && !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url))
   )
     return;
-  port = chrome.tabs.connect(tab.id, { name: "outline", frameId: 0 });
+  port = reader
+    ? chrome.runtime.connect({ name: "readerOutline:" + tab.id })
+    : chrome.tabs.connect(tab.id, { name: "outline", frameId: 0 });
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     if (generation === id) {

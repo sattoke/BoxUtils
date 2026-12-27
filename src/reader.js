@@ -15,10 +15,37 @@ get("reload").onclick = () => location.reload();
 edit.textContent = msg("mdEditBox");
 outline.textContent = msg("mdOutline");
 outline.onclick = () => showMarkdownOutline(article);
+const panel = get("panel");
+panel.textContent = msg("mdReaderPanel");
+const readerTab = await chrome.tabs.getCurrent();
+chrome.tabs.onAttached.addListener((tabId, { newWindowId }) => {
+  if (tabId === readerTab.id) readerTab.windowId = newWindowId;
+});
+panel.onclick = async () => {
+  try {
+    await chrome.sidePanel.open({ windowId: readerTab.windowId });
+  } catch {
+    showStatus("mdPanelError");
+  }
+};
+chrome.runtime.onConnect.addListener((channel) => {
+  if (
+    channel.name !== "readerOutline:" + readerTab.id ||
+    channel.sender.url !== chrome.runtime.getURL("src/outline.html")
+  )
+    return;
+  connectOutline(
+    channel,
+    () => location.pathname,
+    () => (article.hidden ? null : article),
+    "article",
+  );
+});
 source.textContent = msg("mdOriginal");
 source.onclick = () => {
   raw.hidden = !raw.hidden;
   article.hidden = outline.hidden = !raw.hidden;
+  panel.hidden = !raw.hidden || !chrome.sidePanel?.open;
   source.textContent = msg(raw.hidden ? "mdOriginal" : "mdRendered");
   window.scrollTo(0, 0);
 };
@@ -103,7 +130,19 @@ function applyReference(index, result) {
     const img = new Image();
     img.alt = node.textContent;
     img.title = node.title;
-    img.onload = () => node.replaceWith(img);
+    img.onload = () => {
+      if (node.closest("a")) return node.replaceWith(img);
+      const button = document.createElement("button");
+      button.className = "zoom";
+      button.setAttribute("aria-label", msg("mdExpandImage") + " · " + img.alt);
+      button.append(img);
+      button.onclick = () =>
+        showMarkdownImage(
+          { blob: url, width: img.naturalWidth, height: img.naturalHeight },
+          img.alt || msg("mdExpandImage"),
+        );
+      node.replaceWith(button);
+    };
     img.src = url;
   } else {
     const target = new URL(result);
@@ -219,6 +258,7 @@ port.onMessage.addListener((data) => {
     return showStatus("mdReadFallback");
   }
   source.hidden = outline.hidden = false;
+  panel.hidden = !chrome.sidePanel?.open;
   followHash();
   for (let i = 0; i < 3; i++) requestNext();
 });

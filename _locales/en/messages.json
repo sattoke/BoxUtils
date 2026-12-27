@@ -1,4 +1,9 @@
 {
+  "mdOpenSetting": { "message": "Opening Markdown files" },
+  "mdDefaultReader": { "message": "Open .md files read-only when clicking their names in a folder" },
+  "mdDefaultHint": { "message": "When off, the Box editor opens. Read-only viewing requires a Box API connection and download permission." },
+  "mdReaderPanel": { "message": "Show outline in side panel" },
+  "mdExpandImage": { "message": "Enlarge image" },
   "mdRead": { "message": "Open Markdown read-only" },
   "mdReadOnlyFile": { "message": "Select a .md file for the read-only viewer." },
   "mdReadonly": { "message": "Read only" },

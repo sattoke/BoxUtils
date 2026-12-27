@@ -1,4 +1,9 @@
 {
+  "mdOpenSetting": { "message": "Markdown の開き方" },
+  "mdDefaultReader": { "message": "フォルダ一覧で .md のファイル名をクリックしたときに閲覧専用で開く" },
+  "mdDefaultHint": { "message": "オフの場合は Box 標準エディタで開きます。閲覧専用には Box API 接続とダウンロード権限が必要です。" },
+  "mdReaderPanel": { "message": "サイドパネルに目次を表示" },
+  "mdExpandImage": { "message": "画像を拡大" },
   "mdRead": { "message": "Markdown を閲覧専用で開く" },
   "mdReadOnlyFile": { "message": "閲覧専用ビューアでは .md ファイルを選択してください。" },
   "mdReadonly": { "message": "閲覧専用" },

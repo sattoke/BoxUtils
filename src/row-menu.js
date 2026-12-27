@@ -15,6 +15,77 @@ const boxRowMenu = (() => {
     return location.origin + "/" + (file ? "file/" + file : "folder/" + folder);
   }
 
+  // Capture only an unmodified activation of the displayed Markdown name.
+  // Row selection, rename actions and modifier clicks remain under Box control.
+  let readMarkdown = false;
+  chrome.storage.sync.get("markdownReader").then(({ markdownReader }) => {
+    readMarkdown = markdownReader === true;
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && changes.markdownReader)
+      readMarkdown = changes.markdownReader.newValue === true;
+  });
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (
+        !readMarkdown ||
+        !chrome.runtime?.id ||
+        !event.isTrusted ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        !/^\/folder\/\d+\/?$/.test(location.pathname)
+      )
+        return;
+      const target = event.target;
+      if (
+        !(target instanceof Element) ||
+        target.closest(
+          'input,textarea,select,label,.rename-btn,[contenteditable="true"],[role="menu"],[role="checkbox"],[aria-haspopup="menu"]',
+        )
+      )
+        return;
+      const row = target.closest(rowSelector);
+      const linkUrl = rowURL(row);
+      if (!linkUrl || !row.hasAttribute("data-resin-file_id")) return;
+      const anchor = target.closest("a[href]");
+      if (
+        anchor &&
+        (anchor.origin !== location.origin ||
+          anchor.pathname.replace(/\/$/, "") !== new URL(linkUrl).pathname)
+      )
+        return;
+      let name = target;
+      while (name && name !== row) {
+        if (
+          [
+            name.textContent,
+            name.getAttribute("title"),
+            name.getAttribute("aria-label"),
+          ].some((value) => value && /\.md$/i.test(value.trim()))
+        ) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          chrome.runtime
+            .sendMessage({
+              method: "boxRowAction",
+              menuItemId: "mdRead",
+              linkUrl,
+            })
+            .catch(() => {});
+          return;
+        }
+        if (name.matches('button,a,[role="button"],[role="link"]')) return;
+        name = name.parentElement;
+      }
+    },
+    true,
+  );
+
   function valid(target) {
     return (
       target &&

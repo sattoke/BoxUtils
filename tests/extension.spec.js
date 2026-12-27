@@ -3231,16 +3231,40 @@ test("Markdown を閲覧専用で開き、Box エディタや外部画像にア�
       "href",
       "https://app.box.com/file/101",
     );
+    await reader.locator("article img").click();
+    const zoom = reader.getByRole("dialog");
+    await zoom.getByRole("button", { name: "200%" }).click();
+    await expect(zoom.getByRole("slider")).toHaveValue("200");
+    await zoom.getByRole("button", { name: /最大化/ }).click();
+    await expect(zoom).toHaveClass(/maximized/);
+    const slider = zoom.getByRole("slider");
+    await slider.fill("150");
+    await expect(slider).toHaveValue("150");
+    await zoom.locator("img").hover();
+    await reader.mouse.wheel(0, -100);
+    await expect(slider).toHaveValue("165");
+    await reader.keyboard.press("Escape");
+    await expect(zoom).toHaveCount(0);
     await reader.locator("#outline").click();
     await expect(reader.getByRole("dialog")).toBeVisible();
     await reader.keyboard.press("Escape");
     if (process.env.BU_READER_SHOT)
       await reader.screenshot({ path: process.env.BU_READER_SHOT });
+    const panel = await context.newPage();
+    await reader.bringToFront();
+    await panel.goto(new URL("outline.html", worker.url()).href);
+    const headings = panel.locator("li");
+    await expect(headings).toHaveCount(2);
+    await expect(headings.last()).toContainText("概要");
     await reader.locator("#source").click();
     expect(await reader.locator("#raw").textContent()).toBe(source);
+    await expect(headings).toHaveCount(0);
     await reader.locator("#source").click();
     await reader.getByRole("link", { name: "設計メモ" }).click();
     await expect(reader.locator("article h1")).toHaveText("Design");
+    await expect(headings).toHaveCount(1);
+    await expect(headings.first()).toContainText("Design");
+    await panel.close();
     expect(reader.url()).toMatch(/reader.html.*102#design$/);
     const readerUrl = reader.url().split("#")[0];
     for (const [id, error] of [
@@ -3265,6 +3289,28 @@ test("Markdown を閲覧専用で開き、Box エディタや外部画像にア�
       );
     });
     await expect((await chromeOpened).locator("h1")).toHaveText("Design");
+    await page.bringToFront();
+    await page.evaluate(() => {
+      document.body.innerHTML = '<div data-resin-file_id="101"><a href="/file/101"><span>README.MD</span></a><button>Rename</button></div>';
+      window.originalClicks = 0;
+      document.addEventListener("click", e => {e.preventDefault(); window.originalClicks++;});
+    });
+    const filename = page.locator("a span");
+    await filename.click();
+    await worker.evaluate(() => chrome.storage.sync.set({markdownReader:true}));
+    await filename.click({modifiers:["Shift"]});
+    await page.getByText("Rename").click();
+    const automatic = context.waitForEvent("page", {timeout:5000});
+    await filename.click();
+    await expect((await automatic).locator("article h1")).toHaveText("プロジェクト設計書");
+    expect(await page.evaluate(() => window.originalClicks)).toBe(3);
+    await page.bringToFront();
+    await filename.evaluate(n => n.textContent = "normal.pdf");
+    await filename.click();
+    await worker.evaluate(() => chrome.storage.sync.set({markdownReader:false}));
+    await filename.evaluate(n => n.textContent = "README.md");
+    await filename.click();
+    expect(await page.evaluate(() => window.originalClicks)).toBe(5);
     const calls = await worker.evaluate(() => readerCalls);
     expect(calls.length).toBeGreaterThan(5);
     for (const [origin, method, url] of calls) {

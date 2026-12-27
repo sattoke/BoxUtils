@@ -98,7 +98,19 @@ async function main() {
       .find((page) => page.url().endsWith("/src/options.html"));
     await expect(options.locator("#markdown-images")).toBeChecked();
     await expect(options.locator("#markdown-links")).toBeChecked();
-    const values = { markdownImages: false, markdownLinks: true };
+    await expect(options.locator("#markdown-reader")).not.toBeChecked();
+    await options.locator('.tab[data-i18n="appearance"]').click();
+    await options.locator("#markdown-reader").check();
+    await expect(options.locator("#unsaved")).toBeVisible();
+    await options.locator("#save").click();
+    await expect(options.locator("#unsaved")).toBeHidden();
+    await options.reload();
+    await expect(options.locator("#markdown-reader")).toBeChecked();
+    const values = {
+      markdownImages: false,
+      markdownLinks: true,
+      markdownReader: true,
+    };
     expect(
       await options.evaluate(
         (data) => portableSettings(JSON.parse(JSON.stringify(data))),
@@ -616,6 +628,28 @@ async function main() {
     await p.waitForURL("https://app.box.com/file/32#heading", {
       timeout: 3000,
     });
+    await w.evaluate(async () => {
+      await chrome.storage.session.remove("panelCount");
+      const original = globalThis.fetch;
+      globalThis.fetch = (url, options) =>
+        new URL(url).pathname === "/2.0/files/10/content"
+          ? new Response("# Document\n\n## Reader")
+          : original(url, options);
+    });
+    const reader = await c.newPage();
+    await reader.goto(
+      new URL("reader.html?file=https%3A%2F%2Fapp.box.com%2Ffile%2F10", w.url())
+        .href,
+    );
+    await reader.locator("#panel").click({ timeout: 5000 });
+    await expect
+      .poll(() =>
+        w.evaluate(
+          async () =>
+            (await chrome.storage.session.get("panelCount")).panelCount,
+        ),
+      )
+      .toBe(2);
     console.log(
       "MV3 editor isolation, images, links, edits, mode changes and options passed",
     );

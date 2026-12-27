@@ -362,6 +362,7 @@ async function persistOptions(driveRoots, rules) {
       breadcrumbs: byId("row-breadcrumbs").checked,
     },
     detailedDateTime,
+    markdownReader: byId("markdown-reader").checked,
     markdownImages: byId("markdown-images").checked,
     markdownLinks: byId("markdown-links").checked,
     pathConversionRules,
@@ -410,6 +411,7 @@ async function restoreOptions() {
   // 詳細日時表示設定
   document.getElementById("detailed-datetime").checked =
     options.detailedDateTime;
+  byId("markdown-reader").checked = options.markdownReader === true;
   byId("markdown-images").checked = options.markdownImages !== false;
   byId("markdown-links").checked = options.markdownLinks !== false;
 

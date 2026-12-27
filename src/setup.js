@@ -5,6 +5,7 @@ const PORTABLE_KEYS = [
   "rowActions",
   "copySettings",
   "detailedDateTime",
+  "markdownReader",
   "markdownImages",
   "markdownLinks",
   "pathConversionRules",
@@ -103,7 +104,7 @@ function portableSettings(data) {
       };
     } else if (key === "theme") {
       if (!["system", "dark", "light"].includes(value)) throw new Error();
-    } else if (["detailedDateTime", "markdownImages", "markdownLinks"].includes(key)) {
+    } else if (["detailedDateTime", "markdownReader", "markdownImages", "markdownLinks"].includes(key)) {
       if (typeof value !== "boolean") throw new Error();
     } else if (key === "diffSettings") {
       if (typeof value?.diffCommandOptions !== "string") throw new Error();
