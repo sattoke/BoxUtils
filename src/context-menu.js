@@ -8,7 +8,7 @@ const fileLinks = [
 const folderLinks = ["https://*.app.box.com/folder/*"];
 const itemLinks = [...fileLinks, ...folderLinks];
 
-function menuActions(settings, source) {
+function menuActions(settings, source, markdownBase) {
   const msg = chrome.i18n.getMessage;
   const items = [
     { id: "openFolder", title: msg("openFolder"), icon: "folder" },
@@ -29,6 +29,14 @@ function menuActions(settings, source) {
           : ""),
       icon: "diff",
     });
+  for (const id of markdownActions) {
+    if (!markdownBase && id !== "mdBase") continue;
+    const suffix =
+      id === "mdClear"
+        ? " · " + markdownBase.name.replaceAll("%s", "％s").slice(0, 48)
+        : "";
+    items.push({ id, title: msg(id) + suffix, icon: "markdown" });
+  }
   const primary = defaultCopyIndex(settings);
   const visible = settings
     .map((s, i) => ({ s, i }))
@@ -50,21 +58,24 @@ function menuActions(settings, source) {
   return items;
 }
 
-function linkMenuItems(settings, source) {
+function linkMenuItems(settings, source, markdownBase) {
   const items = [
     { id: "boxutils", title: "BoxUtils" },
-    ...menuActions(settings, source),
+    ...menuActions(settings, source, markdownBase),
   ];
   return items.map(({ icon, ...item }) => ({
     contexts: ["link"],
     documentUrlPatterns: boxDocuments,
-    targetUrlPatterns: item.id.startsWith("diff")
-      ? [fileLinks[0]]
-      : item.id === "folderList"
-      ? folderLinks
-      : item.id === "openFile"
-      ? fileLinks
-      : itemLinks,
+    targetUrlPatterns:
+      item.id.startsWith("diff") ||
+      item.id === "mdBase" ||
+      item.id === "mdImage"
+        ? [fileLinks[0]]
+        : item.id === "folderList"
+        ? folderLinks
+        : item.id === "openFile"
+        ? fileLinks
+        : itemLinks,
     ...(item.id === "boxutils" ? {} : { parentId: "boxutils" }),
     ...item,
   }));
@@ -72,10 +83,10 @@ function linkMenuItems(settings, source) {
 
 // Chrome cannot filter non-link menu entries by the DOM node under the cursor.
 // Resolve the actual target in the originating document when an item is chosen.
-function rowMenuItems(settings, source) {
+function rowMenuItems(settings, source, markdownBase) {
   const entries = [
     { id: "boxutils", title: "BoxUtils" },
-    ...menuActions(settings, source),
+    ...menuActions(settings, source, markdownBase),
   ];
   return entries.map(({ icon, id, ...entry }) => ({
     ...entry,
@@ -94,11 +105,14 @@ function refreshLinkMenus() {
       const { copySettings = [] } = await chrome.storage.sync.get(
         "copySettings",
       );
-      const { diffSource } = await chrome.storage.session.get("diffSource");
+      const { diffSource, markdownBase } = await chrome.storage.session.get([
+        "diffSource",
+        "markdownBase",
+      ]);
       await chrome.contextMenus.removeAll();
       for (const item of [
-        ...linkMenuItems(copySettings, diffSource),
-        ...rowMenuItems(copySettings, diffSource),
+        ...linkMenuItems(copySettings, diffSource, markdownBase),
+        ...rowMenuItems(copySettings, diffSource, markdownBase),
       ]) {
         await new Promise((resolve, reject) =>
           chrome.contextMenus.create(item, () => {
@@ -114,8 +128,9 @@ function refreshLinkMenus() {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "session" && changes.diffSource) {
+  if (area === "session" && (changes.markdownBase || changes.diffSource))
     refreshLinkMenus();
+  if (area === "session" && changes.diffSource) {
     chrome.tabs
       .query({ url: boxDocuments })
       .then((tabs) =>
@@ -161,12 +176,17 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
       update(msg("operationError"), true),
     );
   }
+  const markdown = markdownActions.includes(menuItemId);
   const diff = ["diffMark", "diffCompare", "diffClear"].includes(menuItemId);
   const copy = /^copy-(default|quick|\d+)$/.exec(menuItemId);
   if (
     !["file", "folder", "notes"].includes(type) ||
     !boxPage(linkUrl) ||
-    (!diff && !copy && menuItemId !== "openFolder" && menuItemId !== "openFile")
+    (!markdown &&
+      !diff &&
+      !copy &&
+      menuItemId !== "openFolder" &&
+      menuItemId !== "openFile")
   )
     return update(msg("unsupported"), true);
   const request = copy
@@ -188,7 +208,9 @@ async function onBoxLink({ menuItemId, linkUrl }, tab) {
   }, 250);
   let failure, result;
   try {
-    if (diff) result = await diffMenu(menuItemId, linkUrl, step);
+    if (markdown)
+      result = await markdownCopyMenu(menuItemId, linkUrl, tab.id, step);
+    else if (diff) result = await diffMenu(menuItemId, linkUrl, step);
     else await runPopupAction(request, step, { tabId: tab.id, url: linkUrl });
   } catch (error) {
     failure =

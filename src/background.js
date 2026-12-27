@@ -11,6 +11,7 @@ importScripts("diff-worker.js");
 importScripts("folder-worker.js");
 importScripts("markdown-path.js");
 importScripts("markdown-worker.js");
+importScripts("markdown-copy.js");
 
 const STORAGE_VERSION = 2;
 
@@ -821,6 +822,23 @@ async function prepareBatch({ urls, index }, page, send, connected) {
   send({ items });
 }
 
+async function writeTabClipboard(tabId, message, rich, step) {
+  step(chrome.i18n.getMessage("copying"));
+  const result = await chrome.tabs
+    .sendMessage(
+      tabId,
+      { method: "copyToClipboard", message, rich },
+      { frameId: 0 },
+    )
+    .catch(() => {
+      throw new OperationError(chrome.i18n.getMessage("tabError"));
+    });
+  if (result?.invalidHtml)
+    throw new OperationError(chrome.i18n.getMessage("htmlError"));
+  if (!result?.ok)
+    throw new OperationError(chrome.i18n.getMessage("copyError"));
+}
+
 async function runPopupAction({ method, index, text }, step, linkTarget) {
   if (method === "openWebFromText") return openWebPath(text, step);
   let path;
@@ -852,20 +870,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
         url,
         step,
       );
-      step(chrome.i18n.getMessage("copying"));
-      const result = await chrome.tabs
-        .sendMessage(
-          tabId,
-          { method: "copyToClipboard", message, rich },
-          { frameId: 0 },
-        )
-        .catch(() => {
-          throw new OperationError(chrome.i18n.getMessage("tabError"));
-        });
-      if (result?.invalidHtml)
-        throw new OperationError(chrome.i18n.getMessage("htmlError"));
-      if (!result?.ok)
-        throw new OperationError(chrome.i18n.getMessage("copyError"));
+      await writeTabClipboard(tabId, message, rich, step);
       return;
     }
     if (method !== "openFile" && method !== "openFolder") {
@@ -1021,10 +1026,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         );
         const [kind] = getURLTypeAndIdentifier(message.linkUrl);
         const folder = kind === "folder";
-        const { diffSource } = await chrome.storage.session.get("diffSource");
+        const { diffSource, markdownBase } = await chrome.storage.session.get([
+          "diffSource",
+          "markdownBase",
+        ]);
         sendResponse(
-          menuActions(copySettings, diffSource).filter((item) =>
-            item.id.startsWith("diff")
+          menuActions(copySettings, diffSource, markdownBase).filter((item) =>
+            item.id === "mdBase" || item.id === "mdImage"
+              ? kind === "file"
+              : item.id.startsWith("diff")
               ? kind === "file" && (item.id === "diffMark" || !!diffSource)
               : folder
               ? item.id !== "openFile"

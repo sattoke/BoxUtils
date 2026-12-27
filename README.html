@@ -1103,6 +1103,54 @@ URL、ページ内リンク、参照先の確認中や解決できないリン�
 で通常の画像、参照形式の画像、リンク内の画像の表示を確認しました。相対リンクからの移動も実機で確認しました。編集中の画像の変更はプレビューに反映され、自動保存後も原文の相対パスが保たれます。開発用リポジトリの
 <code>dev/markdown/README.md</code> にテスト手順があります。</li>
 </ul>
+<h3 id="markdown-に貼る相対リンクを作る">Markdown
+に貼る相対リンクを作る</h3>
+<p>たとえば <code>Project/docs/design.md</code> に
+<code>Project/images/図 1.png</code>
+を貼るときは、先に貼り付け先を指定します。</p>
+<ol type="1">
+<li>Box の一覧で <code>design.md</code>
+を右クリックし、「BoxUtils」→「Markdown
+の基準ファイルに設定」を選びます。</li>
+<li><code>images</code> フォルダへ移動し、<code>図 1.png</code>
+を右クリックします。「BoxUtils」から用途に合わせて選びます。</li>
+<li><code>design.md</code> の Code View または Split View
+のソース欄に貼り付けます。</li>
+</ol>
+<table>
+<thead>
+<tr class="header">
+<th>操作</th>
+<th>クリップボードの内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Markdown 画像をコピー</td>
+<td><code>![図 1.png](../images/図%201.png)</code></td>
+</tr>
+<tr class="even">
+<td>Markdown リンクをコピー</td>
+<td><code>[図 1.png](../images/図%201.png)</code></td>
+</tr>
+<tr class="odd">
+<td>相対パスをコピー</td>
+<td><code>../images/図%201.png</code></td>
+</tr>
+</tbody>
+</table>
+<p>同じフォルダでは <code>./</code>
+から始まり、フォルダへのリンクは末尾に <code>/</code> が付きます。空白や
+<code>#</code> は URL 用に変換します。画像記法は PNG、JPEG、GIF、WebP
+用です。パスやリンクにはファイルとフォルダの両方を指定できます。</p>
+<p>基準は同じ Chrome プロファイルのタブ間で 1 件だけ共有します。別の
+<code>.md</code> を指定すると切り替わります。「Markdown
+の基準を解除」の横に基準ファイル名が表示されます。解除、Box
+の接続解除、Chrome の再起動でコピー用の項目が消えます。</p>
+<p>基準と参照先は同じ Box ドメインで開いてください。コピーのたびに Box
+API
+で現在の階層を確認します。コピー後にファイルを移動した場合は、もう一度コピーしてください。ポップアップの既存の「Markdown」は引き続き
+Box の URL を使います。</p>
 <h2 id="認証と設定の管理">認証と設定の管理</h2>
 <ul>
 <li>認証情報は Chrome

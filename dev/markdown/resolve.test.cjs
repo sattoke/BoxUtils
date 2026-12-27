@@ -223,3 +223,69 @@ test("並列上限と画面離脱時のキュー破棄", async () => {
   assert.ok((await all).every((x) => x === null));
   assert.equal(count, 3);
 });
+
+test("Markdown コピーで生成した相対パスはプレビューで同じ ID に戻る", async () => {
+  const { resolve } = sample();
+  const root = { id: "0" },
+    parent = { id: "7" },
+    here = { id: "8" },
+    docs = { id: "3", name: "docs" };
+  const path = (...entries) => ({ path_collection: { entries } });
+  const base = path(root, parent, here);
+  for (const [target, expected] of [
+    [{ ...file("6", "日本語 画像.jpg"), ...base }, "./日本語%20画像.jpg"],
+    [{ ...file("4", "A#B.md"), ...base }, "./A%23B.md"],
+    [{ ...file("13", "%23.md"), ...base }, "./%2523.md"],
+    [{ ...file("10", "notes.md"), ...path(root, parent) }, "../notes.md"],
+    [
+      { ...file("9", "notes.md"), ...path(root, parent, here, docs) },
+      "./docs/notes.md",
+    ],
+    [{ ...file("3", "docs", "folder"), ...base }, "./docs/"],
+    [{ ...file("8", "here", "folder"), ...path(root, parent) }, "./"],
+    [{ ...file("7", "parent", "folder"), ...path(root) }, "../"],
+    [{ ...file("0", "root", "folder") }, "../../"],
+  ]) {
+    const raw = env.markdownCopyText("mdPath", base, target);
+    assert.equal(raw, expected);
+    assert.equal(
+      await resolve(raw),
+      origin + "/" + target.type + "/" + target.id,
+    );
+  }
+  assert.equal(
+    env.markdownCopyText("mdPath", base, {
+      ...file("26", "A&amp;B.md"),
+      ...base,
+    }),
+    "./A%26amp;B.md",
+  );
+  const img = { ...file("7", "図[1] (a).PNG"), ...base };
+  assert.equal(
+    env.markdownCopyText("mdImage", base, img),
+    "![図\\[1\\] (a).PNG](./図%5B1%5D%20%28a%29.PNG)",
+  );
+  assert.equal(
+    env.markdownCopyText("mdLink", base, { ...file("8", "doc.pdf"), ...base }),
+    "[doc.pdf](./doc.pdf)",
+  );
+  assert.throws(
+    () =>
+      env.markdownCopyText("mdImage", base, { ...file("2", "x.md"), ...base }),
+    /mdImageOnly/,
+  );
+  assert.throws(
+    () =>
+      env.markdownCopyText("mdPath", base, { ...img, ...path({ id: "22" }) }),
+    /mdHierarchy/,
+  );
+  assert.throws(
+    () =>
+      env.markdownCopyText("mdPath", base, {
+        ...img,
+        ...path(root),
+        parent: here,
+      }),
+    /mdHierarchy/,
+  );
+});

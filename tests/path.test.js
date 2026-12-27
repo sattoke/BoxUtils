@@ -240,10 +240,10 @@ test("リンクメニューは表示順と元のインデックスを保持し�
     { name: "D" },
   ]);
   assert.deepEqual(Array.from(items, item => item.id), [
-    "boxutils", "openFolder", "openFile", "folderList", "diffMark", "diffCompare", "diffClear", "copySeparator", "copy-2", "copy-3",
+    "boxutils", "openFolder", "openFile", "folderList", "diffMark", "diffCompare", "diffClear", "mdBase", "copySeparator", "copy-2", "copy-3",
   ]);
   assert.ok(!items[2].targetUrlPatterns.some(pattern => pattern.includes("/folder/")));
-  assert.equal(bg.linkMenuItems([]).length, 7);
+  assert.equal(bg.linkMenuItems([]).length, 8);
   for (const action of items.slice(4, 7))
     assert.deepEqual(Array.from(action.targetUrlPatterns), ["https://*.app.box.com/file/*"]);
   assert.ok(bg.linkMenuItems([{name:"A"}]).some(item => item.id === "copy-default"));

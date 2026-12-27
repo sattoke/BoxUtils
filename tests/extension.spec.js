@@ -2962,3 +2962,119 @@ test("比較環境診断と端末別キャッシュ管理", async () => {
     await expect(page.locator("#env-out")).toContainText("検出");
   });
 });
+
+test("Markdown の基準を選び別フォルダからコピーし、解除する", async () => {
+  await withExtension(async ({ page, worker }) => {
+    await page.goto("https://app.box.com/folder/10");
+    await worker.evaluate(() => {
+      const root = { id: "0" },
+        project = { id: "10", name: "Project" },
+        docs = { id: "11", name: "docs" },
+        images = { id: "12", name: "images" };
+      globalThis.getInfo = async (url) => {
+        const [type, id] = getURLTypeAndIdentifier(url);
+        const entries = [root, project];
+        if (id === "101") entries.push(docs);
+        if (id === "102") entries.push(images);
+        return {
+          type,
+          id,
+          name: { 101: "README.md", 102: "図 1.png", 12: "images" }[id],
+          path_collection: { entries },
+        };
+      };
+    });
+    async function row(id, kind = "file") {
+      await page.evaluate(
+        ({ id, kind }) => {
+          document.body.innerHTML =
+            '<div class="files-list"><div class="table-row">Target</div></div>';
+          document
+            .querySelector(".table-row")
+            .setAttribute("data-resin-" + kind + "_id", id);
+          document.oncontextmenu = (e) => {
+            e.preventDefault();
+            document.querySelector("#testmenu")?.remove();
+            const menu = document.createElement("div");
+            menu.id = "testmenu";
+            menu.setAttribute("role", "menu");
+            menu.innerHTML = '<button role="menuitem">Share</button>';
+            document.body.append(menu);
+          };
+        },
+        { id, kind },
+      );
+      await page.locator(".table-row").click({ button: "right" });
+      await page
+        .locator("[data-boxutils-menu] #trigger")
+        .hover({ timeout: 4000 });
+    }
+    const action = (name) => page.getByRole("menuitem", { name });
+    await row("101");
+    await action("Markdown の基準ファイルに設定").click({ timeout: 3000 });
+    await expect(page.locator('[role="status"]')).toContainText("README.md");
+    await page.goto("https://app.box.com/folder/12");
+    await page.evaluate(() =>
+      document.addEventListener(
+        "copy",
+        () => (window.copied = document.activeElement.value),
+      ),
+    );
+    await row("102");
+    await action("Markdown 画像をコピー").click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("![図 1.png](../images/図%201.png)");
+    const chromeMenu = (menuItemId, id) =>
+      worker.evaluate(
+        async ({ menuItemId, id }) => {
+          const [tab] = await chrome.tabs.query({
+            active: true,
+            currentWindow: true,
+          });
+          await onChromeMenu(
+            {
+              menuItemId,
+              linkUrl: tab.url.split("/folder/")[0] + "/file/" + id,
+            },
+            tab,
+          );
+        },
+        { menuItemId, id },
+      );
+    await chromeMenu("mdPath", "102");
+    expect(await page.evaluate(() => window.copied)).toBe(
+      "../images/図%201.png",
+    );
+    await chromeMenu("mdBase", "102");
+    await expect(page.locator('[role="alert"]')).toContainText(".md");
+    await row("12", "folder");
+    await expect(action("Markdown 画像をコピー")).toHaveCount(0);
+    await action("Markdown リンクをコピー").click();
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("[images](../images/)");
+    // A different origin or a cancelled base must never overwrite the clipboard.
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      await onBoxLink(
+        { menuItemId: "mdPath", linkUrl: "https://team.app.box.com/file/102" },
+        tab,
+      );
+    });
+    await expect(page.getByRole("alert")).toContainText("同じ Box ドメイン");
+    expect(await page.evaluate(() => window.copied)).toBe(
+      "[images](../images/)",
+    );
+    await chromeMenu("mdClear", "101");
+    expect(
+      await worker.evaluate(() => chrome.storage.session.get("markdownBase")),
+    ).toEqual({});
+    await row("102");
+    await expect(action("Markdown の基準ファイルに設定")).toBeVisible();
+    await expect(action("Markdown リンクをコピー")).toHaveCount(0);
+  });
+});
