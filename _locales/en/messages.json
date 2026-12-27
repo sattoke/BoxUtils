@@ -1,4 +1,8 @@
 {
+  "markdownZoom": { "message": "Zoom" },
+  "markdownMaximize": { "message": "Maximize" },
+  "markdownRestore": { "message": "Restore" },
+  "markdownFit": { "message": "Fit" },
   "markdownRelative": { "message": "Markdown relative paths" },
   "markdownImages": { "message": "Show images referenced by relative paths" },
   "markdownLinks": { "message": "Open relative file and folder links" },

@@ -91,6 +91,148 @@
     session ??= bind(root, path);
     session.update();
   }
+  // Keep the dialog outside ProseMirror and reuse the existing object URL.
+  function showImage(record, label) {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    const css = new CSSStyleSheet();
+    css.replaceSync(`
+      dialog {color-scheme:light dark; color:CanvasText; background:Canvas;
+        padding:0; border:0; border-radius:12px; box-shadow:0 16px 64px #0005;
+        width: min(94vw, 1600px); height:90vh; font:14px system-ui;}
+      dialog[open]{display:flex;flex-direction:column}
+      dialog.maximized{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0}
+      input{width:clamp(90px,17vw,240px);accent-color:#155bbf;cursor:pointer}
+      output{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+      dialog::backdrop{background:#080f1dcc}
+      header{display:flex;align-items:center;gap:6px;padding:10px;flex-wrap:wrap}
+      strong{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-inline:6px}
+      button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:0;border-radius:6px;padding:6px 10px}
+      button:hover{background:color-mix(in srgb,CanvasText 10%,Canvas)}
+      button[aria-pressed=true]{color:white;background:#155bbf}
+      section{display:flex;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,CanvasText 5%,Canvas)}
+      img{margin:auto;flex:none;cursor:zoom-in}
+    `);
+    shadow.adoptedStyleSheets = [css];
+    const dialog = document.createElement("dialog");
+    const header = document.createElement("header");
+    const title = document.createElement("strong");
+    const stage = document.createElement("section");
+    const image = new Image();
+    dialog.setAttribute("aria-label", label);
+    title.textContent = image.alt = label;
+    image.src = record.blob;
+    header.append(title);
+    const controls = [];
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "1";
+    slider.max = "800";
+    slider.setAttribute("aria-label", chrome.i18n.getMessage("markdownZoom"));
+    const output = document.createElement("output");
+    let current = 100,
+      fitting = true;
+    function zoom(percent, pointer) {
+      fitting = percent === 0;
+      const area = stage.getBoundingClientRect();
+      if (!area.width || !area.height) return;
+      // Keep the same point under the cursor, or center on slider changes.
+      const x = pointer?.clientX ?? area.left + area.width / 2;
+      const y = pointer?.clientY ?? area.top + area.height / 2;
+      const before = image.getBoundingClientRect();
+      const u = before.width
+        ? Math.min(1, Math.max(0, (x - before.left) / before.width))
+        : 0.5;
+      const v = before.height
+        ? Math.min(1, Math.max(0, (y - before.top) / before.height))
+        : 0.5;
+      current = fitting
+        ? 100 *
+          Math.min(
+            area.width / record.width,
+            area.height / record.height,
+            dialog.classList.contains("maximized") ? Infinity : 1,
+          )
+        : Math.min(Number(slider.max), Math.max(1, Math.round(percent)));
+      if (fitting) slider.max = String(Math.max(800, Math.ceil(current * 2)));
+      image.style.width = (record.width * current) / 100 + "px";
+      image.style.height = (record.height * current) / 100 + "px";
+      image.style.cursor = fitting ? "zoom-in" : "zoom-out";
+      if (!fitting) {
+        const after = image.getBoundingClientRect();
+        stage.scrollBy(
+          after.left + u * after.width - x,
+          after.top + v * after.height - y,
+        );
+      }
+      slider.value = String(Math.round(current));
+      output.textContent =
+        (current < 1 ? current.toFixed(2) : Math.round(current)) + "%";
+      slider.setAttribute("aria-valuetext", output.textContent);
+      for (const [button, value] of controls)
+        button.setAttribute(
+          "aria-pressed",
+          String(value === (fitting ? 0 : current)),
+        );
+    }
+    slider.oninput = () => zoom(slider.valueAsNumber);
+    stage.addEventListener(
+      "wheel",
+      (event) => {
+        if (!event.deltaY || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const step =
+          event.deltaMode === 0 ? Math.min(1, Math.abs(event.deltaY) / 100) : 1;
+        const delta = Math.max(1, Math.round(current * 0.1 * step));
+        zoom(current - Math.sign(event.deltaY) * delta, event);
+      },
+      { passive: false },
+    );
+    image.onclick = (e) => zoom(fitting ? Math.max(200, current * 2) : 0, e);
+    const resize = new ResizeObserver(() => {
+      if (fitting) zoom(0);
+    });
+    for (const scale of [0, 100, 200]) {
+      const button = document.createElement("button");
+      button.textContent = scale
+        ? scale + "%"
+        : chrome.i18n.getMessage("markdownFit");
+      button.onclick = () => zoom(scale);
+      controls.push([button, scale]);
+      header.append(button);
+    }
+    const maximize = document.createElement("button");
+    maximize.textContent = chrome.i18n.getMessage("markdownMaximize");
+    maximize.onclick = () => {
+      const full = dialog.classList.toggle("maximized");
+      maximize.textContent = chrome.i18n.getMessage(
+        full ? "markdownRestore" : "markdownMaximize",
+      );
+      zoom(0);
+    };
+    header.append(slider, output, maximize);
+    const close = document.createElement("button");
+    close.textContent = chrome.i18n.getMessage("close");
+    close.onclick = () => dialog.close();
+    header.append(close);
+    stage.append(image);
+    dialog.append(header, stage);
+    shadow.append(dialog);
+    dialog.onclick = (e) => {
+      if (e.target === dialog || e.target === stage) dialog.close();
+    };
+    dialog.onclose = () => {
+      resize.disconnect();
+      host.remove();
+      record.dialog = null;
+    };
+    document.body.append(host);
+    dialog.showModal();
+    zoom(0);
+    resize.observe(stage);
+    record.dialog = dialog;
+  }
   function bind(root, path) {
     let port,
       seq = 0,
@@ -154,24 +296,19 @@
         // Generated selectors contain escaped attribute values only. No editor mutations.
         const selector =
           editor + " " + placeholder + '[title="' + CSS.escape(r.title) + '"]';
-        rules.push(
-          selector +
-            "{display:flex!important;flex-direction:column!important;align-items:center!important;height:auto!important;max-height:none!important;padding:0!important;}",
-          selector +
-            '::before{content:"";display:block;width:min(100%,' +
-            r.width +
-            "px);aspect-ratio:" +
-            r.width +
-            "/" +
-            r.height +
-            ';background:center/contain no-repeat url("' +
-            r.blob +
-            '");}',
-          selector +
-            ">button," +
-            selector +
-            ">span:first-child{display:none!important;}",
-        );
+        rules.push(`
+          ${selector}{
+            display:block!important;box-sizing:border-box!important;
+            width:min(100%,${r.width}px)!important;height:auto!important;
+            min-width:0!important;min-height:0!important;max-height:none!important;
+            background:transparent!important;border:none!important;box-shadow:none!important;
+            padding:0!important;margin:0 auto!important;cursor:zoom-in!important;
+          }
+          ${selector}:is(a *){cursor:pointer!important}
+          ${selector}::before{content:"";display:block;aspect-ratio:${r.width}/${r.height};
+            background:center/contain no-repeat url("${r.blob}");}
+          ${selector}>button,${selector}>span{display:none!important}
+        `);
       }
       sheet.replaceSync(rules.join("\n"));
       if (rules.length && !document.adoptedStyleSheets.includes(sheet))
@@ -239,6 +376,7 @@
         )
           continue;
         if (r.blob) URL.revokeObjectURL(r.blob);
+        r.dialog?.close();
         near.unobserve(node);
         records.delete(node);
       }
@@ -264,6 +402,28 @@
       )
         return;
       const node = event.target.closest("a");
+      if (!node) {
+        const spot = event.target.closest(placeholder);
+        const image = records.get(spot);
+        if (
+          event.button !== 0 ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          !image?.width ||
+          !image.blob ||
+          read(spot) !== image.raw
+        )
+          return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        showImage(
+          image,
+          spot.querySelector(".markdown-editor-image-placeholder__label")
+            .textContent,
+        );
+        return;
+      }
       const r = records.get(node);
       if (!r?.url || read(node) !== r.raw) return;
       event.preventDefault();
@@ -303,8 +463,10 @@
           root.removeEventListener(type, click, true);
         port?.disconnect();
         clear();
-        for (const r of records.values())
+        for (const r of records.values()) {
+          r.dialog?.close();
           if (r.blob) URL.revokeObjectURL(r.blob);
+        }
         records.clear();
         const i = document.adoptedStyleSheets.indexOf(sheet);
         if (i >= 0) document.adoptedStyleSheets.splice(i, 1);

@@ -1,4 +1,8 @@
 {
+  "markdownZoom": { "message": "倍率" },
+  "markdownMaximize": { "message": "最大化" },
+  "markdownRestore": { "message": "元に戻す" },
+  "markdownFit": { "message": "全体表示" },
   "markdownRelative": { "message": "Markdown 相対パス参照" },
   "markdownImages": { "message": "相対パスの画像を表示する" },
   "markdownLinks": { "message": "相対リンクからファイルやフォルダを開く" },

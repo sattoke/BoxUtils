@@ -103,6 +103,49 @@ async function main() {
     const original = await markup();
     await expect.poll(visual).toContain("blob:");
     expect(await markup()).toBe(original);
+    await expect(spot.locator("button")).toBeHidden();
+    await expect(
+      spot.locator(".markdown-editor-image-placeholder__label"),
+    ).toBeHidden();
+    await expect(spot).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const dialog = p.getByRole("dialog", { name: "BU-MD-D" });
+    await spot.click();
+    await expect(dialog).toBeVisible();
+    const enlarged = dialog.locator("img");
+    await dialog.getByRole("button", { name: "200%" }).click();
+    await expect
+      .poll(() => enlarged.evaluate((n) => n.width / n.naturalWidth))
+      .toBe(2);
+    await dialog.getByRole("button", { name: "100%" }).click();
+    await expect
+      .poll(() => enlarged.evaluate((n) => n.width / n.naturalWidth))
+      .toBe(1);
+    const maximize = dialog.getByRole("button", { name: /Maximize|最大化/ });
+    await maximize.click();
+    await expect
+      .poll(() =>
+        dialog.evaluate(
+          (d) => d.clientWidth === innerWidth && d.clientHeight === innerHeight,
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(() => enlarged.evaluate((n) => n.width > n.naturalWidth))
+      .toBe(true);
+    const slider = dialog.getByRole("slider");
+    await slider.fill("237");
+    await expect(dialog.locator("output")).toHaveText("237%");
+    await enlarged.hover();
+    await p.mouse.wheel(0, -100);
+    await expect(slider).toHaveValue("261");
+    await p.mouse.wheel(0, 100);
+    await expect(slider).toHaveValue("235");
+    await dialog.getByRole("button", { name: /Restore|元に戻す/ }).click();
+    await expect(maximize).toBeVisible();
+    await expect(slider).toHaveValue("100");
+    await p.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    expect(await markup()).toBe(original);
     const originalURL = await visual();
     const change = async (
       path,
@@ -143,7 +186,11 @@ async function main() {
           chrome.storage.sync.set({ markdownImages, markdownLinks }),
         [images, links],
       );
+    await spot.click();
+    await expect(dialog).toBeVisible();
     await settings(false, false);
+    await expect(dialog).toHaveCount(0);
+    await expect(spot.locator("button")).toBeVisible();
     await expect.poll(visual).toBe("none");
     const hits = () => w.evaluate(() => globalThis.hits);
     const before = await hits();
@@ -173,7 +220,9 @@ async function main() {
     const tab = await opening;
     await tab.waitForURL("https://app.box.com/folder/31", { timeout: 3000 });
     await tab.close();
-    await p.locator("#file").click();
+    await spot.evaluate((n) => document.querySelector("#file").append(n));
+    await expect.poll(visual).toContain("blob:");
+    await spot.click();
     await p.waitForURL("https://app.box.com/file/32#heading", {
       timeout: 3000,
     });
