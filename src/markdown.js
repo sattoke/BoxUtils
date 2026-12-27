@@ -80,12 +80,15 @@
     };
     navigate();
   }
+  function previewRoot() {
+    return [...document.querySelectorAll(editor)].find(
+      (n) => !n.querySelector(".cm-editor") && n.getClientRects().length,
+    );
+  }
   function scan() {
     const path = route();
     if (!path) return stop();
-    const root = [...document.querySelectorAll(editor)].find(
-      (n) => !n.querySelector(".cm-editor") && n.getClientRects().length,
-    );
+    const root = previewRoot();
     if (session?.root !== root) stop();
     if (!root) return;
     session ??= bind(root, path);
@@ -360,18 +363,39 @@
       if (node.localName === "a") return node.getAttribute("href");
       return imagePath(node);
     }
+    function references() {
+      const selectors = [];
+      if (settings.images) selectors.push(placeholder);
+      if (settings.links) selectors.push("a[href]");
+      const refs = new Map();
+      for (const node of root.querySelectorAll(selectors.join(","))) {
+        const raw = read(node);
+        if (markdownPath(raw))
+          refs.set(node, { raw, image: node.localName !== "a" });
+      }
+      return refs;
+    }
+    let check;
+    function inspect() {
+      if (!valid() || !root.getClientRects().length) return false;
+      check?.close();
+      check = showMarkdownCheck(path, references(), reload);
+      check.addEventListener(
+        "close",
+        (event) => {
+          if (check === event.target) check = null;
+        },
+        { once: true },
+      );
+      return true;
+    }
     function update() {
       if (!valid()) return;
-      const nodes = new Set();
-      if (settings.images)
-        for (const n of root.querySelectorAll(placeholder)) nodes.add(n);
-      if (settings.links)
-        for (const n of root.querySelectorAll("a[href]")) nodes.add(n);
+      const refs = references();
       for (const [node, r] of records) {
         if (
-          nodes.has(node) &&
+          refs.get(node)?.raw === r.raw &&
           !(r.retry <= Date.now()) &&
-          r.raw === read(node) &&
           r.title === node.title
         )
           continue;
@@ -381,12 +405,10 @@
         records.delete(node);
       }
       draw();
-      for (const node of nodes) {
+      for (const [node, { raw, image }] of refs) {
         if (records.has(node)) continue;
-        const raw = read(node);
-        if (!markdownPath(raw)) continue;
         debug("relative");
-        const r = { raw, title: node.title, image: node.localName !== "a" };
+        const r = { raw, title: node.title, image };
         records.set(node, r);
         if (r.image) near.observe(node);
         else void apply(node, r);
@@ -560,6 +582,7 @@
     root.addEventListener("contextmenu", contextMenu, true);
     const observer = new MutationObserver(() => {
       dismiss?.();
+      check?.close();
       schedule();
     });
     observer.observe(root, {
@@ -578,8 +601,10 @@
     return {
       root,
       update,
+      inspect,
       close() {
         closed = true;
+        check?.close();
         dismiss?.();
         root.removeEventListener("contextmenu", contextMenu, true);
         observer.disconnect();
@@ -598,6 +623,27 @@
       },
     };
   }
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (
+      sender.url !== chrome.runtime.getURL("src/popup.html") ||
+      message.method !== "markdownCheck"
+    )
+      return;
+    // The popup can open before the debounced preview scan after a mode change.
+    const path = route();
+    const root =
+      path &&
+      path === message.path &&
+      (settings.images || settings.links) &&
+      previewRoot();
+    if (!root || !message.run) return respond(Boolean(root));
+    if (session?.root !== root) {
+      stop();
+      session = bind(root, path);
+      schedule();
+    }
+    respond(session.inspect());
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       (area === "sync" && (changes.markdownImages || changes.markdownLinks)) ||

@@ -49,8 +49,16 @@ async function main() {
             entries: [
               { type: "folder", name: "images", id: "31" },
               { type: "file", name: "notes.md", id: "32" },
+              { type: "folder", name: "private", id: "33" },
+              { type: "folder", name: "offline", id: "34" },
+              ...(globalThis.addMissing
+                ? [{ type: "file", name: "missing.md", id: "35" }]
+                : []),
             ],
           });
+        if (p === "/2.0/folders/33/items")
+          return new Response(null, { status: 403 });
+        if (p === "/2.0/folders/34/items") throw Error("offline");
         if (p === "/2.0/folders/31/items")
           return Response.json({
             entries: paths.map((name, i) => ({
@@ -100,6 +108,90 @@ async function main() {
     const visual = () =>
       spot.evaluate((n) => getComputedStyle(n, "::before").backgroundImage);
     const markup = () => p.locator(".MarkdownPreviewContent").innerHTML();
+    await p
+      .locator("#preview")
+      .evaluate((n) =>
+        n.insertAdjacentHTML(
+          "beforeend",
+          `<p id="extra"><a href="./missing.md">missing</a><a href="./missing.md">again</a><a href="#here">local</a><a href="private/item">denied</a><a href="offline/item">offline</a></p>`,
+        ),
+      );
+    await expect.poll(visual).toContain("blob:");
+    // Load the real popup while the Box tab remains the active tab.
+    async function popup() {
+      const tab = await c.newPage();
+      await p.bringToFront();
+      await tab.goto(new URL("popup.html", w.url()).href);
+      return tab;
+    }
+    const checkButton = "#markdown-check";
+    const report = p.getByRole("dialog", { name: /Markdown/ });
+    async function inspect() {
+      const tab = await popup();
+      await expect(tab.locator(checkButton)).toBeVisible();
+      await tab.locator(checkButton).dispatchEvent("click");
+      await expect(report).toBeVisible();
+      if (!tab.isClosed()) await tab.close();
+    }
+    const downloads = () =>
+      w.evaluate(() =>
+        Object.entries(hits).filter(([key]) => key.endsWith("/content")),
+      );
+    const beforeCheck = await downloads();
+    await p.locator("#extra").evaluate((n) => {
+      const missing = document
+        .querySelector("[data-image-placeholder]")
+        .cloneNode(true);
+      missing.title = "missing (./images/missing.png)";
+      missing.setAttribute("aria-label", "Image not loaded: " + missing.title);
+      missing.querySelector(
+        ".markdown-editor-image-placeholder__label",
+      ).textContent = "missing";
+      n.append(missing);
+    });
+    const checkMarkup = await markup();
+    await inspect();
+    await expect(report.locator("li")).toHaveCount(7);
+    await expect(report.locator("li[data-state=mdFound]")).toHaveCount(3);
+    await expect(report.locator("li[data-state=mdNotFound]")).toContainText([
+      "./missing.md",
+      "./images/missing.png",
+    ]);
+    await expect(report.locator("li[data-state=mdDenied]")).toContainText([
+      "private/item",
+    ]);
+    await expect(report.locator("li[data-state=mdUnknown]")).toContainText([
+      "offline/item",
+    ]);
+    await expect(report.locator("li").first()).not.toHaveAttribute(
+      "data-state",
+      "mdFound",
+    );
+    await expect(
+      report.locator("li").filter({ hasText: "./missing.md" }),
+    ).toContainText("×2");
+    expect(await downloads()).toEqual(beforeCheck);
+    if (process.env.MARKDOWN_REPORT_SHOT)
+      await report.screenshot({
+        path: process.env.MARKDOWN_REPORT_SHOT,
+        caret: "initial",
+      });
+
+    await w.evaluate(() => (globalThis.addMissing = true));
+    await report
+      .getByRole("button", { name: /再チェック|Check again/ })
+      .click();
+    await expect(report.locator("li[data-state=mdFound]")).toHaveCount(4);
+    await report
+      .locator("li")
+      .filter({ hasText: "./missing.md" })
+      .locator("button")
+      .click();
+    await expect(report).toHaveCount(0);
+    expect(await markup()).toBe(checkMarkup);
+    await inspect();
+    await p.locator("#extra").evaluate((n) => n.remove());
+    await expect(report).toHaveCount(0);
     const original = await markup();
     await expect.poll(visual).toContain("blob:");
     expect(await markup()).toBe(original);
@@ -193,12 +285,27 @@ async function main() {
     await expect(spot.locator("button")).toBeVisible();
     await expect.poll(visual).toBe("none");
     const hits = () => w.evaluate(() => globalThis.hits);
+    const disabledPopup = await popup();
+    await expect(disabledPopup.locator(checkButton)).toBeHidden();
+    await disabledPopup.close();
     const before = await hits();
     const baseline = await p.evaluate(() => document.adoptedStyleSheets.length);
     await change("./images/demo.gif");
     await p.waitForTimeout(400);
     expect(await hits()).toEqual(before);
+    await settings(true, false);
+    await expect.poll(visual).toContain("blob:");
+    await inspect();
+    await expect(report.locator("li")).toHaveCount(1);
+    await expect(report.locator("li")).toContainText("demo.gif");
+    await p.keyboard.press("Escape");
+    await expect(report).toHaveCount(0);
+    await settings(false, true);
+    await expect.poll(visual).toBe("none");
+    await inspect();
+    await expect(report.locator("li")).toHaveCount(2);
     await settings(true, true);
+    await expect(report).toHaveCount(0);
     await expect.poll(visual).toContain("blob:");
     await p.evaluate(() => {
       window.view = document.querySelector("#preview");
@@ -213,6 +320,9 @@ async function main() {
     await expect.poll(visual).toContain("blob:");
     await p.evaluate(() => history.pushState({}, "", "/folder/31"));
     await expect.poll(visual).toBe("none");
+    const folderPopup = await popup();
+    await expect(folderPopup.locator(checkButton)).toBeHidden();
+    await folderPopup.close();
     await p.evaluate(() => history.pushState({}, "", "/file/10"));
     await expect.poll(visual).toContain("blob:");
     const menu = p.getByRole("group", {

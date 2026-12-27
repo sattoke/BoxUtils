@@ -913,7 +913,8 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
 
 // 操作ごとに専用のポートを使い、別のタブやバックグラウンドの通信と分離する。
 chrome.runtime.onConnect.addListener((port) => {
-  if (port.name === "markdown") return connectMarkdown(port);
+  if (port.name === "markdown" || port.name === "markdownCheck")
+    return connectMarkdown(port);
   if (port.name === "folderList") return connectFolderList(port);
   const batch = port.name === "batchCopy";
   if (batch) {

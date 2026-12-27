@@ -289,3 +289,13 @@ test("Markdown コピーで生成した相対パスはプレビューで同じ I
     /mdHierarchy/,
   );
 });
+
+test("リンク検査は一覧で不在を確認した場合だけ見つからないと判定する", async () => {
+  const { resolve, calls } = sample({ ambiguous: true });
+  assert.equal(await resolve("docs/missing.png", true, true), "mdNotFound");
+  assert.equal(await resolve("docs/images/test.png", true, true), "mdFound");
+  assert.equal(await resolve("docs/notes.md", false, true), null);
+  assert.equal(await resolve("../../../oops.md", false, true), null);
+  assert.equal(await resolve("notes.md/", false, true), null);
+  assert.equal(calls.filter((x) => x.endsWith("/content")).length, 0);
+});

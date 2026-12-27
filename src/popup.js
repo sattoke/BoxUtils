@@ -329,3 +329,36 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes.diffSource) showSource();
 });
 showSource();
+
+async function showMarkdownCheck() {
+  const [tab] = await chrome.tabs.query({
+    active: true,
+    lastFocusedWindow: true,
+  });
+  if (
+    !tab?.id ||
+    !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\/file\/\d+\/?(?:#.*)?$/.test(
+      tab.url,
+    )
+  )
+    return;
+  const send = (run) =>
+    chrome.tabs
+      .sendMessage(
+        tab.id,
+        { method: "markdownCheck", path: new URL(tab.url).pathname, run },
+        { frameId: 0 },
+      )
+      .catch(() => false);
+  if (!(await send(false))) return;
+  const button = document.getElementById("markdown-check");
+  addIcon(button, "link");
+  button.hidden = false;
+  button.onclick = async () => {
+    if (await send(true)) return window.close();
+    const notice = document.getElementById("notice");
+    notice.textContent = chrome.i18n.getMessage("mdNoPreview");
+    notice.hidden = false;
+  };
+}
+showMarkdownCheck();

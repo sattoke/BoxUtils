@@ -61,6 +61,7 @@ h2 {
   flex: none;
 }
 
+#markdown-check,
 #source-card button,
 .open_type,
 .copy-type {
@@ -285,9 +286,11 @@ button:disabled {
   border-color: currentColor;
 }
 
+#markdown-check[hidden],
 #folder-list[hidden] {
   display: none;
 }
+#markdown-check,
 #folder-list {
   margin-bottom: 6px;
   flex: none;

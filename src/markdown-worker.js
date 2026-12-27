@@ -68,7 +68,7 @@ function markdownResolver(source, request, signal) {
     }
     return names;
   }
-  async function resolve(raw, image = false) {
+  async function resolve(raw, image = false, checkOnly = false) {
     const path = markdownPath(raw);
     if (!path) return null;
     const parents = await memo("source", locationOfSource);
@@ -87,7 +87,9 @@ function markdownResolver(source, request, signal) {
       if (!item) {
         const rec = cache.get(parent);
         if (rec) rec.until = Math.min(rec.until, Date.now() + 3000);
-        return null;
+        // An ambiguous match, wrong item type or invalid traversal is
+        // inconclusive. Only a completed listing can establish a missing name.
+        return checkOnly && item === undefined ? "mdNotFound" : null;
       }
     }
     if (
@@ -97,7 +99,7 @@ function markdownResolver(source, request, signal) {
       return null;
     const target = new URL("/" + item.type + "/" + item.id, origin);
     target.hash = path.fragment;
-    return target.href;
+    return checkOnly ? "mdFound" : target.href;
   }
   signal.addEventListener("abort", () => cache.clear(), { once: true });
   return resolve;
@@ -164,6 +166,7 @@ function markdownLookup(source, request, signal, settings, log = () => {}) {
         .catch((error) => {
           if (error.status === 429) paused = Date.now() + 60000;
           log("unavailable");
+          if (settings.checkOnly && error.status === 403) return "mdDenied";
           return null;
         })
         .then((value) => finish(signal.aborted ? null : value))
@@ -183,7 +186,8 @@ function markdownLookup(source, request, signal, settings, log = () => {}) {
     { once: true },
   );
   async function run(raw, image) {
-    const url = await resolve(raw, image);
+    const url = await resolve(raw, image, settings.checkOnly);
+    if (settings.checkOnly) return url;
     if (!url || !image) return url;
     const endpoint = getContentApiEndpoint(url);
     const known = images.get(endpoint);
@@ -269,6 +273,7 @@ function connectMarkdown(port) {
       request,
       signal,
       {
+        checkOnly: port.name === "markdownCheck",
         images: markdownImages,
         links: markdownLinks,
       },
@@ -278,18 +283,21 @@ function connectMarkdown(port) {
   port.onMessage.addListener(async ({ id, raw, image, path }) => {
     if (
       signal.aborted ||
-      path !== source.pathname ||
       !Number.isSafeInteger(id) ||
       typeof image !== "boolean" ||
       !markdownPath(raw)
     )
       return;
+    if (path !== source.pathname) {
+      port.postMessage({ id, result: null });
+      return;
+    }
     let result = null;
     try {
       lookup ??= start();
       result = await (await lookup)(raw, image);
     } catch {
-      lookup = undefined;
+      if (port.name !== "markdownCheck") lookup = undefined;
     }
     if (!signal.aborted) port.postMessage({ id, result });
   });
