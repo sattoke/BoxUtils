@@ -7,6 +7,8 @@ const { execFileSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const manifest = require("../manifest.json");
+const baseline = process.argv[2] || "v0.10.0";
+assert.ok(["v0.9.0", "v0.10.0"].includes(baseline), "Unsupported baseline");
 const name = manifest.version_name || manifest.version;
 const zip = path.join(root, "dist", "BoxUtils-" + name + ".zip");
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "boxutils-upgrade-"));
@@ -32,7 +34,7 @@ async function run(check) {
 }
 async function upgrade() {
   fs.mkdirSync(extension);
-  const tar = execFileSync("git", ["archive", "v0.9.0"], {
+  const tar = execFileSync("git", ["archive", baseline], {
     cwd: root,
     maxBuffer: 32 * 1024 * 1024,
   });
@@ -42,9 +44,9 @@ async function upgrade() {
     id = new URL(worker.url()).hostname;
     assert.equal(
       await worker.evaluate(() => chrome.runtime.getManifest().version),
-      "0.9.0",
+      baseline.slice(1),
     );
-    await worker.evaluate(async () => {
+    await worker.evaluate(async (legacy) => {
       for (
         let i = 0;
         i < 100 && !(await chrome.storage.sync.get("initialized")).initialized;
@@ -68,16 +70,18 @@ async function upgrade() {
         pathConversionRules: [{ search: "^legacy", replace: "Box" }],
         diffSettings: { diffCommandOptions: "sample" },
       };
+      const generated = {
+        clientId: crypto.randomUUID(),
+        clientSecret: crypto.randomUUID(),
+      };
       await chrome.storage.local.set({
         driveRoots: { boxdrive_win: "D:\\Box" },
         testExpected: settings,
+        testGenerated: generated,
+        ...(legacy ? {} : generated),
       });
-      await chrome.storage.sync.set({
-        ...settings,
-        clientId: crypto.randomUUID(),
-        clientSecret: crypto.randomUUID(),
-      });
-    });
+      await chrome.storage.sync.set({ ...settings, ...(legacy ? generated : {}) });
+    }, baseline === "v0.9.0");
     // Stop the old worker before reloading the unpacked directory.
     await worker.evaluate(() => {
       setTimeout(() => chrome.runtime.reload(), 10);
@@ -99,11 +103,12 @@ async function upgrade() {
           "clientSecret",
           "driveRoots",
           "testExpected",
+          "testGenerated",
         ]);
         const sync = await chrome.storage.sync.get();
         if (
-          local.clientId &&
-          local.clientSecret &&
+          local.clientId === local.testGenerated.clientId &&
+          local.clientSecret === local.testGenerated.clientSecret &&
           !("clientId" in sync) &&
           !("clientSecret" in sync)
         ) {
@@ -148,7 +153,7 @@ async function upgrade() {
       }),
     );
   });
-  console.log("Upgrade from v0.9.0 to " + name + " passed");
+  console.log("Upgrade from " + baseline + " to " + name + " passed");
 }
 upgrade()
   .finally(() => fs.rmSync(temp, { recursive: true, force: true }))
