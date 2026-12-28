@@ -25,6 +25,7 @@
           ><button class="tab" data-i18n="pathCopy"></button
           ><button class="tab" data-i18n="conversion"></button>
           <small data-i18n="navFeatures"></small
+          ><button class="tab" data-i18n="markdown"></button
           ><button class="tab" data-i18n="badge"></button
           ><button class="tab" data-i18n="diff"></button
           ><button class="tab" data-i18n="appearance"></button>
@@ -175,6 +176,7 @@
           </section>
           <section data-goals="display">
             <h3 data-i18n="appearance"></h3>
+            <button data-tab="markdown" data-i18n="mdOpenSetting"></button>
             <button data-tab="appearance" data-i18n="detailed"></button>
             <button data-tab="badge" data-i18n="badgeSettings"></button>
           </section>
@@ -463,6 +465,35 @@
           </div>
         </div>
 
+        <div class="panel" id="markdown-panel">
+          <h2 data-i18n="markdown"></h2>
+          <p class="panel-description" data-i18n="mdOverview"></p>
+          <fieldset>
+            <legend data-i18n="mdOpenSetting"></legend>
+            <div class="container">
+              <input type="checkbox" id="markdown-reader" />
+              <label for="markdown-reader" data-i18n="mdDefaultReader"></label>
+            </div>
+            <small data-i18n="mdDefaultHint"></small>
+            <div class="container">
+              <input type="checkbox" id="markdown-updates" />
+              <label for="markdown-updates" data-i18n="mdCheckUpdates"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="markdownRelative"></legend>
+            <div class="container">
+              <input type="checkbox" id="markdown-images" />
+              <label for="markdown-images" data-i18n="markdownImages"></label>
+            </div>
+            <div class="container">
+              <input type="checkbox" id="markdown-links" />
+              <label for="markdown-links" data-i18n="markdownLinks"></label>
+            </div>
+            <small data-i18n="mdRelativeHint"></small>
+          </fieldset>
+          <a href="../README.html#markdown-ビューア" target="_blank" rel="noopener" data-i18n="mdGuide"></a>
+        </div>
         <div class="panel">
           <div class="panel-description" data-i18n="badgeIntro"></div>
           <h2 class="panel-h2" data-i18n="badgeSettings"></h2>
@@ -630,29 +661,6 @@
               ></label>
             </div>
             <small data-i18n="rowHint"></small>
-          </fieldset>
-          <fieldset>
-            <legend data-i18n="mdOpenSetting"></legend>
-            <div class="container">
-              <input type="checkbox" id="markdown-reader" />
-              <label for="markdown-reader" data-i18n="mdDefaultReader"></label>
-            </div>
-            <small data-i18n="mdDefaultHint"></small>
-            <div class="container">
-              <input type="checkbox" id="markdown-updates" />
-              <label for="markdown-updates" data-i18n="mdCheckUpdates"></label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend data-i18n="markdownRelative"></legend>
-            <div class="container">
-              <input type="checkbox" id="markdown-images" />
-              <label for="markdown-images" data-i18n="markdownImages"></label>
-            </div>
-            <div class="container">
-              <input type="checkbox" id="markdown-links" />
-              <label for="markdown-links" data-i18n="markdownLinks"></label>
-            </div>
           </fieldset>
           <div class="panel-description" data-i18n="appearanceIntro"></div>
           <div class="container">

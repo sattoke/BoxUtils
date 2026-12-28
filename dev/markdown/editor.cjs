@@ -100,9 +100,13 @@ async function main() {
     await expect(options.locator("#markdown-links")).toBeChecked();
     await expect(options.locator("#markdown-updates")).toBeChecked();
     await expect(options.locator("#markdown-reader")).toBeChecked();
-    await options.locator('.tab[data-i18n="appearance"]').click();
+    const markdownTab = options.locator('.tab[data-i18n="markdown"]');
+    await markdownTab.click();
+    await expect(options.locator("#markdown-images")).toBeVisible();
+    await expect(options.locator("#markdown-panel a")).toBeVisible();
     await options.locator("#markdown-updates").uncheck();
     await options.locator("#markdown-reader").uncheck();
+    await expect(markdownTab).toHaveClass(/modified/);
     await expect(options.locator("#unsaved")).toBeVisible();
     await options.locator("#save").click();
     await expect(options.locator("#unsaved")).toBeHidden();

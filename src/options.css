@@ -843,3 +843,23 @@ a[href^="https:"] .boxutils-icon {
 #diff-health button {
   margin: 3px 4px 3px 0;
 }
+
+#markdown-panel fieldset {
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 16px 14px;
+}
+#markdown-panel legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+#markdown-panel a {
+  color: var(--accent);
+}
+@media (min-width: 781px) and (max-height: 800px) {
+  aside { padding-block: 16px; }
+  .brand { margin-bottom: 14px; }
+  nav small { margin-top: 14px; }
+  aside a { margin-top: 10px; padding-block: 12px; }
+}
