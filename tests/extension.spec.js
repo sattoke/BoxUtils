@@ -3827,6 +3827,10 @@ test("Box Note 変換は確認後だけ作成し、Markdown に書き出す", as
         }
         const parent = { id: "33", name: "テスト" };
         if (path.endsWith("folders/33")) return Response.json(parent);
+        if (path.endsWith("folders/33/items"))
+          return Response.json(new URL(input).searchParams.has("marker")
+            ? { entries: [{ name: "SAMPLE (2).boxnote" }] }
+            : { entries: [{ name: "sample.boxnote" }], next_marker: "next" });
         if (path.endsWith("files/11/content")) return new Response("# Title");
         if (path.endsWith("files/22/content"))
           return Response.json({
@@ -3871,7 +3875,10 @@ test("Box Note 変換は確認後だけ作成し、Markdown に書き出す", as
     );
     await expect(tab.locator("#status")).not.toContainText("private input");
     await tab.locator("#start").click();
-    await expect(tab.locator("#status")).toContainText("409");
+    await expect(tab.locator("#status")).toContainText("連番");
+    await expect(tab.locator("#name")).toHaveValue("sample (3)");
+    await expect(tab.locator("#content")).toHaveValue("# Title");
+    expect(await worker.evaluate(() => posts.length)).toBe(2);
     await tab.locator("#name").fill("別名");
     await tab.locator("#start").click();
     await expect(tab.locator("#result")).toHaveAttribute(

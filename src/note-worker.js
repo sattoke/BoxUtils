@@ -30,9 +30,10 @@ function connectNoteConversion(port) {
     const fail = (key) => {
       throw new OperationError(msg(key));
     };
-    let writing = false;
+    let writing = false,
+      request;
     try {
-      const request = await folderRequest(null, signal, false);
+      request = await folderRequest(null, signal, false);
       const folder = kind === "folder";
       const info = await (
         await request(
@@ -137,6 +138,17 @@ function connectNoteConversion(port) {
     } catch (error) {
       if (signal.aborted) return;
       const code = error.status;
+      if (writing && code === 409) {
+        // Never resubmit. A suggested name must be confirmed again.
+        const suggestion = await suggestNoteName(name, parent, request).catch(
+          () => null,
+        );
+        if (!signal.aborted && suggestion) {
+          port.postMessage({ suggestion });
+          return;
+        }
+        if (signal.aborted) return;
+      }
       const key =
         writing && (!code || code >= 500)
           ? "noteUnknown"
@@ -244,4 +256,29 @@ async function noteLinkTargets(links, source, info, reverse, request, signal) {
     targets.push(result);
   }
   return targets;
+}
+
+async function suggestNoteName(name, parent, request) {
+  const normalize = (value) => value.normalize("NFC").toLowerCase();
+  const used = new Set([normalize(name)]);
+  let pages = 0;
+  for await (const entries of folderPages(parent, "id,name", request)) {
+    for (const entry of entries) {
+      if (typeof entry.name === "string" && /\.boxnote$/i.test(entry.name))
+        used.add(normalize(entry.name.slice(0, -8)));
+    }
+    if (++pages >= 20) return null;
+  }
+  const match = / \(([1-9]\d{0,8})\)$/.exec(name);
+  const base = match ? name.slice(0, match.index) : name;
+  for (let n = match ? Number(match[1]) + 1 : 2; ; n++) {
+    const suffix = " (" + n + ")";
+    // Reserve space for the suffix without splitting a surrogate pair.
+    const stem = base
+      .slice(0, 247 - suffix.length)
+      .replace(/[\uD800-\uDBFF]$/, "")
+      .trimEnd();
+    const candidate = stem + suffix;
+    if (!used.has(normalize(candidate))) return candidate;
+  }
 }

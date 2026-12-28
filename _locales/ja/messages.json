@@ -83,6 +83,7 @@
   "noteType": { "message": ".md、.boxnote、または貼り付け先のフォルダで実行してください。" },
   "noteInvalidName": { "message": "拡張子を除く名前を247文字以内で指定してください。スラッシュは使えません。" },
   "noteMoved": { "message": "保存先が変更されました。変換画面を開き直してください。" },
+  "noteSuggested": { "message": "同名のファイルがあるため、名前に連番を付けました。名前を確認して、もう一度「Box Note を新規作成」を押してください。" },
   "noteConflict": { "message": "同名のファイルがあります。別の名前を指定してください。" },
   "noteDenied": { "message": "Box が操作を拒否しました。ファイルや保存先の権限とアプリのスコープを確認してください。" },
   "noteSize": { "message": "8 MiB 以下のファイルを選んでください。" },

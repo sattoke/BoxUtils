@@ -455,3 +455,11 @@ test("Box Note の右寄せと相対リンクを保持し、診断には件数�
   ] } });
   assert.match(centered.text, /:---:/);
 });
+
+test("Box Note 名の連番は既存の番号を進め、長い名前でも絵文字を分割しない", async () => {
+  const bg = background("");
+  const empty = async () => Response.json({ entries: [] });
+  assert.equal(await bg.suggestNoteName("議事録 (9)", "33", empty), "議事録 (10)");
+  const stem = "あ".repeat(242);
+  assert.equal(await bg.suggestNoteName(stem + "📁資料", "33", empty), stem + " (2)");
+});

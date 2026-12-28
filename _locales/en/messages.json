@@ -83,6 +83,7 @@
   "noteType": { "message": "Open an .md file, a .boxnote file or a destination folder." },
   "noteInvalidName": { "message": "Enter a name without an extension, up to 247 characters. Slashes are not allowed." },
   "noteMoved": { "message": "The destination changed. Reopen the conversion page." },
+  "noteSuggested": { "message": "That name is taken. Check the numbered suggestion or edit it, then select Create Box Note again." },
   "noteConflict": { "message": "A file with this name exists. Choose another name." },
   "noteDenied": { "message": "Box denied the operation. Check file and folder permissions and app scopes." },
   "noteSize": { "message": "Select a file up to 8 MiB." },

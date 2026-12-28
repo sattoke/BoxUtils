@@ -115,6 +115,13 @@ start.onclick = async () => {
     content: result.text,
   });
   get("work").inert = false;
+  if (reply.suggestion) {
+    nameInput.value = reply.suggestion;
+    update();
+    nameInput.focus();
+    nameInput.select();
+    return status(msg("noteSuggested"));
+  }
   if (reply.error) {
     if (reply.uncertain) start.hidden = true;
     return status(reply.error, true);
