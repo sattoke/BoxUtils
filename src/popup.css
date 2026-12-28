@@ -87,6 +87,11 @@ h2 {
   overscroll-behavior: contain;
 }
 
+/* Leave room for five rows of presets when file actions are available. */
+#actions:has(#copy-settings-buttons > :nth-child(9)) h2 {
+  margin: 5px 0 2px;
+}
+
 .copy-type {
   background: var(--tint);
   line-height: 16px;

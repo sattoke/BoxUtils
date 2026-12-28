@@ -1091,7 +1091,9 @@ test("アイコンを選択、保存、再読込、書き出し、復元でき�
     });
     await page.goto("https://app.box.com/file/123");
     const popup = await openPopup();
-    await expect(popup.locator(".open_type svg")).toHaveCount(6);
+    await expect(popup.locator(".button-group .open_type svg")).toHaveCount(6);
+    for (const id of ["note-convert", "folder-list", "version-list"])
+      await expect(popup.locator("#" + id + " svg")).toHaveCount(1);
     const icons = popup.locator(".copy-type svg");
     await expect(icons).toHaveCount(5);
     expect(
