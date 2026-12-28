@@ -413,7 +413,7 @@ async function restoreOptions() {
   document.getElementById("detailed-datetime").checked =
     options.detailedDateTime;
   byId("markdown-updates").checked = options.markdownUpdates !== false;
-  byId("markdown-reader").checked = options.markdownReader === true;
+  byId("markdown-reader").checked = options.markdownReader !== false;
   byId("markdown-images").checked = options.markdownImages !== false;
   byId("markdown-links").checked = options.markdownLinks !== false;
 

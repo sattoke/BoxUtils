@@ -3296,21 +3296,20 @@ test("Markdown を閲覧専用で開き、Box エディタや外部画像にア�
       document.addEventListener("click", e => {e.preventDefault(); window.originalClicks++;});
     });
     const filename = page.locator("a span");
-    await filename.click();
-    await worker.evaluate(() => chrome.storage.sync.set({markdownReader:true}));
+    expect(await worker.evaluate(async () => (await chrome.storage.sync.get("markdownReader")).markdownReader)).toBeUndefined();
     await filename.click({modifiers:["Shift"]});
     await page.getByText("Rename").click();
     const automatic = context.waitForEvent("page", {timeout:5000});
     await filename.click();
     await expect((await automatic).locator("article h1")).toHaveText("プロジェクト設計書");
-    expect(await page.evaluate(() => window.originalClicks)).toBe(3);
+    expect(await page.evaluate(() => window.originalClicks)).toBe(2);
     await page.bringToFront();
     await filename.evaluate(n => n.textContent = "normal.pdf");
     await filename.click();
     await worker.evaluate(() => chrome.storage.sync.set({markdownReader:false}));
     await filename.evaluate(n => n.textContent = "README.md");
     await filename.click();
-    expect(await page.evaluate(() => window.originalClicks)).toBe(5);
+    expect(await page.evaluate(() => window.originalClicks)).toBe(4);
     const calls = await worker.evaluate(() => readerCalls);
     expect(calls.length).toBeGreaterThan(5);
     for (const [origin, method, url] of calls) {

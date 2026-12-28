@@ -99,15 +99,15 @@ async function main() {
     await expect(options.locator("#markdown-images")).toBeChecked();
     await expect(options.locator("#markdown-links")).toBeChecked();
     await expect(options.locator("#markdown-updates")).toBeChecked();
-    await expect(options.locator("#markdown-reader")).not.toBeChecked();
+    await expect(options.locator("#markdown-reader")).toBeChecked();
     await options.locator('.tab[data-i18n="appearance"]').click();
     await options.locator("#markdown-updates").uncheck();
-    await options.locator("#markdown-reader").check();
+    await options.locator("#markdown-reader").uncheck();
     await expect(options.locator("#unsaved")).toBeVisible();
     await options.locator("#save").click();
     await expect(options.locator("#unsaved")).toBeHidden();
     await options.reload();
-    await expect(options.locator("#markdown-reader")).toBeChecked();
+    await expect(options.locator("#markdown-reader")).not.toBeChecked();
     await expect(options.locator("#markdown-updates")).not.toBeChecked();
     const values = {
       markdownImages: false,

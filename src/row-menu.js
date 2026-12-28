@@ -19,11 +19,11 @@ const boxRowMenu = (() => {
   // Row selection, rename actions and modifier clicks remain under Box control.
   let readMarkdown = false;
   chrome.storage.sync.get("markdownReader").then(({ markdownReader }) => {
-    readMarkdown = markdownReader === true;
+    readMarkdown = markdownReader !== false;
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "sync" && changes.markdownReader)
-      readMarkdown = changes.markdownReader.newValue === true;
+      readMarkdown = changes.markdownReader.newValue !== false;
   });
   window.addEventListener(
     "click",
