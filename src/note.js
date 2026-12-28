@@ -1,4 +1,4 @@
-"use strict";
+import { convertLinks } from "./note-links.js";
 const msg = chrome.i18n.getMessage;
 const get = (id) => document.getElementById(id);
 const nameInput = get("name"),
@@ -53,7 +53,45 @@ get("download").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 };
+async function rewrite(reverse) {
+  get("work").inert = true;
+  status(msg("treeLoading"));
+  try {
+    const result = await convertLinks(
+      content.value,
+      get("folder").origin,
+      reverse,
+      async (links) => {
+        const reply = await request({ links, parent: destination });
+        if (reply.error) throw Error(reply.error);
+        return reply.targets;
+      },
+    );
+    const report = chrome.i18n.getMessage("noteLinkCounts", [
+      String(result.changed),
+      String(result.missing),
+    ]);
+    status(report);
+    return { ...result, report };
+  } catch (error) {
+    status(error.message, true);
+    return null;
+  } finally {
+    get("work").inert = false;
+  }
+}
+get("relative").onclick = async () => {
+  const result = await rewrite(true);
+  if (result) {
+    content.value = result.text;
+    update();
+  }
+};
 start.onclick = async () => {
+  const result = get("resolveLinks").checked
+    ? await rewrite(false)
+    : { text: content.value };
+  if (!result) return;
   const name = nameInput.value.trim();
   if (
     !confirm(
@@ -62,7 +100,9 @@ start.onclick = async () => {
         get("folder").textContent +
         " / " +
         name +
-        ".boxnote",
+        ".boxnote" +
+        (result.report ? "\n" + result.report : "") +
+        (result.missing ? "\n" + msg("noteLinkLoss") : ""),
     )
   )
     return;
@@ -72,7 +112,7 @@ start.onclick = async () => {
     create: true,
     parent: destination,
     name,
-    content: content.value,
+    content: result.text,
   });
   get("work").inert = false;
   if (reply.error) {
@@ -88,6 +128,8 @@ request({}).then((reply) => {
   if (reply.error) return status(reply.error, true);
   const { note, name, text, parent, folderName, origin } = reply;
   destination = parent;
+  get("autoLinks").hidden = note;
+  get("relative").hidden = get("relativeHint").hidden = !note;
   get("folder").textContent = folderName + " (" + parent + ")";
   get("folder").href = origin + "/folder/" + parent;
   get("destination").hidden = start.hidden = note;

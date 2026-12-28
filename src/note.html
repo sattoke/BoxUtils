@@ -26,6 +26,13 @@
       data-i18n-placeholder="notePaste"
     ></textarea>
     <small id="count"></small>
+    <label id="autoLinks"
+      ><input type="checkbox" checked id="resolveLinks" /><span
+        data-i18n="noteResolve"
+      ></span
+    ></label>
+    <button id="relative" hidden data-i18n="noteRelative"></button>
+    <small id="relativeHint" hidden data-i18n="noteRelativeHint"></small>
     <p id="hint"></p>
     <div id="warnings"></div>
     <details id="report" hidden>
@@ -44,4 +51,4 @@
 <script src="localize.js"></script>
 <script src="markdown-path.js"></script>
 <script src="note-markdown.js"></script>
-<script src="note.js"></script>
+<script type="module" src="note.js"></script>

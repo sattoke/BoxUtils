@@ -1,8 +1,12 @@
 "use strict";
 // One instance per Markdown document. The caller owns cancellation and auth lifetime.
-function markdownResolver(source, request, signal) {
+function markdownResolver(source, request, signal, baseFolders) {
   const [kind, id] = getURLTypeAndIdentifier(source);
-  if (kind !== "file" || !boxPage(source)) throw Error("source");
+  if (
+    !boxPage(source) ||
+    (kind !== "file" && !(kind === "folder" && baseFolders))
+  )
+    throw Error("source");
   const origin = new URL(source).origin;
   const cache = new Map();
   const key = (name) => name.normalize("NFC").toLowerCase();
@@ -71,7 +75,7 @@ function markdownResolver(source, request, signal) {
   async function resolve(raw, image = false, checkOnly = false) {
     const path = markdownPath(raw);
     if (!path) return null;
-    const parents = await memo("source", locationOfSource);
+    const parents = baseFolders ?? (await memo("source", locationOfSource));
     let level = parents.length - 1;
     let item = { type: "folder", id: parents[level] };
     for (const step of path.steps) {

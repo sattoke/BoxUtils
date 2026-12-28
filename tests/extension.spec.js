@@ -3913,3 +3913,88 @@ test("Box Note 変換は確認後だけ作成し、Markdown に書き出す", as
     expect(await worker.evaluate(() => posts.length)).toBe(3);
   });
 });
+
+test("Box Note の相対リンクを双方向に変換し、コードや画像を維持する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(() => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.sent = [];
+      globalThis.fetch = async (input, options) => {
+        const path = new URL(input).pathname;
+        const parent = { id: "33", name: "Docs" };
+        const path_collection = {
+          entries: [{ id: "0", name: "All Files" }, parent],
+        };
+        if (options.method === "POST") {
+          sent.push(JSON.parse(options.body).content);
+          return Response.json({ id: "22", type: "file" }, { status: 201 });
+        }
+        if (path.endsWith("folders/33/items"))
+          return Response.json({
+            entries: [{ type: "file", id: "55", name: "guide.md" }],
+          });
+        if (path.endsWith("folders/33"))
+          return Response.json({
+            ...parent,
+            path_collection: { entries: [{ id: "0" }] },
+          });
+        if (path.endsWith("files/22/content"))
+          return Response.json({
+            doc: {
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "資料",
+                      marks: [
+                        {
+                          type: "link",
+                          attrs: { href: "https://app.box.com/file/55#part" },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          });
+        const id = path.split("/").pop();
+        return Response.json({
+          id,
+          type: "file",
+          name: id === "22" ? "test.boxnote" : "guide.md",
+          parent,
+          path_collection,
+        });
+      };
+    });
+    const go = async (path) => {
+      const url = new URL("note.html", worker.url());
+      url.searchParams.set("source", "https://app.box.com/" + path);
+      await page.goto(url.href);
+    };
+    await go("folder/33");
+    const content = page.locator("#content");
+    await page.locator("#name").fill("test");
+    const sample =
+      '[資料](./guide.md#part "title") [資料](./guide.md#part) [欠落](none.md)\n\n![図](./guide.md) `[資料](./guide.md#part)`\n\n```\n[資料](./guide.md#part)\n```';
+    await content.fill(sample);
+    page.on("dialog", (d) => d.accept());
+    await page.locator("#start").click();
+    await expect(page.locator("#result")).toBeVisible();
+    await expect(content).toHaveValue(sample);
+    expect(await worker.evaluate(() => sent)).toEqual([
+      sample
+        .replace("./guide.md", "https://app.box.com/file/55")
+        .replace("./guide.md", "https://app.box.com/file/55"),
+    ]);
+    await go("notes/22");
+    await expect(content).toHaveValue(
+      "[資料](https://app.box.com/file/55#part)",
+    );
+    await page.locator("#relative").click();
+    await expect(content).toHaveValue("[資料](./guide.md#part)");
+  });
+});

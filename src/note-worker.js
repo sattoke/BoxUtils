@@ -24,7 +24,7 @@ function connectNoteConversion(port) {
   const controller = new AbortController();
   const { signal } = controller;
   port.onDisconnect.addListener(() => controller.abort());
-  async function start({ create, name, content, parent }) {
+  async function start({ create, name, content, parent, links }) {
     port.onMessage.removeListener(start);
     const msg = chrome.i18n.getMessage;
     const fail = (key) => {
@@ -37,7 +37,7 @@ function connectNoteConversion(port) {
       const info = await (
         await request(
           getApiEndpoint(source) +
-            "?fields=id,name,parent,permissions,size,file_version",
+            "?fields=id,name,parent,permissions,size,file_version,path_collection",
         )
       ).json();
       if (info.id !== id || typeof info.name !== "string")
@@ -49,6 +49,19 @@ function connectNoteConversion(port) {
       if (!folder && !note && !/\.md$/i.test(info.name)) fail("noteType");
       if (!folder && info.permissions?.can_download === false)
         fail("mdReadDenied");
+      if (links) {
+        if (destination.id !== parent) fail("noteMoved");
+        const targets = await noteLinkTargets(
+          links,
+          source,
+          info,
+          note,
+          request,
+          signal,
+        );
+        if (!signal.aborted) port.postMessage({ targets });
+        return;
+      }
       if (create === true) {
         if (note || destination.id !== parent) fail("noteMoved");
         if (
@@ -181,4 +194,54 @@ async function describeNoteError(response) {
   return details.size
     ? message + " [" + [...details].join(", ") + "]"
     : message;
+}
+
+// Resolve only explicit inline links, within the source's Box origin. The
+// document text never goes to the worker during the link lookup.
+async function noteLinkTargets(links, source, info, reverse, request, signal) {
+  if (!Array.isArray(links) || links.length > 100) throw Error("links");
+  const origin = new URL(source).origin;
+  const path = info.path_collection?.entries?.map((item) => item.id) ?? [];
+  const folder = getURLTypeAndIdentifier(source)[0] === "folder";
+  if (folder) path.push(info.id);
+  if (
+    !path.length ||
+    path.some((id) => !/^\d+$/.test(id)) ||
+    (!folder && path.at(-1) !== info.parent.id)
+  )
+    throw new OperationError(chrome.i18n.getMessage("mdHierarchy"));
+  const resolve = reverse
+    ? null
+    : markdownResolver(source, request, signal, path);
+  const targets = [];
+  for (const href of links) {
+    signal.throwIfAborted();
+    let result = null;
+    try {
+      if (!reverse) result = await resolve(href);
+      else {
+        const url = new URL(href);
+        const match = url.pathname.match(/^\/(file|folder)\/(\d+)\/?$/);
+        if (url.origin !== origin || !match || url.search || !boxPage(href))
+          throw Error("target");
+        const [, type, id] = match;
+        const target = await (
+          await request(
+            getApiEndpoint(url.href) +
+              "?fields=id,type,name,parent,path_collection",
+          )
+        ).json();
+        if (target.type === type && target.id === id)
+          result =
+            markdownCopyText("mdPath", info, target) +
+            url.hash.replaceAll("(", "%28").replaceAll(")", "%29");
+      }
+    } catch (error) {
+      if (signal.aborted || error.status === 429 || error.status === 401)
+        throw error;
+      // Preserve inaccessible, missing or ambiguous links in the draft.
+    }
+    targets.push(result);
+  }
+  return targets;
 }
