@@ -1,6 +1,10 @@
 {
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "esbuild": "0.28.2",
+    "highlight.js": "11.13.0",
+    "mermaid": "13.0.0",
+    "temml": "0.14.1"
   },
   "scripts": {
     "icons": "node dev/render-icons.cjs",
@@ -8,6 +12,7 @@
     "test": "npm run check:icons && npm run test:unit && npm run test:browser",
     "test:unit": "node --test tests/path.test.js",
     "test:markdown": "node --test dev/markdown/resolve.test.cjs && node dev/markdown/editor.cjs",
-    "test:browser": "playwright test tests/extension.spec.js"
+    "test:browser": "playwright test tests/extension.spec.js",
+    "build:reader": "node dev/markdown/build-reader.cjs"
   }
 }

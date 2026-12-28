@@ -127,3 +127,9 @@ Preview と Split で B を右クリックし、元のパスと 2 つの操作�
 - Project/README.md を閲覧専用で開き、コピーとポップアップのシンプル URL がともに元ファイルを指すことを確認する。独自形式や HTML リンクも試す。Alt+Shift+Y では既定形式、Alt+Shift+O では元ファイルの親フォルダが対象。
 - 「リンク検査」で missing.png と not-found.md を選び、対応する本文位置に移ることを確認する。画像とリンクの設定を個別にオフにして対象が変わることを確認する。
 - outline.md で「認証」の 2 件目へ移動して再読み込みし、同じ節が見えることを確認する。原文でも再読み込みを試す。テスト用文書に `[認証](./outline.md#認証-1)` を追加すれば、別文書からも確認できる。
+
+### 閲覧専用ビューアの図・コード・数式
+
+`src/reader-format.js` が Marked の数式トークンと描画キューを管理する。図があるときだけ同梱の `reader-mermaid.js` を Worker に読み込む。Mermaid の `stricter` を使用し、設定変更や外部参照を制限する。生成 SVG は Blob URL の画像としてのみ表示する。コードは原文と一致する span、数式は許可した MathML だけを取り込む。専用 Worker は文書ごとに最大 500 件を順次処理し、1 件 2.5 秒で打ち切る。図 12,000、数式 4,096、コード 50,000 文字を超える箇所は変換しない。
+
+開発用の `dev/markdown/reader-worker.js`、`dev/markdown/reader-mermaid.js` または依存を更新したら BoxUtils 直下で `npm ci`、`npm run build:reader` を実行し、`src/vendor/reader-worker.js`、`src/vendor/reader-mermaid.js` と共通の `reader-worker.LICENSE` を一緒に更新する。`npm run test:browser -- --grep 閲覧専用` で確認する。実機では `Project/rendering.md` を閲覧専用で開き、図の拡大、コードの色分け、分数の表示、原文への切り替えを確認する。

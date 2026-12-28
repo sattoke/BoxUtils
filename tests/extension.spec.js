@@ -3518,3 +3518,59 @@ test("閲覧専用のコピー、リンク検査、見出し移動と再読み�
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(430);
   });
 });
+
+test("閲覧専用で図・数式・コードをローカル描画し、原文を維持する", async () => {
+  await withExtension(async ({ worker, page }) => {
+    const text =
+      require("node:fs").readFileSync(
+        path.resolve(__dirname, "../dev/markdown/Project/rendering.md"),
+        "utf8",
+      ) +
+      "\n\n追加 $ r $ と $$x=1$$ です。\n\n価格 $100 と $200、`$x$`\n\n```mermaid\nflowchart LR\n A-->B\n click A \"https://example.org/\"\n```\n\n```mermaid\n%%{init: {}}%%\nflowchart LR\n A-->B\n```\n\n```mermaid\nflowchart LR\n A[<img src=https://example.org/>]\n```\n\n```html\n<img src='https://example.org/test'>\n```\n\n$\\unknowncommand{x}$";
+    const external = [];
+    page.on("request", (r) => {
+      if (/^https?:/.test(r.url())) external.push(r.url());
+    });
+    await worker.evaluate((text) => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (url) =>
+        url.endsWith("/content")
+          ? new Response(text)
+          : Response.json({
+              id: "101",
+              name: "rendering.md",
+              size: 4000,
+              permissions: { can_download: true },
+            });
+    }, text);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(
+      new URL(
+        "reader.html?file=https%3A%2F%2Fapp.box.com%2Ffile%2F101",
+        worker.url(),
+      ).href,
+    );
+    const diagrams = page.locator("article .zoom img[alt=Mermaid]");
+    await expect(diagrams).toHaveCount(4);
+    for (const img of await diagrams.all()) await expect(img).toBeVisible();
+    await diagrams.first().click();
+    await expect(page.locator("dialog[open] img")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".hljs-keyword")).toHaveText("const");
+    await expect(page.locator(".math math mfrac")).toBeVisible();
+    await expect(page.locator(".inlineMath math")).toHaveCount(4);
+    await expect(page.locator("article")).toContainText(
+      "価格 $100 と $200、$x$",
+    );
+    await expect(page.locator("article")).toContainText(
+      "$\\unknowncommand{x}$",
+    );
+    await expect(
+      page.locator("article pre").filter({ hasText: /click A|%%\{init|A\[<img/ }),
+    ).toHaveCount(3);
+    await expect(page.locator("article img")).toHaveCount(4);
+    await page.locator("#source").click();
+    expect(await page.locator("#raw").textContent()).toBe(text);
+    expect(external).toEqual([]);
+  });
+});

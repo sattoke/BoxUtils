@@ -1167,6 +1167,21 @@ Alt+Shift+M
 で目次を開いたまま読めます。「原文」に切り替えると目次は一時的に非表示になります。</li>
 <li>画像をクリックすると拡大表示します。最大化、倍率スライダー、ホイール操作が使えます。リンク付き画像をクリックするとリンク先に移動します。</li>
 </ul>
+<h3 id="図コード数式を読む">図・コード・数式を読む</h3>
+<ul>
+<li>コードブロックの言語を <code>mermaid</code>
+にすると、フローチャート、シーケンス図、クラス図、状態遷移図、ER
+図、円グラフ、ガントチャートなどを図として表示します。クリックで拡大できます。</li>
+<li><code>js</code>、<code>python</code>、<code>json</code>
+などの言語を指定したコードブロックは、キーワードや文字列を色分けします。</li>
+<li>文中の <code>$S = \pi r^2$</code> や、独立した行の <code>$$</code>
+で囲んだ数式を表示します。ドル記号そのものは <code>\$</code>
+と書けます。</li>
+</ul>
+<p><a href="dev/markdown/Project/rendering.md">サンプル</a> を Box
+に置いて閲覧専用で開くと、3
+種類を試せます。描画は拡張機能内で行います。Mermaid
+の色指定（<code>style</code>、<code>classDef</code>）を利用できます。図中のリンクや外部画像、設定の上書きには対応していません。大きなブロックや変換できない箇所は原文で確認してください。</p>
 <h3 id="閲覧専用ビューアの制限">閲覧専用ビューアの制限</h3>
 <ul>
 <li>ダウンロード可能な UTF-8 の <code>.md</code> ファイル（2 MiB
@@ -1178,7 +1193,8 @@ Alt+Shift+M
 リンクはリンク先のサイトで開きます。</li>
 <li>外部画像は自動取得せず、HTML は文字として表示します。Box
 標準の表示と異なる場合があります。</li>
-<li>表示には同梱の <a href="https://github.com/markedjs/marked">Marked</a> を使用します（<a href="src/vendor/marked.LICENSE">ライセンス</a>）。</li>
+<li>表示には同梱の <a href="https://github.com/markedjs/marked">Marked</a> を使用します（<a href="src/vendor/marked.LICENSE">ライセンス</a>）。図には <a href="https://mermaid.js.org/">Mermaid</a>、色分けには
+highlight.js、数式には Temml を使用します（<a href="src/vendor/reader-worker.LICENSE">ライセンス一覧</a>）。</li>
 </ul>
 <h2 id="markdown-の相対パス参照開発版">Markdown
 の相対パス参照（開発版）</h2>

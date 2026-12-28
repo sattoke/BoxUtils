@@ -1,4 +1,4 @@
-import { marked } from "./vendor/marked.esm.js";
+import { parser, format } from "./reader-format.js";
 
 const msg = chrome.i18n.getMessage;
 const get = (id) => document.getElementById(id);
@@ -373,6 +373,26 @@ function reference(parent, t) {
     refs.push({ node, image, raw: t.href });
   }
 }
+function displayImage(node, url, label = node.textContent) {
+  objectUrls.push(url);
+  const img = new Image();
+  img.alt = label;
+  img.title = node.title;
+  img.onload = () => {
+    if (node.closest("a")) return node.replaceChildren(img);
+    const button = document.createElement("button");
+    button.className = "zoom";
+    button.setAttribute("aria-label", msg("mdExpandImage") + " · " + img.alt);
+    button.append(img);
+    button.onclick = () =>
+      showMarkdownImage(
+        { blob: url, width: img.naturalWidth, height: img.naturalHeight },
+        img.alt || msg("mdExpandImage"),
+      );
+    node.replaceChildren(button);
+  };
+  img.src = url;
+}
 function applyReference(index, result) {
   const ref = refs[index];
   if (!ref || !result) return;
@@ -380,24 +400,7 @@ function applyReference(index, result) {
   if (image) {
     const bytes = Uint8Array.from(atob(result.base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: result.type }));
-    objectUrls.push(url);
-    const img = new Image();
-    img.alt = node.textContent;
-    img.title = node.title;
-    img.onload = () => {
-      if (node.closest("a")) return node.replaceChildren(img);
-      const button = document.createElement("button");
-      button.className = "zoom";
-      button.setAttribute("aria-label", msg("mdExpandImage") + " · " + img.alt);
-      button.append(img);
-      button.onclick = () =>
-        showMarkdownImage(
-          { blob: url, width: img.naturalWidth, height: img.naturalHeight },
-          img.alt || msg("mdExpandImage"),
-        );
-      node.replaceChildren(button);
-    };
-    img.src = url;
+    displayImage(node, url);
   } else {
     const target = new URL(result);
     if (
@@ -449,9 +452,29 @@ function render(parent, tokens) {
         case "hr":
           element(parent, t.type);
           break;
-        case "code":
-          element(element(parent, "pre"), "code", t.text);
+        case "inlineMath":
+        case "math": {
+          const math = element(
+            parent,
+            t.type === "math" ? "div" : "span",
+            t.raw,
+          );
+          math.className = t.type;
+          format(math, t.type, t.text);
           break;
+        }
+        case "code": {
+          const lang = t.lang?.split(/\s+/)[0].toLowerCase();
+          const box = element(parent, "div");
+          const code = element(element(box, "pre"), "code", t.text);
+          format(code, lang, t.text, (svg) => {
+            const url = URL.createObjectURL(
+              new Blob([svg], { type: "image/svg+xml" }),
+            );
+            displayImage(box, url, "Mermaid");
+          });
+          break;
+        }
         case "codespan":
           element(parent, "code", t.text);
           break;
@@ -503,7 +526,7 @@ port.onMessage.addListener((data) => {
   raw.textContent = data.text;
   status.textContent = "";
   try {
-    render(article, marked.lexer(data.text));
+    render(article, parser.lexer(data.text));
   } catch {
     article.replaceChildren();
     raw.hidden = false;

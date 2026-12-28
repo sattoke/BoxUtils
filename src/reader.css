@@ -193,3 +193,38 @@ button.zoom {
   background: var(--text);
   border-radius: 8px;
 }
+
+.math {
+  overflow-x: auto;
+  padding: 0.7em 0;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal {
+  color: light-dark(#8032a0, #d7a2ff);
+  font-weight: 600;
+}
+.hljs-title,
+.hljs-built_in,
+.hljs-name,
+.hljs-attr {
+  color: var(--accent);
+}
+.hljs-number,
+.hljs-type,
+.hljs-variable {
+  color: var(--amber);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--success);
+}
+.hljs-deletion {
+  color: var(--danger);
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--muted);
+  font-style: italic;
+}
