@@ -1,37 +1,42 @@
-Share a Box link that also tells people where to find the file in Box Drive. For example, when you paste a link into an email that supports rich text, the recipient can see the path to Estimate.xlsx in the Sales folder and click it to open the file in Box.
+Browse a Box folder tree, find a file and copy its path or link. When you open a Markdown guide, you can read the text, diagrams and images together without starting the Box editor.
 
-Copy links and paths
-• Choose a URL, a web link labeled with a Windows path, Markdown, or your own format.
-• Copy from the popup or context menu, or use a keyboard shortcut for your default format.
-• Replace part of a path when a shared folder appears at a different level in the recipient’s Box Drive.
+Navigate folders and documents
+• See your current location in the folder tree in Chrome’s side panel. Save frequently used folders as favorites.
+• Switch to the Markdown table of contents to search headings and jump to a section.
 
-Paste a file list into Excel
-• Copy multiple selected items at once or list an entire folder, including subfolders.
-• Paste folder paths, names, sizes, modification dates, editors and URLs into separate columns.
+Read and print Markdown
+• By default, clicking an .md filename in a Box folder opens the saved document in a read-only tab without taking an editing lock. Choose Edit in Box when you want to make changes.
+• Follow relative links and view images using the Box folder structure. Read Mermaid diagrams, equations, footnotes and highlighted code. Print or save as PDF.
+• Check for broken links or copy a relative link to an image in another folder.
 
-Move between Box and Windows
-• Open a Box folder in File Explorer or open a file in its associated desktop app.
-• Copy a Windows path from an email and open the corresponding Box page or local file.
-• After migrating a file server to Box, set up replacement rules to map old paths to their new locations.
+Convert between Box Notes and Markdown
+• Review Markdown and create a new Box Note without changing the source file.
+• Copy or save a Box Note as Markdown. Export supported embedded images as PNG files in a ZIP with the document. Some formatting and images cannot be converted.
 
-Compare files and versions
-• Compare two versions of a file or two files, even if they are in different folders.
-• Choose a comparison tool such as WinMerge by file extension. Compare Excel workbooks (.xlsx) sheet by sheet or view a report of changed cells.
+Copy paths and lists
+• Paste a clickable Windows path into a rich-text email so recipients can see the folder location and open the file in Box.
+• Copying a path or link does not create a Box shared link or change access permissions or sharing settings.
+• Choose URLs, Markdown or your own formats from the popup or context menu.
+• Paste selected items, recursive folder listings or file version history into Excel as tables.
 
-Customize the Box file list
-• Show modification times down to the second and color them by how recently each item changed.
-• Display a custom badge when a specified range of bytes in a file matches a pattern.
+Work with Windows
+• Open Box Drive folders in File Explorer and files in their associated apps. Copy a Windows path to open its Box page or get its URL.
+• Compare versions of one file or files in different folders. Choose comparison tools by file extension and review changed cells in Excel workbooks.
+
+Customize Box
+• Show modification times to the second, color items by age and display badges based on file contents.
+• Hide the bottom preview controls during presentations.
 
 Getting started
-Most features, including retrieving paths, require a Box account and a Box API connection. Open Options in BoxUtils and follow Setup to configure an OAuth app in the Box Developer Console. Your organization may require administrator approval.
-
-Copying links and lists requires no additional Windows software. Opening a Box file on your PC requires Box Drive and BoxUtilsHelper for Windows. Comparisons require a compatible version of BoxUtilsHelper. Some comparison modes also require an external comparison tool or LibreOffice.
+Most features require a Box account and a Box API connection. Follow Setup in Options to configure an OAuth app in the Box Developer Console. Your organization may require administrator approval.
+Viewing and converting documents requires download access. Creating a note requires write access to the destination folder. These features and link copying work without additional Windows software.
+Opening files on your PC requires Box Drive and BoxUtilsHelper for Windows. Comparisons require a compatible version of BoxUtilsHelper and may also require a comparison tool or LibreOffice.
 
 Privacy
-The personally identifiable information BoxUtils handles includes the display names of people who created or last modified files and folders in Box. BoxUtils uses these names to show who last updated an item and to include names in your chosen copy formats and Excel lists. It does not send these names to the BoxUtils developer or use them for advertising or marketing.
+BoxUtils uses creator and editor display names in lists and copy formats, and your Box user ID to keep favorites separate for each account. It does not send these identifiers to the developer or use them for advertising. Confirming creation of a new Box Note sends the converted text to Box.
 
-Upgrading from 0.9.0
-Reload any open Box tabs. Your copy formats are preserved. Box connection settings are now stored separately on each device, so check Setup on each one.
+Upgrading from 0.10.0
+Reload open Box tabs. Press Alt+Shift+M to open the side panel. You can change how Markdown files open under Options → Markdown.
 
 Setup guide and screenshots
 https://github.com/sattoke/BoxUtils

@@ -395,7 +395,7 @@
     "message": "Replacement text"
   },
   "extensionDescription": {
-    "message": "Copy Box paths and links, open items in Box Drive, and copy folder contents as an Excel table."
+    "message": "Browse Box folders, copy paths and links, read Markdown, convert Box Notes, open files in Box Drive and compare versions."
   },
   "outsideBox": {
     "message": "This is not a Box page. You can only open paths from the clipboard."
@@ -728,7 +728,7 @@
     "message": "Copy the complete URI below, including the final slash, into Configuration → OAuth 2.0 Redirect URI in Box. Add a URI for each extension ID."
   },
   "scopeHelp": {
-    "message": "Under Application Scopes → Content Actions, allow reading files and folders. Content badges and version comparisons also require write access to download files."
+    "message": "Under Application Scopes → Content Actions, allow reading files and folders. Also allow write access for downloads when using the Markdown viewer, relative images, Box Note conversion, content badges or file comparisons."
   },
   "redirectLabel": {
     "message": "OAuth redirect URI"
