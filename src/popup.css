@@ -92,7 +92,6 @@ h2 {
   line-height: 16px;
 }
 
-#open_web_from_clipboard,
 .copy-type.wide {
   grid-column: 1 / -1;
 }
@@ -292,7 +291,7 @@ button:disabled {
 }
 
 #markdown-tools [hidden],
-#folder-list[hidden] {
+:is(#folder-list, #version-list)[hidden] {
   display: none;
 }
 #markdown-tools #markdown-panel {
@@ -308,7 +307,7 @@ button:disabled {
 #markdown-tools button {
   flex: auto;
 }
-#folder-list {
+:is(#folder-list, #version-list) {
   margin-bottom: 6px;
   flex: none;
 }

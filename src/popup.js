@@ -110,6 +110,8 @@ function readClipboard() {
 }
 
 const methods = {
+  "version-list": "versionList",
+  copy_web_from_clipboard: "copyWebFromText",
   "folder-list": "folderList",
   open_folder: "openFolder",
   open_file: "openFile",
@@ -123,7 +125,7 @@ actions.addEventListener("click", (event) => {
   if (!button || button.disabled || actions.inert) return;
   const method = methods[button.id] ?? "sendCopyRequest";
   const request = { method, index: button.dataset.index };
-  const { step, finish } = startProgress(method === "sendCopyRequest");
+  const { step, finish } = startProgress(["sendCopyRequest", "versionList", "copyWebFromText"].includes(method));
   if (method.endsWith("FromText")) {
     step(chrome.i18n.getMessage("readClipboard"));
     try {
@@ -172,6 +174,7 @@ async function setText() {
     setAvailability(document.getElementById(id), reason);
   }
   if (!state) return;
+  document.getElementById("version-list").hidden = !state.file;
   document.getElementById("folder-list").hidden = !state.folder;
 
   const message = document.getElementById("message");

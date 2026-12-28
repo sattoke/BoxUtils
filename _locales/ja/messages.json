@@ -1,4 +1,8 @@
 {
+  "versionList": { "message": "バージョン履歴をコピー" },
+  "versionLatest": { "message": "最新" },
+  "versionColumns": { "message": "状態|バージョン ID|名前|サイズ (B)|更新日時|更新者" },
+  "webCopyUrl": { "message": "Box URL をコピー" },
   "mdCopyMenu": { "message": "コピー" },
   "mdCheckButton": { "message": "リンク検査" },
   "mdCheckUpdates": { "message": "閲覧専用ビューアの表示中に新しい版を確認する（60 秒ごと）" },

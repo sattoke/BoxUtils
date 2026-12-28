@@ -1,4 +1,8 @@
 {
+  "versionList": { "message": "Copy version history" },
+  "versionLatest": { "message": "Current" },
+  "versionColumns": { "message": "Status|Version ID|Name|Size (B)|Modified|Modified by" },
+  "webCopyUrl": { "message": "Copy Box URL" },
   "mdCopyMenu": { "message": "Copy" },
   "mdCheckButton": { "message": "Check links" },
   "mdCheckUpdates": { "message": "Check for newer versions every 60 seconds while the read-only viewer is visible" },

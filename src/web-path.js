@@ -124,7 +124,7 @@ async function findBoxChild(parent, name, request) {
   return match;
 }
 
-async function openWebPath(text, step) {
+async function openWebPath(text, step, copy = false) {
   const parts = await clipboardDrivePath(text, step);
   let item = { type: "folder", id: "0" };
   if (parts.length) {
@@ -142,7 +142,7 @@ async function openWebPath(text, step) {
         throw new OperationError(chrome.i18n.getMessage("webPathMissing"));
     }
   }
-  await chrome.tabs.create({
-    url: "https://app.box.com/" + item.type + "/" + item.id,
-  });
+  const url = "https://app.box.com/" + item.type + "/" + item.id;
+  if (copy) return { message: url };
+  await chrome.tabs.create({ url });
 }

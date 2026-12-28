@@ -3573,3 +3573,61 @@ test("閲覧専用で図・数式・コードをローカル描画し、原文�
     expect(external).toEqual([]);
   });
 });
+
+test("履歴と逆引き URL をポップアップからコピー", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await page.goto("https://app.box.com/file/123");
+    await worker.evaluate(async () => {
+      await chrome.storage.local.set({
+        driveRoots: { boxdrive_win_absolute: "D:\\Box" },
+      });
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (endpoint) => {
+        const url = new URL(endpoint);
+        if (url.pathname.endsWith("/items"))
+          return Response.json({
+            entries: [{ type: "file", id: "123", name: "a.txt" }],
+          });
+        if (url.pathname.endsWith("/versions")) {
+          const offset = Number(url.searchParams.get("offset"));
+          return Response.json({
+            total_count: 2,
+            limit: 1,
+            entries: [
+              {
+                id: String(2 - offset),
+                name: "=test",
+                modified_by: { name: "A\tB" },
+              },
+            ],
+          });
+        }
+        return Response.json({
+          file_version: { id: "3" },
+          name: "a.txt",
+          size: 0,
+        });
+      };
+    });
+    for (const id of ["version-list", "copy_web_from_clipboard"]) {
+      const popup = await openPopup();
+      await popup.evaluate(() => {
+        document.execCommand = (command) => {
+          if (command === "paste")
+            document.activeElement.value = "D:\\Box\\a.txt";
+          else window.copied = document.querySelector("textarea").value;
+          return true;
+        };
+      });
+      const copied = popup.waitForFunction(() => window.copied);
+      await popup.locator("#" + id).dispatchEvent("click");
+      const result = await (await copied).jsonValue();
+      if (id === "version-list") {
+        expect(result.split(/\r?\n/)).toHaveLength(4);
+        expect(result).toContain("最新\t3\ta.txt\t0");
+        expect(result).toContain("\t1\t'=test\t\t\tA B");
+      } else expect(result).toBe("https://app.box.com/file/123");
+      await popup.close();
+    }
+  });
+});

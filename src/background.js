@@ -2,6 +2,7 @@
 
 importScripts("drive-path.js");
 importScripts("web-path.js");
+importScripts("version-list.js");
 importScripts("icons.js");
 importScripts("copy-data.js");
 importScripts("presets.js");
@@ -102,9 +103,11 @@ async function getPopupState(url) {
     CLIENT_KEYS,
   );
   const reason = unavailableReason(url);
+  const [type] = getURLTypeAndIdentifier(url);
   return {
     reason,
-    folder: getURLTypeAndIdentifier(url)[0] === "folder",
+    file: type === "file",
+    folder: type === "folder",
     apiConfigured: Boolean(clientId && clientSecret),
     needsSetup:
       !reason &&
@@ -841,6 +844,7 @@ async function writeTabClipboard(tabId, message, rich, step) {
 }
 
 async function runPopupAction({ method, index, text }, step, linkTarget) {
+  if (method === "copyWebFromText") return openWebPath(text, step, true);
   if (method === "openWebFromText") return openWebPath(text, step);
   let path;
   if (method === "openFolderFromText" || method === "openFileFromText") {
@@ -852,6 +856,8 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
     const [tabId, url, reader] = linkTarget
       ? [linkTarget.tabId, linkTarget.url]
       : await getCurrentTabInfo();
+    if (method === "versionList" && getURLTypeAndIdentifier(url)[0] === "file")
+      return versionList(url, step);
     if (method === "folderList") return openFolderList(url);
     if (method === "sendCopyRequest") {
       step(chrome.i18n.getMessage("loadCopy"));
@@ -958,7 +964,7 @@ chrome.runtime.onConnect.addListener((port) => {
           () => connected,
         );
       const clipboard = await runPopupAction(request, step);
-      send({ done: true, clipboard: request.method === "sendCopyRequest" ? clipboard : undefined });
+      send({ done: true, clipboard: clipboard?.message != null ? clipboard : undefined });
     } catch (error) {
       send({
         error:
