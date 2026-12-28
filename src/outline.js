@@ -137,21 +137,30 @@ folders.textContent = msg("treeTitle");
 headings.textContent = msg("mdOutline");
 addIcon(folders, "path", 16);
 addIcon(headings, "guide", 16);
-let activeTab,
+let treeTimer,
+  activeTab,
   href,
   manual = null;
 function selectTree(show) {
+  clearTimeout(treeTimer);
   folders.setAttribute("aria-pressed", show);
   headings.setAttribute("aria-pressed", !show);
   view.hidden = !show;
   outlineView.hidden = show;
-  if (show) tree.show(activeTab, href);
-  else tree.stop();
+  if (!show) tree.stop();
+  else if (manual !== null || !href || view.querySelector("#branches a"))
+    tree.show(activeTab, href);
+  else {
+    // A preview can disappear briefly during rendering or SPA navigation.
+    // Wait for the tab to settle before looking up the account and folders.
+    treeTimer = setTimeout(() => tree.show(activeTab, href), 250);
+  }
 }
 folders.onclick = () => selectTree((manual = true));
 headings.onclick = () => selectTree((manual = false));
 
 async function connect() {
+  clearTimeout(treeTimer);
   const id = ++generation;
   port?.disconnect();
   port = null;
@@ -164,7 +173,11 @@ async function connect() {
   activeTab = tab;
   const source = reader ? new URL(tab.url).searchParams.get("file") : tab?.url;
   href = /^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(source) ? source : null;
-  selectTree(manual ?? !reader);
+  // Wait for the first outline response before fetching the folder tree
+  // on file pages. Markdown previews can provide headings without Box API calls.
+  const checkPreview =
+    !reader && href && /^\/file\/\d+\/?$/.test(new URL(href).pathname);
+  selectTree(manual ?? (!reader && !checkPreview));
   if (
     !tab?.id ||
     (!reader && !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url))
@@ -178,6 +191,7 @@ async function connect() {
     if (generation === id) {
       port = null;
       reset();
+      if (checkPreview && manual === null) selectTree(true);
     }
   });
   port.onMessage.addListener((data) => {
