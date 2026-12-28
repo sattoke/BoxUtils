@@ -1,7 +1,7 @@
-# レビュー手順
+# 原稿レビューの進め方
 
-> [!TIP]
-> 修正がある場合は、原稿を更新して再度レビューを依頼します。
+> [!IMPORTANT]
+> 公開前に、担当者の承認を得てください。
 
 ```mermaid
 flowchart LR
@@ -11,11 +11,19 @@ flowchart LR
   style C fill:#dcfce7,stroke:#16803c,color:#14532d
 ```
 
-## 進捗の計算
+## レビュー時間のばらつき
 
-確認済みの項目が $n$ 件、全体が $N$ 件なら、進捗率は $\frac{n}{N} \times 100$ % です。
+原稿 $n$ 件のレビュー時間を $t_i$、平均を $\bar{t}$ とすると、標本標準偏差は次の式で求められます。
+
+$$
+s = \sqrt{\frac{1}{n-1} \sum_{i=1}^{n} \left(t_i - \bar{t}\right)^2} = \sqrt{\frac{100+25+25+100}{4-1}} \approx 9.1
+$$
+
+20 分、35 分、25 分、40 分の 4 件では、平均は 30 分、標本標準偏差は約 9.1 分です。
 
 ```js
-const progress = (done, total) => Math.round(done / total * 100);
-console.log(progress(18, 24)); // 75
+const minutes = [20, 35, 25, 40];
+const mean = minutes.reduce((sum, t) => sum + t, 0) / minutes.length;
+const variance = minutes.reduce((sum, t) => sum + (t - mean) ** 2, 0) / (minutes.length - 1);
+console.log(Math.sqrt(variance).toFixed(1)); // 9.1
 ```

@@ -158,7 +158,7 @@ export function format(node, lang, text, diagram) {
         for (const el of [root, ...root.querySelectorAll("*")]) {
           for (const a of [...el.attributes])
             if (
-              !/^(display|mathvariant|stretchy|fence|accent|columnalign|rowalign|linethickness|displaystyle|scriptlevel|separator|largeop|movablelimits|lspace|rspace|width|height|depth|minsize|maxsize)$/.test(
+              !/^(display|mathvariant|stretchy|fence|accent|columnalign|rowalign|linethickness|displaystyle|form|scriptlevel|separator|largeop|movablelimits|lspace|rspace|width|height|depth|minsize|maxsize)$/.test(
                 a.name,
               )
             )

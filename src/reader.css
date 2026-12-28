@@ -365,3 +365,15 @@ sup a {
     color: inherit;
   }
 }
+
+/* MathML needs a MATH table for scalable radicals, fences and large operators. */
+@font-face {
+  font-family: "STIX Two Math";
+  src: url("vendor/stix-two-math.woff2") format("woff2");
+}
+article math {
+  font-family: "STIX Two Math", math;
+}
+.math math {
+  font-size: 1.2em;
+}

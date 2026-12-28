@@ -3525,7 +3525,12 @@ test("閲覧専用で図・数式・コードをローカル描画し、原文�
         path.resolve(__dirname, "../dev/markdown/Project/rendering.md"),
         "utf8",
       ) +
-      "\n\n追加 $ r $ と $$x=1$$ です。\n\n価格 $100 と $200、`$x$`\n\n```mermaid\nflowchart LR\n A-->B\n click A \"https://example.org/\"\n```\n\n```mermaid\n%%{init: {}}%%\nflowchart LR\n A-->B\n```\n\n```mermaid\nflowchart LR\n A[<img src=https://example.org/>]\n```\n\n```html\n<img src='https://example.org/test'>\n```\n\n$\\unknowncommand{x}$";
+      "\n\n$$\n" +
+      require("node:fs").readFileSync(
+        path.resolve(__dirname, "../dev/markdown/Project/guide.md"),
+        "utf8",
+      ).split("$$")[1] +
+      "\n$$\n\n追加 $ r $ と $$x=1$$ です。\n\n価格 $100 と $200、`$x$`\n\n```mermaid\nflowchart LR\n A-->B\n click A \"https://example.org/\"\n```\n\n```mermaid\n%%{init: {}}%%\nflowchart LR\n A-->B\n```\n\n```mermaid\nflowchart LR\n A[<img src=https://example.org/>]\n```\n\n```html\n<img src='https://example.org/test'>\n```\n\n$\\unknowncommand{x}$";
     const external = [];
     page.on("request", (r) => {
       if (/^https?:/.test(r.url())) external.push(r.url());
@@ -3556,7 +3561,15 @@ test("閲覧専用で図・数式・コードをローカル描画し、原文�
     await expect(page.locator("dialog[open] img")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".hljs-keyword")).toHaveText("const");
-    await expect(page.locator(".math math mfrac")).toBeVisible();
+    await expect(page.locator(".math math mfrac").first()).toBeVisible();
+    const formula = page.locator(".math math").last();
+    await expect(formula.locator("msqrt")).toHaveCount(2);
+    await expect(formula.locator('mo[fence="true"][stretchy="true"]')).toHaveCount(2);
+    await expect.poll(() => formula.evaluate(async (math) => {
+      await document.fonts.ready;
+      return getComputedStyle(math).fontFamily.includes("STIX Two Math") &&
+        [...document.fonts].some(font => font.family.includes("STIX Two Math") && font.status === "loaded");
+    })).toBe(true);
     await expect(page.locator(".inlineMath math")).toHaveCount(4);
     await expect(page.locator("article")).toContainText(
       "価格 $100 と $200、$x$",
