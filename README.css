@@ -32,11 +32,6 @@ code { font-size: .92em; white-space: pre-wrap; padding: 2px 4px; border-radius:
 pre { white-space: pre-wrap; }
 blockquote { margin: 1em 0; padding: 12px 16px; border-left: 4px solid var(--accent); }
 blockquote p { margin: 0; }
-#TOC { padding: 14px 20px; background: var(--soft); border-radius: 12px; font-size: 14px; }
-#TOC ul { list-style: none; padding: 0; margin: 0; }
-#TOC ul ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(185px,1fr)); gap: 6px; }
-#TOC li { margin: 0; }
-#TOC > ul > li > a { display: none; }
 @media (max-width: 620px) {
   table { display: block; overflow-x: auto; }
   th, td { padding: 6px; min-width: 68px; font-size: 14px; }

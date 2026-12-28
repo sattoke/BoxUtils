@@ -46,6 +46,8 @@ pie
 ```mermaid
 gantt
   dateFormat YYYY-MM-DD
+  axisFormat %m/%d
+  tickInterval 1day
   section 公開準備
   原稿作成 :a1, 2026-12-01, 3d
   レビュー :after a1, 2d

@@ -3,7 +3,7 @@
 
 NODE = node
 PANDOC = pandoc
-PANDOC_OPTIONS = --standalone --self-contained --toc --toc-depth=2 --from markdown+pandoc_title_block+autolink_bare_uris+footnotes-ascii_identifiers+header_attributes+definition_lists+multiline_tables-hard_line_breaks --to html5 --metadata=title:BoxUtils
+PANDOC_OPTIONS = --standalone --self-contained --from markdown+pandoc_title_block+autolink_bare_uris+footnotes-ascii_identifiers+header_attributes+definition_lists+multiline_tables-hard_line_breaks --to html5 --metadata=title:BoxUtils
 
 VERSION_FILE = VERSION
 MANIFEST_SRC = manifest.json.tmpl

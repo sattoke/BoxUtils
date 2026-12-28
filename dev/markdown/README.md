@@ -133,3 +133,5 @@ Preview と Split で B を右クリックし、元のパスと 2 つの操作�
 `src/reader-format.js` が Marked の数式トークンと描画キューを管理する。図があるときだけ同梱の `reader-mermaid.js` を Worker に読み込む。Mermaid の `stricter` を使用し、設定変更や外部参照を制限する。生成 SVG は Blob URL の画像としてのみ表示する。コードは原文と一致する span、数式は許可した MathML だけを取り込む。専用 Worker は文書ごとに最大 500 件を順次処理し、1 件 2.5 秒で打ち切る。図 12,000、数式 4,096、コード 50,000 文字を超える箇所は変換しない。
 
 開発用の `dev/markdown/reader-worker.js`、`dev/markdown/reader-mermaid.js` または依存を更新したら BoxUtils 直下で `npm ci`、`npm run build:reader` を実行し、`src/vendor/reader-worker.js`、`src/vendor/reader-mermaid.js` と共通の `reader-worker.LICENSE` を一緒に更新する。`npm run test:browser -- --grep 閲覧専用` で確認する。実機では `Project/rendering.md` を閲覧専用で開き、図の拡大、コードの色分け、分数の表示、原文への切り替えを確認する。
+
+数式の根号、総和、伸縮する括弧には MATH テーブルを持つ STIX Two Math を使う。`npm pack @fontsource/stix-two-math@6.0.0 --ignore-scripts` の `package/files/stix-two-math-math-400-normal.woff2` と `package/LICENSE` を `src/vendor/stix-two-math.woff2` と `src/vendor/stix-two-math.LICENSE` に同梱する。`Project/guide.md` で根号が総和の上下限を覆い、括弧が添字を囲むことを確認する。
