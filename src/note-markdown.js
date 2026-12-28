@@ -1,7 +1,7 @@
 "use strict";
 
 // Recognize only known document structures. Never evaluate or embed note HTML.
-function noteMarkdown(data) {
+function noteMarkdown(data, origin) {
   const omitted = new Set();
   const escape = (s) =>
     s
@@ -15,6 +15,41 @@ function noteMarkdown(data) {
     return { text: escape(data.atext.text), legacy: true, omitted: [] };
   if (!Array.isArray(data?.doc?.content)) throw Error("format");
   // Keep only counts for the optional report, never link targets or text.
+  const images = { total: 0, file: 0, shared: 0, id: 0 };
+  // Never export shared links, signed URLs, data URLs or arbitrary image hosts.
+  function imageReference(node) {
+    images.total++;
+    const a = node.attrs ?? {};
+    const id = a.file_id ?? a.fileId;
+    if (typeof id === "string" && /^\d+$/.test(id)) images.id++;
+    const urls = [a.src, a.url, a.href, a.shared_link, a.sharedLink].filter(
+      (value) => typeof value === "string",
+    );
+    if (
+      urls.some((value) =>
+        /^https:\/\/(?:[\w-]+\.)*box\.com\/(?:s|shared)\//i.test(value),
+      )
+    )
+      images.shared++;
+    const direct = urls.find(
+      (url) =>
+        origin &&
+        url.startsWith(origin + "/file/") &&
+        /^\/file\/\d+\/?$/.test(url.slice(origin.length)),
+    );
+    if (direct) {
+      images.file++;
+      return (
+        "![" +
+        escape(typeof a.alt === "string" ? a.alt : "") +
+        "](" +
+        direct +
+        ")"
+      );
+    }
+    omitted.add("image");
+    return "";
+  }
   const stats = { links: 0, relative: 0, skipped: 0, right: 0 };
   function separator(cells) {
     const values = new Set();
@@ -47,7 +82,14 @@ function noteMarkdown(data) {
       .join("");
     for (const { type, attrs } of node.marks ?? []) {
       if (type === "link") stats.links++;
-      if (type === "strong") text = "**" + text + "**";
+      if (type === "code" || type === "inline_code") {
+        let width = 1;
+        for (const match of node.text.matchAll(/`+/g))
+          width = Math.max(width, match[0].length + 1);
+        const fence = "`".repeat(width);
+        const pad = /^`|`$|^ .* $/.test(node.text) ? " " : "";
+        text = fence + pad + node.text + pad + fence;
+      } else if (type === "strong") text = "**" + text + "**";
       else if (type === "em") text = "*" + text + "*";
       else if (type === "strikethrough") text = "~~" + text + "~~";
       else if (type === "link") {
@@ -81,6 +123,8 @@ function noteMarkdown(data) {
   function render(node, depth = 0) {
     if (depth > 64) throw Error("depth");
     const { type, content = [], attrs = {} } = node;
+    if (type === "image" || type === "inline_image" || type === "block_image")
+      return imageReference(node);
     if (typeof node.text === "string") return inline(node);
     if (type === "code_block") {
       const code = content.map((n) => n.text ?? "").join("");
@@ -182,6 +226,7 @@ function noteMarkdown(data) {
   return {
     text,
     stats,
+    images,
     omitted: [...omitted].map((t) => (/^[a-z_]{1,40}$/i.test(t) ? t : "?")),
   };
 }

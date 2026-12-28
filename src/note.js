@@ -66,6 +66,7 @@ async function rewrite(reverse) {
         if (reply.error) throw Error(reply.error);
         return reply.targets;
       },
+      reverse || get("resolveImages").checked,
     );
     const report = chrome.i18n.getMessage("noteLinkCounts", [
       String(result.changed),
@@ -136,6 +137,11 @@ request({}).then((reply) => {
   const { note, name, text, parent, folderName, origin } = reply;
   destination = parent;
   get("autoLinks").hidden = note;
+  const toggleImages = () => {
+    get("imageOption").hidden = note || !get("resolveLinks").checked;
+  };
+  get("resolveLinks").onchange = toggleImages;
+  toggleImages();
   get("relative").hidden = get("relativeHint").hidden = !note;
   get("folder").textContent = folderName + " (" + parent + ")";
   get("folder").href = origin + "/folder/" + parent;
@@ -145,13 +151,18 @@ request({}).then((reply) => {
   get("hint").textContent = msg(note ? "noteExportHint" : "noteImportHint");
   if (note) {
     try {
-      const result = noteMarkdown(JSON.parse(text));
+      const result = noteMarkdown(JSON.parse(text), origin);
       content.value = result.text;
       if (result.stats) {
         const { links, relative, skipped, right } = result.stats;
         get("stats").textContent = chrome.i18n.getMessage(
           "noteStats",
           [links, relative, skipped, right].map(String),
+        );
+        const { total, file, shared, id } = result.images;
+        get("imageStats").textContent = chrome.i18n.getMessage(
+          "noteImageStats",
+          [total, file, shared, id].map(String),
         );
         get("report").hidden = false;
       }

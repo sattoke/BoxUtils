@@ -31,13 +31,18 @@
         data-i18n="noteResolve"
       ></span
     ></label>
+    <label id="imageOption" hidden>
+      <input type="checkbox" id="resolveImages" /><span
+        data-i18n="noteImages"
+      ></span>
+    </label>
     <button id="relative" hidden data-i18n="noteRelative"></button>
     <small id="relativeHint" hidden data-i18n="noteRelativeHint"></small>
     <p id="hint"></p>
     <div id="warnings"></div>
     <details id="report" hidden>
       <summary data-i18n="noteReport"></summary>
-      <small id="stats"></small>
+      <small id="stats"></small><br /><small id="imageStats"></small>
     </details>
     <footer>
       <button id="copy" data-i18n="noteCopy"></button>

@@ -3938,7 +3938,10 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
         }
         if (path.endsWith("folders/33/items"))
           return Response.json({
-            entries: [{ type: "file", id: "55", name: "guide.md" }],
+            entries: [
+              { type: "file", id: "55", name: "guide.md" },
+              { type: "file", id: "66", name: "demo.png" },
+            ],
           });
         if (path.endsWith("folders/33"))
           return Response.json({
@@ -3949,6 +3952,12 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
           return Response.json({
             doc: {
               content: [
+                { type: "text", text: "🖼 図", marks: [{type:"link", attrs:{href:"https://app.box.com/file/66"}}] },
+                { type: "text", text: "普通", marks: [{type:"link", attrs:{href:"https://app.box.com/file/66"}}] },
+                { type: "text", text: "![図](./demo.png)", marks: [{type:"code"}] },
+                { type: "image", attrs: { alt: "図", src: "https://app.box.com/file/66" } },
+                { type: "image", attrs: { src: "https://app.box.com/s/example" } },
+                { type: "image", attrs: { src: "https://app.box.com/file/66?temp=example" } },
                 {
                   type: "paragraph",
                   content: [
@@ -3971,7 +3980,7 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
         return Response.json({
           id,
           type: "file",
-          name: id === "22" ? "test.boxnote" : "guide.md",
+          name: id === "22" ? "test.boxnote" : id === "66" ? "demo.png" : "guide.md",
           parent,
           path_collection,
         });
@@ -3986,7 +3995,7 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
     const content = page.locator("#content");
     await page.locator("#name").fill("test");
     const sample =
-      '[資料](./guide.md#part "title") [資料](./guide.md#part) [欠落](none.md)\n\n![図](./guide.md) `[資料](./guide.md#part)`\n\n```\n[資料](./guide.md#part)\n```';
+      '[資料](./guide.md#part "title") [資料](./guide.md#part) [欠落](none.md)\n\n![図](./demo.png) `[資料](./guide.md#part)`\n\n```\n[資料](./guide.md#part)\n```';
     await content.fill(sample);
     page.on("dialog", (d) => d.accept());
     await page.locator("#start").click();
@@ -3997,11 +4006,21 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
         .replace("./guide.md", "https://app.box.com/file/55")
         .replace("./guide.md", "https://app.box.com/file/55"),
     ]);
+    await go("folder/33");
+    await page.locator("#name").fill("images");
+    await content.fill("![図](./demo.png) `![図](./demo.png)`");
+    await page.locator("#resolveImages").check();
+    await page.locator("#start").click();
+    await expect(page.locator("#result")).toBeVisible();
+    expect(await worker.evaluate(() => sent[1])).toBe(
+      "[🖼 図](https://app.box.com/file/66) `![図](./demo.png)`",
+    );
     await go("notes/22");
+    await expect(page.locator("#imageStats")).toContainText("画像要素 3 件、通常のファイル URL 1 件、共有リンク 1 件");
     await expect(content).toHaveValue(
-      "[資料](https://app.box.com/file/55#part)",
+      "[🖼 図](https://app.box.com/file/66)\n\n[普通](https://app.box.com/file/66)\n\n`![図](./demo.png)`\n\n![図](https://app.box.com/file/66)\n\n[資料](https://app.box.com/file/55#part)",
     );
     await page.locator("#relative").click();
-    await expect(content).toHaveValue("[資料](./guide.md#part)");
+    await expect(content).toHaveValue("![図](./demo.png)\n\n[普通](./demo.png)\n\n`![図](./demo.png)`\n\n![図](./demo.png)\n\n[資料](./guide.md#part)");
   });
 });
