@@ -3,7 +3,7 @@ const msg = chrome.i18n.getMessage;
 document.documentElement.lang = chrome.i18n.getUILanguage();
 document.title = document.querySelector("h1").textContent = msg("mdOutline");
 const search = document.querySelector("input");
-const statusText = document.querySelector("output");
+const statusText = document.querySelector("#outline output");
 const list = document.querySelector("ul");
 search.placeholder = msg("mdSearchHeading");
 search.setAttribute("aria-label", search.placeholder);
@@ -128,6 +128,29 @@ list.onkeydown = (event) => {
   }
 };
 
+const tree = folderTree(msg);
+const folders = document.getElementById("folders"),
+  headings = document.getElementById("headings");
+const view = document.getElementById("tree"),
+  outlineView = document.getElementById("outline");
+folders.textContent = msg("treeTitle");
+headings.textContent = msg("mdOutline");
+addIcon(folders, "path", 16);
+addIcon(headings, "guide", 16);
+let activeTab,
+  href,
+  manual = null;
+function selectTree(show) {
+  folders.setAttribute("aria-pressed", show);
+  headings.setAttribute("aria-pressed", !show);
+  view.hidden = !show;
+  outlineView.hidden = show;
+  if (show) tree.show(activeTab, href);
+  else tree.stop();
+}
+folders.onclick = () => selectTree((manual = true));
+headings.onclick = () => selectTree((manual = false));
+
 async function connect() {
   const id = ++generation;
   port?.disconnect();
@@ -137,8 +160,12 @@ async function connect() {
   const reader = tab?.url?.startsWith(
     chrome.runtime.getURL("src/reader.html?"),
   );
+  if (generation !== id) return;
+  activeTab = tab;
+  const source = reader ? new URL(tab.url).searchParams.get("file") : tab?.url;
+  href = /^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(source) ? source : null;
+  selectTree(manual ?? !reader);
   if (
-    generation !== id ||
     !tab?.id ||
     (!reader && !/^https:\/\/(?:[\w-]+\.)*app\.box\.com\//.test(tab.url))
   )
@@ -156,7 +183,11 @@ async function connect() {
   port.onMessage.addListener((data) => {
     if (generation !== id) return;
     rows[current]?.button.removeAttribute("aria-current");
-    if ("headings" in data) render(data);
+    if ("headings" in data) {
+      if (manual === null && !reader) selectTree(!data.headings);
+      render(data);
+    }
+    if (outlineView.hidden) return;
     current = data.current;
     const active = rows[current]?.button;
     active?.setAttribute("aria-current", "location");
@@ -174,7 +205,11 @@ chrome.windows.getCurrent().then((win) => {
     if (info.windowId === win.id) connect();
   });
   chrome.tabs.onUpdated.addListener((id, change, tab) => {
-    if (tab.active && tab.windowId === win.id && change.status === "complete")
+    if (
+      tab.active &&
+      tab.windowId === win.id &&
+      (change.status === "complete" || change.url)
+    )
       connect();
   });
   connect();

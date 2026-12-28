@@ -2,10 +2,27 @@
 <meta charset="utf-8" />
 <title>BoxUtils</title>
 <link rel="stylesheet" href="outline.css" />
-<header>
-  <h1></h1>
-  <output></output>
-</header>
-<input type="search" hidden />
-<ul></ul>
+<nav><button id="folders"></button><button id="headings"></button></nav>
+<section id="tree" hidden>
+  <div id="tools">
+    <button id="home"></button><button id="locate"></button
+    ><button id="reload"></button>
+  </div>
+  <output id="treeStatus"></output>
+  <div id="branches"></div>
+  <div id="actions" hidden></div>
+</section>
+<section id="outline">
+  <header>
+    <h1></h1>
+    <output></output>
+  </header>
+  <input type="search" hidden />
+  <ul></ul>
+</section>
+<script src="icons.js"></script>
+<script src="presets.js"></script>
+<script src="rich-text.js"></script>
+<script src="clipboard.js"></script>
+<script src="folder-tree.js"></script>
 <script src="outline.js"></script>

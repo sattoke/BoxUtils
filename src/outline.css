@@ -64,14 +64,14 @@ button:hover,
   color: var(--accent);
   font-weight: 600;
 }
-button:last-child {
+li button:last-child {
   flex: 1;
   display: flex;
   align-items: baseline;
   gap: 7px;
   overflow-wrap: anywhere;
 }
-button:only-child {
+li button:only-child {
   margin-left: 24px;
 }
 button[aria-expanded] {
@@ -83,4 +83,102 @@ small {
   color: var(--accent);
   flex: none;
   font-size: 11px;
+}
+section:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+nav,
+#tools {
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  flex-wrap: wrap;
+}
+nav {
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+}
+nav button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+nav button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+#tools button {
+  font-size: 13px;
+  color: var(--accent);
+  flex: none;
+}
+#branches {
+  overflow: auto;
+  padding: 0 8px 12px;
+}
+#treeStatus:not(:empty) {
+  padding: 4px 12px 8px;
+}
+.branch {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.branch a {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  flex: 1;
+  border-radius: 6px;
+}
+.branch a:hover {
+  background: var(--tint);
+}
+.branch svg,
+.branch [aria-current] {
+  color: var(--accent);
+}
+.branch button {
+  flex: none;
+  padding: 4px;
+}
+.branch button:disabled {
+  cursor: default;
+}
+#branches small {
+  font-size: 13px;
+  padding: 6px;
+}
+#branches hr {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+}
+#actions {
+  position: fixed;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 4px 20px #0003;
+  border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  border-radius: 9px;
+  padding: 5px;
+  max-height: 85vh;
+  max-width: 90vw;
+  overflow: auto;
+}
+#actions button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
 }

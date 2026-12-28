@@ -61,11 +61,11 @@ h2 {
   flex: none;
 }
 
-#preview-controls:not([hidden]) {
+:is(#preview-controls,#markdown-panel):not([hidden]) {
   margin-top: 6px;
   flex: none;
 }
-#preview-controls:not([hidden]),
+:is(#preview-controls,#markdown-panel):not([hidden]),
 #markdown-tools button,
 #source-card button,
 .open_type,
@@ -294,9 +294,7 @@ button:disabled {
 :is(#folder-list, #version-list)[hidden] {
   display: none;
 }
-#markdown-tools #markdown-panel {
-  flex-basis: 100%;
-}
+
 #markdown-tools:not([hidden]) {
   flex-wrap: wrap;
   display: flex;

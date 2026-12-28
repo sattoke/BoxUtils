@@ -3711,3 +3711,91 @@ test("履歴と逆引き URL をポップアップからコピー", async () => 
     }
   });
 });
+
+test("フォルダツリーで現在位置を追従し、起点変更とお気に入りを使える", async () => {
+  await withExtension(async ({ worker, page }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.sync.set({
+        copySettings: [{ name: "URL", output: "${url_simple}" }],
+      });
+      await chrome.storage.local.set({
+        access_token: crypto.randomUUID(),
+        refreshDateTime: Date.now(),
+      });
+      const folder = (id, name) => ({ id, name, type: "folder" });
+      const root = folder("0", "All Files"),
+        project = folder("10", "Project"),
+        docs = folder("20", "設計書"),
+        other = folder("30", "資料");
+      globalThis.treeCalls = [];
+      globalThis.fetch = async (input) => {
+        const u = new URL(input);
+        const path = u.pathname.slice(5);
+        treeCalls.push(path);
+        const data = {
+          "users/me": { id: "11" },
+          "files/99": {
+            id: "99",
+            path_collection: { entries: [root, project, docs] },
+          },
+          "folders/10": { ...project, path_collection: { entries: [root] } },
+          "folders/0/items": u.searchParams.has("marker")
+            ? { entries: [project] }
+            : {
+                entries: [other, { type: "file", name: "ignore" }],
+                next_marker: "more",
+              },
+          "folders/10/items": { entries: [docs] },
+          "folders/20/items": { entries: [] },
+          "folders/30/items": { entries: [] },
+        }[path];
+        return Response.json(data ?? {});
+      };
+    });
+    await page.goto("https://app.box.com/file/99");
+    const panel = await page.context().newPage();
+    await page.bringToFront();
+    await panel.setViewportSize({ width: 340, height: 550 });
+    await panel.goto(new URL("outline.html", worker.url()).href);
+    const active = panel.locator("#branches [aria-current]");
+    await expect(active).toHaveText("設計書");
+    await expect(panel.locator("#branches a")).toHaveCount(4);
+    expect(await worker.evaluate(() => treeCalls)).not.toContain(
+      "folders/30/items",
+    );
+    const project = panel.locator('a[data-id="10"]');
+    await project.press("ArrowLeft");
+    await expect(active).toHaveCount(0);
+    await project.press("ArrowRight");
+    await expect(active).toHaveText("設計書");
+    await project.click({ button: "right" });
+    await panel.getByText("お気に入りに追加").click();
+    await expect(panel.locator("#branches a")).toHaveCount(5);
+    await project.click({ button: "right" });
+    await panel.getByText("このフォルダを起点にする").click();
+    await expect(panel.locator('a[data-id="0"]')).toHaveCount(0);
+    await panel.locator("#locate").click();
+    await expect(active).toHaveText("設計書");
+    if (process.env.BU_TREE_SHOT)
+      await panel.screenshot({ path: process.env.BU_TREE_SHOT });
+    await panel.evaluate(() =>
+      document.addEventListener("copy", () => {
+        window.copied = document.activeElement.value;
+      }),
+    );
+    await project.click({ button: "right" });
+    await panel.getByText("コピー · URL").click();
+    await expect
+      .poll(() => panel.evaluate(() => window.copied))
+      .toBe("https://app.box.com/folder/10");
+    await project.press("Enter");
+    await expect(page).toHaveURL("https://app.box.com/folder/10");
+    await expect(active).toHaveText("Project");
+    await expect(project).toBeFocused();
+    await panel.keyboard.press("ArrowDown");
+    await expect(panel.locator('a[data-id="20"]')).toBeFocused();
+    await panel.reload();
+    await expect(panel.locator("#branches small")).toHaveText("お気に入り");
+    await panel.close();
+  });
+});

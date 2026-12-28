@@ -925,6 +925,7 @@ chrome.runtime.onConnect.addListener((port) => {
     return connectReader(port);
   if (port.name === "markdown" || port.name === "markdownCheck")
     return connectMarkdown(port);
+  if (port.name === "folderTree") return connectFolderTree(port);
   if (port.name === "folderList") return connectFolderList(port);
   const batch = port.name === "batchCopy";
   if (batch) {

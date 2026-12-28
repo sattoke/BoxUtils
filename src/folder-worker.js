@@ -174,3 +174,83 @@ async function collectFolderRows(
   await visit(root, 1, ancestors, root.name);
   send({ count, folders });
 }
+
+// A short-lived port per operation lets the panel cancel pagination on close.
+function connectFolderTree(port) {
+  if (port.sender.url !== chrome.runtime.getURL("src/outline.html"))
+    return port.disconnect();
+  const controller = new AbortController();
+  const { signal } = controller;
+  port.onDisconnect.addListener(() => controller.abort());
+  async function start({ action, url, index }) {
+    port.onMessage.removeListener(start);
+    try {
+      const [type, id] = getURLTypeAndIdentifier(url);
+      if (!boxPage(url) || !id || (action !== "path" && type !== "folder"))
+        throw new OperationError(ITEM_REQUIRED);
+      const target = new URL("/folder/" + id, url).href;
+      let result;
+      if (action === "openFolder" || action === "folderList") {
+        await runPopupAction({ method: action }, () => {}, { url: target });
+      } else if (action === "copy") {
+        const { copySettings = [] } = await chrome.storage.sync.get(
+          "copySettings",
+        );
+        if (!copySettings[index] || !showInMenu(copySettings[index]))
+          throw new OperationError(chrome.i18n.getMessage("unsupported"));
+        result = await prepareCopy(copySettings[index], target);
+      } else {
+        const request = await folderRequest(null, signal, false);
+        const get = async (path) =>
+          (await request("https://api.box.com/2.0/" + path)).json();
+        const invalid = () =>
+          new OperationError(chrome.i18n.getMessage("invalidResponse"));
+        const folder = ({ id, name }) => {
+          if (
+            typeof id !== "string" ||
+            !/^\d+$/.test(id) ||
+            typeof name !== "string"
+          )
+            throw invalid();
+          return { id, name };
+        };
+        if (action === "account") {
+          const user = await get("users/me?fields=id");
+          if (typeof user.id !== "string" || !/^\d+$/.test(user.id))
+            throw invalid();
+          result = user.id;
+        } else if (action === "path") {
+          const item = await get(
+            (type === "folder" ? "folders/" : "files/") +
+              id +
+              "?fields=id,name,path_collection",
+          );
+          if (item.id !== id || !Array.isArray(item.path_collection?.entries))
+            throw invalid();
+          result = item.path_collection.entries.map(folder);
+          if (type === "folder") result.push(folder(item));
+          if (!result.length) throw invalid();
+        } else if (action === "children") {
+          const children = new Map();
+          for await (const page of folderPages(id, "id,type,name", request)) {
+            signal.throwIfAborted();
+            for (const entry of page)
+              if (entry.type === "folder" && entry.id !== id)
+                children.set(entry.id, folder(entry));
+          }
+          result = [...children.values()];
+        } else throw invalid();
+      }
+      if (!signal.aborted) port.postMessage({ result });
+    } catch (error) {
+      if (!signal.aborted)
+        port.postMessage({
+          error:
+            error instanceof OperationError
+              ? error.message
+              : chrome.i18n.getMessage("operationError"),
+        });
+    }
+  }
+  port.onMessage.addListener(start);
+}
