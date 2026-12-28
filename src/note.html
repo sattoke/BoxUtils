@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<title data-i18n="noteConvert"></title>
+<link rel="stylesheet" href="theme.css" />
+<link rel="stylesheet" href="folder-list.css" />
+<link rel="stylesheet" href="note.css" />
+<script src="theme.js"></script>
+<main>
+  <header><img src="../icons/boxutils_32.png" alt="" />BoxUtils</header>
+  <h1 data-i18n="noteConvert"></h1>
+  <section id="work" hidden>
+    <div id="destination">
+      <strong data-i18n="noteDestination"></strong
+      ><a id="folder" target="_blank" rel="noopener"></a>
+    </div>
+    <label
+      ><span data-i18n="noteName"></span><input id="name" maxlength="247" /><b
+        id="extension"
+      ></b
+    ></label>
+    <label for="content">Markdown</label>
+    <textarea
+      id="content"
+      spellcheck="false"
+      data-i18n-placeholder="notePaste"
+    ></textarea>
+    <small id="count"></small>
+    <p id="hint"></p>
+    <div id="warnings"></div>
+    <details id="report" hidden>
+      <summary data-i18n="noteReport"></summary>
+      <small id="stats"></small>
+    </details>
+    <footer>
+      <button id="copy" data-i18n="noteCopy"></button>
+      <button id="download" data-i18n="noteDownload"></button>
+      <button id="start" data-i18n="noteCreate"></button>
+    </footer>
+  </section>
+  <p role="status" id="status" data-i18n="treeLoading"></p>
+  <a id="result" hidden target="_blank" rel="noopener" data-i18n="noteOpen"></a>
+</main>
+<script src="localize.js"></script>
+<script src="markdown-path.js"></script>
+<script src="note-markdown.js"></script>
+<script src="note.js"></script>

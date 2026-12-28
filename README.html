@@ -158,7 +158,8 @@ details > figure { margin: 12px; }
 </tr>
 <tr class="odd">
 <td><a href="#guide-reader">3. Markdown ビューア</a></td>
-<td>Mermaid、数式、GitHub Alerts、検索、PDF</td>
+<td>Mermaid、数式、GitHub Alerts、検索、PDF、<a href="#note-convert">Box
+Note 変換</a></td>
 </tr>
 <tr class="even">
 <td><a href="#guide-links">4. Markdown の相対パスと目次</a></td>
@@ -704,6 +705,24 @@ highlight.js、数式には Temml を使用します（<a href="src/vendor/reade
 <a href="src/vendor/stix-two-math.LICENSE">STIX Two Math</a> です。</li>
 </ul>
 <p><a href="#guide-top">↑ 目次へ</a></p>
+<h3 id="note-convert">3.8 Box Note と Markdown の変換</h3>
+<p>Box API に接続し、ポップアップで「Box Note ⇄ Markdown
+変換」を選びます。実際の Box
+での変換精度は検証中です。まずテスト用のフォルダでお試しください。</p>
+<ul>
+<li><strong>Markdown → Box Note</strong>　Box 上の <code>.md</code>
+を開きます。変換画面で保存先、名前、本文を確認し、「Box Note
+を新規作成」を押して確定すると、同じフォルダに新しいノートを作成します。保存先への書き込み権限が必要です。同名の場合は別名を指定してください。</li>
+<li><strong>貼り付け → Box Note</strong>　保存先の Box
+フォルダを開いて変換画面に進み、ファイル名を入力して Markdown
+を貼り付けます。</li>
+<li><strong>Box Note → Markdown</strong>　Box Note
+を開いて変換画面に進み、変換結果を確認してコピーするか、端末に
+<code>.md</code> としてダウンロードします。Box 上には保存しません。</li>
+</ul>
+<p>元ファイルは変更しません。ファイルの読み込みにはダウンロード権限が必要で、上限は
+8 MiB です。Box Note 作成時の本文は最大 1,048,576
+文字です。画像・コメント・履歴の移行には対応していません。相対リンク、数式、図、表などの再現には制限があります。旧形式は本文のみを抽出し、未対応の内部形式は読み込めない場合があります。</p>
 <p><a id="guide-links" name="guide-links"></a></p>
 <h2 id="markdown-の相対パスと目次">4. Markdown の相対パスと目次</h2>
 <h3 id="画像とリンクの参照先">4.1 画像とリンクの参照先</h3>

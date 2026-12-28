@@ -10,6 +10,7 @@ importScripts("setup-worker.js");
 importScripts("context-menu.js");
 importScripts("diff-worker.js");
 importScripts("folder-worker.js");
+importScripts("note-worker.js");
 importScripts("markdown-path.js");
 importScripts("markdown-worker.js");
 importScripts("markdown-copy.js");
@@ -107,6 +108,7 @@ async function getPopupState(url) {
   return {
     reason,
     file: type === "file",
+    note: type === "notes",
     folder: type === "folder",
     apiConfigured: Boolean(clientId && clientSecret),
     needsSetup:
@@ -174,7 +176,7 @@ class OperationError extends Error {
   }
 }
 
-async function boxRequest(endpoint, options) {
+async function boxRequest(endpoint, options, describeError) {
   let response;
   try {
     response = await fetch(endpoint, options);
@@ -183,7 +185,7 @@ async function boxRequest(endpoint, options) {
   }
   if (!response.ok) {
     throw new OperationError(
-      chrome.i18n.getMessage("apiError"),
+      (await describeError?.(response)) || chrome.i18n.getMessage("apiError"),
       response.status,
     );
   }
@@ -859,6 +861,7 @@ async function runPopupAction({ method, index, text }, step, linkTarget) {
     if (method === "versionList" && getURLTypeAndIdentifier(url)[0] === "file")
       return versionList(url, step);
     if (method === "folderList") return openFolderList(url);
+    if (method === "noteConvert") return openNoteConversion(url);
     if (method === "sendCopyRequest") {
       step(chrome.i18n.getMessage("loadCopy"));
       const { copySettings } = await chrome.storage.sync.get("copySettings");
@@ -926,6 +929,7 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "markdown" || port.name === "markdownCheck")
     return connectMarkdown(port);
   if (port.name === "folderTree") return connectFolderTree(port);
+  if (port.name === "noteConvert") return connectNoteConversion(port);
   if (port.name === "folderList") return connectFolderList(port);
   const batch = port.name === "batchCopy";
   if (batch) {

@@ -374,3 +374,84 @@ test("閲覧専用タブの対象は同じ拡張機能の正規の Box ファイ
   for (const url of ["https://evil.example/file/123", file+"?token=x", file+"/extra", "bad", "https://app.box.com/folder/1"])
     assert.equal(bg.readerSource(page + encodeURIComponent(url)), null);
 });
+
+test("Box Note の旧形式は本文だけを抽出し、未知の構造は拒否する", () => {
+  const { noteMarkdown } = vm.runInNewContext(
+    fs.readFileSync("src/markdown-path.js", "utf8") + "\n" +
+      fs.readFileSync("src/note-markdown.js", "utf8") + ";({noteMarkdown})",
+    { URL },
+  );
+  assert.equal(noteMarkdown({ atext: { text: "# old" } }).text, "\\# old");
+  assert.throws(() => noteMarkdown({ doc: {} }), /format/);
+});
+
+test("Box Note の表、チェックリスト、外部リンクと未対応要素を区別する", () => {
+  const { noteMarkdown } = vm.runInNewContext(
+    fs.readFileSync("src/markdown-path.js", "utf8") + "\n" +
+      fs.readFileSync("src/note-markdown.js", "utf8") + ";({noteMarkdown})",
+    { URL },
+  );
+  const text = (text, marks = []) => ({ type: "text", text, marks });
+  const block = (type, ...content) => ({ type, content });
+  const item = block("check_list_item", block("paragraph", text("確認")));
+  item.attrs = { checked: true };
+  const row = value => block("table_row", block("table_cell", text(value)));
+  const link = href => text("参照", [{ type: "link", attrs: { href } }]);
+  const result = noteMarkdown({
+    doc: block("doc",
+      block("check_list", item),
+      block("table", row("列"), row("A|B")),
+      block("paragraph", link("https://example.org/")),
+      block("paragraph", link("javascript:void(0)")),
+    ),
+  });
+  assert.equal(result.text, "- [x] 確認\n\n| 列 |\n| --- |\n| A\\|B |\n\n[参照](https://example.org/)\n\n参照");
+  assert.ok(result.omitted.includes("link"));
+});
+
+test("Box Note の往復で入れ子、空段落、数式、相対リンク、コード末尾を整える", () => {
+  const { noteMarkdown } = vm.runInNewContext(
+    fs.readFileSync("src/markdown-path.js", "utf8") + "\n" +
+      fs.readFileSync("src/note-markdown.js", "utf8") + ";({noteMarkdown})",
+    { URL },
+  );
+  const text = text => ({ type: "text", text });
+  const item = s => ({ type: "list_item", content: [text(s)] });
+  const sub = { type: "bullet_list", content: [item("子")] };
+  for (const nested of [sub, { type: "list_item", content: [sub] }]) {
+    const { text: result } = noteMarkdown({ doc: { content: [
+      { type: "ordered_list", content: [item("親"), nested, item("次")] },
+      { type: "paragraph" },
+      text("数式 $a^2+b^2=c^2$"),
+      { ...text("資料"), marks: [{ type: "link", attrs: { href: "./guide.md" } }] },
+      { type: "code_block", attrs: { language: "js" }, content: [text("foo();\n")] },
+    ] } });
+    assert.equal(result, "1. 親\n   - 子\n2. 次\n\n数式 $a^2+b^2=c^2$\n\n[資料](./guide.md)\n\n```js\nfoo();\n```");
+  }
+});
+
+test("Box Note の右寄せと相対リンクを保持し、診断には件数だけを返す", () => {
+  const { noteMarkdown } = vm.runInNewContext(
+    fs.readFileSync("src/markdown-path.js", "utf8") + "\n" +
+      fs.readFileSync("src/note-markdown.js", "utf8") + ";({noteMarkdown})",
+    { URL },
+  );
+  const row = (text, alignment) => ({ type: "table_row", content: [{
+    type: "table_cell", content: [{ type: "paragraph", attrs: { alignment },
+      content: [{ type: "text", text }] }],
+  }] });
+  const result = noteMarkdown({ doc: { content: [
+    { type: "table", content: [row("件数", "center"), row("2", "right")] },
+    { type: "text", text: "資料", marks: [{ type: "link", attrs: { url: "./guide.md" } }] },
+  ] } });
+  assert.equal(result.text, "| 件数 |\n| ---: |\n| 2 |\n\n[資料](./guide.md)");
+  assert.deepEqual({ ...result.stats }, { links: 1, relative: 1, skipped: 0, right: 1 });
+  const headerOnly = noteMarkdown({ doc: { content: [
+    { type: "table", content: [row("項目", "center"), row("確認済み")] },
+  ] } });
+  assert.equal(headerOnly.text, "| 項目 |\n| --- |\n| 確認済み |");
+  const centered = noteMarkdown({ doc: { content: [
+    { type: "table", content: [row("項目"), row("確認済み", "center")] },
+  ] } });
+  assert.match(centered.text, /:---:/);
+});

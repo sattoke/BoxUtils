@@ -291,7 +291,7 @@ button:disabled {
 }
 
 #markdown-tools [hidden],
-:is(#folder-list, #version-list)[hidden] {
+:is(#folder-list, #version-list, #note-convert)[hidden] {
   display: none;
 }
 
@@ -305,7 +305,7 @@ button:disabled {
 #markdown-tools button {
   flex: auto;
 }
-:is(#folder-list, #version-list) {
+:is(#folder-list, #version-list, #note-convert) {
   margin-bottom: 6px;
   flex: none;
 }

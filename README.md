@@ -12,7 +12,7 @@
 | --- | --- |
 | [1. はじめに](#guide-start) | 最初のコピー、必要な環境、旧版からの更新 |
 | [2. 初期設定](#guide-setup) | Box API、Windows 用 Helper、環境診断 |
-| [3. Markdown ビューア](#guide-reader) | Mermaid、数式、GitHub Alerts、検索、PDF |
+| [3. Markdown ビューア](#guide-reader) | Mermaid、数式、GitHub Alerts、検索、PDF、[Box Note 変換](#note-convert) |
 | [4. Markdown の相対パスと目次](#guide-links) | 相対画像、リンクの作成・検査、目次、[フォルダツリー](#folder-tree) |
 | [5. コピーと一覧出力](#guide-copy) | 書式、フォルダ一覧、複数選択、Excel、履歴 |
 | [6. Windows パスと Box Drive](#guide-drive) | パスの逆引き・変換、エクスプローラーで開く |
@@ -365,6 +365,16 @@ gantt
 - 表示には同梱の [Marked](https://github.com/markedjs/marked) を使用します（[ライセンス](src/vendor/marked.LICENSE)）。図には [Mermaid](https://mermaid.js.org/)、色分けには highlight.js、数式には Temml を使用します（[ライセンス一覧](src/vendor/reader-worker.LICENSE)）。数式用フォントは [STIX Two Math](src/vendor/stix-two-math.LICENSE) です。
 
 [↑ 目次へ](#guide-top)
+
+### 3.8 Box Note と Markdown の変換 {#note-convert}
+
+Box API に接続し、ポップアップで「Box Note ⇄ Markdown 変換」を選びます。実際の Box での変換精度は検証中です。まずテスト用のフォルダでお試しください。
+
+- **Markdown → Box Note**　Box 上の `.md` を開きます。変換画面で保存先、名前、本文を確認し、「Box Note を新規作成」を押して確定すると、同じフォルダに新しいノートを作成します。保存先への書き込み権限が必要です。同名の場合は別名を指定してください。
+- **貼り付け → Box Note**　保存先の Box フォルダを開いて変換画面に進み、ファイル名を入力して Markdown を貼り付けます。
+- **Box Note → Markdown**　Box Note を開いて変換画面に進み、変換結果を確認してコピーするか、端末に `.md` としてダウンロードします。Box 上には保存しません。
+
+元ファイルは変更しません。ファイルの読み込みにはダウンロード権限が必要で、上限は 8 MiB です。Box Note 作成時の本文は最大 1,048,576 文字です。画像・コメント・履歴の移行には対応していません。相対リンク、数式、図、表などの再現には制限があります。旧形式は本文のみを抽出し、未対応の内部形式は読み込めない場合があります。
 
 <a id="guide-links" name="guide-links"></a>
 

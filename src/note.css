@@ -1,0 +1,37 @@
+main {
+  max-width: 760px;
+  margin: 3vh auto;
+}
+#name {
+  min-width: 0;
+  flex: 1;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: inherit;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+  border-radius: 8px;
+  resize: vertical;
+  height: 38vh;
+  min-height: 160px;
+}
+footer {
+  flex-wrap: wrap;
+}
+#warnings {
+  color: var(--amber);
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+#folder {
+  margin-top: 6px;
+}
+#status:empty {
+  display: none;
+}

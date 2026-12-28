@@ -111,6 +111,7 @@ function readClipboard() {
 
 const methods = {
   "version-list": "versionList",
+  "note-convert": "noteConvert",
   copy_web_from_clipboard: "copyWebFromText",
   "folder-list": "folderList",
   open_folder: "openFolder",
@@ -175,6 +176,7 @@ async function setText() {
   }
   if (!state) return;
   document.getElementById("version-list").hidden = !state.file;
+  document.getElementById("note-convert").hidden = !(state.folder || state.file || state.note);
   document.getElementById("folder-list").hidden = !state.folder;
 
   const message = document.getElementById("message");

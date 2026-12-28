@@ -3799,3 +3799,117 @@ test("フォルダツリーで現在位置を追従し、起点変更とお気�
     await panel.close();
   });
 });
+
+test("Box Note 変換は確認後だけ作成し、Markdown に書き出す", async () => {
+  await withExtension(async ({ worker, page, openPopup }) => {
+    await worker.evaluate(() => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.posts = [];
+      globalThis.fetch = async (input, options) => {
+        const path = new URL(input).pathname;
+        if (options.method === "POST") {
+          posts.push({
+            path,
+            version: options.headers["Box-Version"],
+            body: JSON.parse(options.body),
+          });
+          if (posts.length === 1)
+            return Response.json({
+              code: "bad_request",
+              message: "private input",
+              context_info: { errors: [
+                { name: "parent.type", reason: "invalid_parameter", value: "private input" },
+              ] },
+            }, { status: 400 });
+          return posts.length === 2
+            ? Response.json({}, { status: 409 })
+            : Response.json({ id: "22", type: "file" }, { status: 201 });
+        }
+        const parent = { id: "33", name: "テスト" };
+        if (path.endsWith("folders/33")) return Response.json(parent);
+        if (path.endsWith("files/11/content")) return new Response("# Title");
+        if (path.endsWith("files/22/content"))
+          return Response.json({
+            doc: {
+              content: [
+                {
+                  type: "heading",
+                  attrs: { level: 1 },
+                  content: [{ type: "text", text: "Title" }],
+                },
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "本文", marks: [{ type: "strong" }] },
+                  ],
+                },
+                { type: "image" },
+              ],
+            },
+          });
+        const id = path.split("/").pop();
+        return Response.json({
+          id,
+          parent,
+          name: id === "11" ? "sample.md" : "sample.boxnote",
+          permissions: { can_download: id !== "44" },
+        });
+      };
+    });
+    await page.goto("https://app.box.com/file/11");
+    const popup = await openPopup();
+    const opened = page.context().waitForEvent("page");
+    await popup.locator("#note-convert").click();
+    const tab = await opened;
+    await expect(tab.locator("#content")).toHaveValue("# Title");
+    await tab.locator("#start").click();
+    expect(await worker.evaluate(() => posts)).toEqual([]);
+    tab.on("dialog", (d) => d.accept());
+    await tab.locator("#start").click();
+    await expect(tab.locator("#status")).toContainText(
+      "[bad_request, invalid_parameter, parent.type] (HTTP 400)",
+    );
+    await expect(tab.locator("#status")).not.toContainText("private input");
+    await tab.locator("#start").click();
+    await expect(tab.locator("#status")).toContainText("409");
+    await tab.locator("#name").fill("別名");
+    await tab.locator("#start").click();
+    await expect(tab.locator("#result")).toHaveAttribute(
+      "href",
+      "https://app.box.com/notes/22",
+    );
+    expect(await worker.evaluate(() => posts[2])).toEqual({
+      path: "/2.0/notes/convert",
+      version: "2026.0",
+      body: {
+        content: "# Title",
+        content_format: "markdown",
+        parent: { type: "folder", id: "33" },
+        name: "別名",
+      },
+    });
+    const go = async (path) => {
+      const url = new URL("note.html", worker.url());
+      url.searchParams.set("source", "https://app.box.com/" + path);
+      await tab.goto(url.href);
+    };
+    await go("notes/22");
+    await expect(tab.locator("#content")).toHaveValue(
+      "# Title\n\n**本文**",
+    );
+    await expect(tab.locator("#warnings")).toContainText("image");
+    await expect(tab.locator("#start")).toBeHidden();
+    const downloading = tab.waitForEvent("download");
+    await tab.locator("#download").click();
+    expect((await downloading).suggestedFilename()).toBe("sample.md");
+    await go("notes/44");
+    await expect(tab.locator("#status")).toContainText("ダウンロード");
+    await expect(tab.locator("#work")).toBeHidden();
+    await go("folder/33");
+    await expect(tab.locator("#start")).toBeDisabled();
+    await tab.locator("#name").fill("新規");
+    await tab.locator("#content").fill("# pasted");
+    await expect(tab.locator("#start")).toBeEnabled();
+    expect(await worker.evaluate(() => posts.length)).toBe(3);
+  });
+});
