@@ -1195,6 +1195,22 @@ Alt+Shift+M
 に置いて閲覧専用で開くと、3
 種類を試せます。描画は拡張機能内で行います。Mermaid
 の色指定（<code>style</code>、<code>classDef</code>）を利用できます。図中のリンクや外部画像、設定の上書きには対応していません。大きなブロックや変換できない箇所は原文で確認してください。</p>
+<h3 id="文書内の操作と印刷">文書内の操作と印刷</h3>
+<ul>
+<li>言語指定の有無にかかわらず、コード右上の「コードをコピー」で本文だけをコピーできます。</li>
+<li>「文書内検索」で一致箇所を強調します。Enter で次へ、Shift+Enter
+で前へ、Esc で閉じます。最大 5,000
+件まで表示します。図の中の文字や数式の記法を探すには「原文」に切り替えて検索してください。</li>
+<li>「印刷・PDF」で Chrome の印刷画面を開きます。送信先に「PDF
+に保存」を指定すると、操作ボタンを除いて保存できます。「原文」の表示中は原文が印刷されます。</li>
+<li>GitHub 形式の NOTE、TIP、IMPORTANT、WARNING、CAUTION
+に対応しています。脚注番号で末尾の注へ、↩︎
+で参照位置へ移動できます。脚注定義は 1 段落までです。</li>
+</ul>
+<div class="sourceCode" id="cb3"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; </span><span class="co">[</span><span class="ot">!TIP</span><span class="co">]</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; 変更点は脚注を参照してください。</span><span class="ot">[^change]</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ot">[^change]: </span>更新日を追記しました。</span></code></pre></div>
 <h3 id="閲覧専用ビューアの制限">閲覧専用ビューアの制限</h3>
 <ul>
 <li>ダウンロード可能な UTF-8 の <code>.md</code> ファイル（2 MiB
@@ -1215,10 +1231,10 @@ highlight.js、数式には Temml を使用します（<a href="src/vendor/reade
 Split View で、開いている <code>.md</code> の親フォルダから Box
 の階層をたどります。たとえば次の例では、同じ階層にある
 <code>images</code> と <code>docs</code> を参照します。</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="al">![構成図](./images/architecture.png)</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">詳細設計</span><span class="co">](./docs/design.md#architecture)</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">資料フォルダ</span><span class="co">](./docs/)</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">上の階層のノート</span><span class="co">](../notes.md)</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="al">![構成図](./images/architecture.png)</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">詳細設計</span><span class="co">](./docs/design.md#architecture)</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">資料フォルダ</span><span class="co">](./docs/)</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co">[</span><span class="ot">上の階層のノート</span><span class="co">](../notes.md)</span></span></code></pre></div>
 <p>「外観・Web 表示」→「Markdown
 相対パス参照」で画像とリンクを個別に切り替えます。どちらも初期値はオンです。補正はブラウザ内に限り、Code
 View、Markdown

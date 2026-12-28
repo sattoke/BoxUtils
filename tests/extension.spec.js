@@ -3574,6 +3574,73 @@ test("閲覧専用で図・数式・コードをローカル描画し、原文�
   });
 });
 
+test("閲覧専用の補足情報・検索・コードコピーと印刷", async () => {
+  await withExtension(async ({ worker, page }) => {
+    const text = require("node:fs").readFileSync(
+      path.resolve(__dirname, "../dev/markdown/Project/rendering.md"),
+      "utf8",
+    );
+    await worker.evaluate((text) => {
+      globalThis.getAccessToken = async () => "";
+      globalThis.fetch = async (url) =>
+        url.endsWith("/content")
+          ? new Response(text)
+          : Response.json({
+              id: "101",
+              name: "rendering.md",
+              size: 4000,
+              permissions: { can_download: true },
+            });
+    }, text);
+    await page.goto(
+      new URL(
+        "reader.html?file=https%3A%2F%2Fapp.box.com%2Ffile%2F101",
+        worker.url(),
+      ).href,
+    );
+    await expect(page.locator("blockquote[data-alert]")).toHaveCount(5);
+    await expect(page.locator("footer li a")).toHaveCount(2);
+    await page.locator("sup a").first().click();
+    await expect(page).toHaveURL(/#note-1$/);
+    await page.locator("footer a").last().click();
+    await expect(page).toHaveURL(/#note-1-ref-1$/);
+    await page.evaluate(() => {
+      document.execCommand = () => {
+        window.copied = document.querySelector("textarea").value;
+        return true;
+      };
+      window.print = () => {
+        window.printed = true;
+      };
+    });
+    await page
+      .locator(".codeBox")
+      .filter({ hasText: "const total" })
+      .locator("button")
+      .click();
+    expect(await page.evaluate(() => window.copied)).toContain(
+      'console.log("合計"',
+    );
+    await page.locator("#find").click();
+    await page.locator("#query").fill("レビュー");
+    await expect(page.locator("#count")).toHaveText("1 / 3");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#count")).toHaveText("2 / 3");
+    await page.locator("#query").fill("const total");
+    await expect(page.locator("#count")).toHaveText("1 / 1");
+    await page.keyboard.press("Escape");
+    await page.locator("#print").click();
+    await page.waitForFunction(() => window.printed);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("header")).toBeHidden();
+    await expect(page.locator("article img:visible")).toHaveCount(4);
+    await expect(page.locator(".codeBox pre").first()).toBeVisible();
+    await expect(page.locator("article button:not(.zoom):visible")).toHaveCount(
+      0,
+    );
+  });
+});
+
 test("履歴と逆引き URL をポップアップからコピー", async () => {
   await withExtension(async ({ worker, page, openPopup }) => {
     await page.goto("https://app.box.com/file/123");

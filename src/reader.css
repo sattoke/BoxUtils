@@ -228,3 +228,140 @@ button.zoom {
   color: var(--muted);
   font-style: italic;
 }
+
+.codeBox {
+  position: relative;
+}
+.codeBox button:not(.zoom) {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  font-size: 12px;
+  padding: 3px 8px;
+}
+.codeBox pre {
+  padding-top: 40px;
+}
+blockquote[data-alert] {
+  --tone: var(--accent);
+  border-left-color: var(--tone);
+  color: var(--text);
+  padding-block: 6px;
+}
+blockquote[data-alert] > strong {
+  color: var(--tone);
+}
+blockquote[data-alert] p {
+  margin: 0;
+}
+blockquote[data-alert="TIP"] {
+  --tone: var(--success);
+}
+blockquote[data-alert="WARNING"] {
+  --tone: var(--amber);
+}
+blockquote[data-alert="CAUTION"] {
+  --tone: var(--danger);
+}
+blockquote[data-alert="IMPORTANT"] {
+  --tone: light-dark(#7034a4, #d7a2ff);
+}
+footer {
+  margin-top: 2em;
+  border-top: 1px solid var(--border);
+  padding-top: 1em;
+  font-size: 0.9em;
+}
+footer li,
+sup a {
+  scroll-margin-top: 160px;
+}
+:target {
+  background: var(--tint);
+}
+#search {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 4px 20px #0002;
+}
+#query {
+  padding: 6px;
+  max-width: 44vw;
+  font: inherit;
+}
+::highlight(matches) {
+  background: #ffe17b;
+  color: #151515;
+}
+::highlight(current) {
+  background: #ff922d;
+  color: #151515;
+}
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+  main {
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+  footer,
+  .codeBox:has(.zoom) {
+    break-inside: avoid;
+  }
+  body,
+  main {
+    background: white;
+    color: black;
+    max-width: none;
+  }
+  #feedback,
+  #search,
+  .codeBox button:not(.zoom) {
+    display: none !important;
+  }
+  .codeBox pre,
+  pre {
+    white-space: pre-wrap;
+    overflow: visible;
+    padding: 8px;
+    overflow-wrap: anywhere;
+  }
+  .math {
+    overflow: visible;
+  }
+  article :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+  tr,
+  blockquote,
+  .math,
+  .zoom,
+  img {
+    break-inside: avoid;
+  }
+  img {
+    max-height: 70vh;
+    object-fit: contain;
+  }
+  .zoom {
+    display: block;
+  }
+  table {
+    max-width: 100%;
+    table-layout: fixed;
+    width: 100%;
+  }
+  ::highlight(matches),
+  ::highlight(current) {
+    background: transparent;
+    color: inherit;
+  }
+}

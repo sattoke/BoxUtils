@@ -3,6 +3,37 @@ import { Marked } from "./vendor/marked.esm.js";
 export const parser = new Marked({
   extensions: [
     {
+      name: "footnoteDef",
+      level: "block",
+      start(src) {
+        return src.match(/(?:^|\n) {0,3}\[\^[^\]\s]+\]:/)?.index;
+      },
+      tokenizer(src) {
+        const match =
+          /^ {0,3}\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?: {4}|\t)[^\n]*)*)(?:\n|$)/.exec(
+            src,
+          );
+        if (match)
+          return {
+            type: "footnoteDef",
+            raw: match[0],
+            key: match[1],
+            tokens: this.lexer.inline(match[2].replace(/\n(?: {4}|\t)/g, " ")),
+          };
+      },
+    },
+    {
+      name: "footnoteRef",
+      level: "inline",
+      start(src) {
+        return src.indexOf("[^");
+      },
+      tokenizer(src) {
+        const match = /^\[\^([^\]\s]+)\](?!\()/.exec(src);
+        if (match) return { type: "footnoteRef", raw: match[0], key: match[1] };
+      },
+    },
+    {
       name: "math",
       level: "block",
       start(src) {
@@ -36,6 +67,9 @@ export const parser = new Marked({
 
 // Keep parsing and layout work off the reader thread. A stuck job must not
 // prevent the remaining document from being read.
+export function formatting() {
+  return Boolean(worker || jobs.length);
+}
 let worker;
 const jobs = [];
 let timer;

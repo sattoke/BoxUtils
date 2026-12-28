@@ -1,4 +1,5 @@
-import { parser, format } from "./reader-format.js";
+import { setupSearch } from "./reader-search.js";
+import { parser, format, formatting } from "./reader-format.js";
 
 const msg = chrome.i18n.getMessage;
 const get = (id) => document.getElementById(id);
@@ -9,6 +10,36 @@ const source = get("source"),
   outline = get("outline"),
   edit = get("edit");
 document.documentElement.lang = chrome.i18n.getUILanguage();
+
+setupSearch(article, raw);
+function renderingPending() {
+  return (
+    formatting() ||
+    loadingImages.size > 0 ||
+    (!closed && completedRefs < refs.length)
+  );
+}
+get("print").textContent = msg("mdPrint");
+get("print").onclick = async () => {
+  const button = get("print");
+  button.disabled = true;
+  try {
+    if (raw.hidden) {
+      const start = Date.now();
+      button.textContent = msg("mdSearching");
+      while (renderingPending() && Date.now() - start < 15000)
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      if (renderingPending()) return feedback(msg("mdSearching"));
+      await Promise.allSettled(
+        [...article.querySelectorAll("img")].map((img) => img.decode()),
+      );
+    }
+    window.print();
+  } finally {
+    button.disabled = false;
+    button.textContent = msg("mdPrint");
+  }
+};
 get("mode").textContent = msg("mdReadonly");
 get("reload").textContent = msg("mdReadReload");
 // Consume a position only on an explicit reader reload, never when following a link.
@@ -55,8 +86,8 @@ function positionDocument() {
     } else if (hash) followHash();
   }
   align();
-  if ((!position && !hash) || !refs.some((ref) => ref.image)) return;
-  // Images can change the page height after the first layout.
+  if (!position && !hash) return;
+  // Toolbar actions, diagrams and images finish loading after the first layout.
   const observer = new ResizeObserver(align);
   const control = new AbortController();
   const stop = () => {
@@ -75,6 +106,7 @@ function positionDocument() {
       signal: control.signal,
     });
   observer.observe(article);
+  observer.observe(document.querySelector("header"));
   setTimeout(stop, 10000);
 }
 
@@ -109,6 +141,7 @@ chrome.runtime.onConnect.addListener((channel) => {
 });
 source.textContent = msg("mdOriginal");
 source.onclick = () => {
+  get("search").hidePopover();
   raw.hidden = !raw.hidden;
   article.hidden = outline.hidden = !raw.hidden;
   void loadCheckSettings();
@@ -283,7 +316,8 @@ function watchVersion(version) {
 
 const port = chrome.runtime.connect({ name: "reader" });
 const refs = [];
-let nextRef = 0;
+let nextRef = 0,
+  completedRefs = 0;
 // Feed the worker a bounded number of pending references, even for large files.
 function requestNext() {
   if (closed || nextRef >= refs.length) return;
@@ -293,6 +327,7 @@ function requestNext() {
 }
 const anchors = new Map();
 const objectUrls = [];
+const loadingImages = new Set();
 let closed = false;
 function showStatus(key) {
   status.textContent = msg(key);
@@ -378,7 +413,10 @@ function displayImage(node, url, label = node.textContent) {
   const img = new Image();
   img.alt = label;
   img.title = node.title;
+  loadingImages.add(img);
+  img.onerror = () => loadingImages.delete(img);
   img.onload = () => {
+    loadingImages.delete(img);
     if (node.closest("a")) return node.replaceChildren(img);
     const button = document.createElement("button");
     button.className = "zoom";
@@ -421,10 +459,56 @@ function applyReference(index, result) {
 
 // Treat the lexer output as untrusted. Only create known DOM elements;
 // HTML tokens, including scripts and event handlers, remain literal text.
+const notes = new Map();
+function renderNotes(tokens) {
+  for (const token of tokens) {
+    if (token.type === "footnoteDef" && !notes.has(token.key))
+      notes.set(token.key, { tokens: token.tokens, refs: [] });
+  }
+  render(article, tokens);
+  if (!notes.size) return;
+  const footer = element(article, "footer");
+  element(footer, "strong", msg("mdFootnotes"));
+  const list = element(footer, "ol");
+  for (const note of notes.values()) {
+    note.node = element(list, "li");
+    render(note.node, note.tokens);
+  }
+  let number = 0;
+  for (const note of notes.values()) {
+    note.node.id = "note-" + ++number;
+    for (const [index, ref] of note.refs.entries()) {
+      ref.href = "#" + note.node.id;
+      ref.id = note.node.id + "-ref-" + index;
+      ref.textContent = "[" + number + "]";
+      const back = element(note.node, "a", " ↩");
+      back.href = "#" + ref.id;
+      back.setAttribute(
+        "aria-label",
+        msg("mdReturn") + " " + number + "." + (index + 1),
+      );
+    }
+  }
+}
+function quote(parent, t) {
+  const block = element(parent, "blockquote");
+  const first = t.tokens[0]?.tokens?.[0];
+  const match =
+    first?.type === "text" &&
+    /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\n|$)/i.exec(
+      first.text,
+    );
+  if (match) {
+    const kind = match[1].toUpperCase();
+    block.dataset.alert = kind;
+    element(block, "strong", kind);
+    first.text = first.text.slice(match[0].length);
+  }
+  render(block, t.tokens);
+}
 const tags = new Map(
   Object.entries({
     paragraph: "p",
-    blockquote: "blockquote",
     strong: "strong",
     em: "em",
     del: "del",
@@ -435,6 +519,16 @@ function render(parent, tokens) {
     if (tags.has(t.type)) render(element(parent, tags.get(t.type)), t.tokens);
     else
       switch (t.type) {
+        case "blockquote":
+          quote(parent, t);
+          break;
+        case "footnoteRef": {
+          const note = notes.get(t.key);
+          if (note) note.refs.push(element(element(parent, "sup"), "a"));
+          else parent.append(t.raw);
+          break;
+        }
+        case "footnoteDef":
         case "space":
         case "def":
           break;
@@ -466,6 +560,10 @@ function render(parent, tokens) {
         case "code": {
           const lang = t.lang?.split(/\s+/)[0].toLowerCase();
           const box = element(parent, "div");
+          box.className = "codeBox";
+          const copyCode = element(box, "button", msg("mdCodeCopy"));
+          copyCode.onclick = () =>
+            feedback(copyItems([{ message: t.text }]) || msg("copyDone"));
           const code = element(element(box, "pre"), "code", t.text);
           format(code, lang, t.text, (svg) => {
             const url = URL.createObjectURL(
@@ -514,6 +612,7 @@ port.onMessage.addListener((data) => {
     return showStatus(data.error);
   }
   if ("index" in data) {
+    completedRefs++;
     requestNext();
     return applyReference(data.index, data.result);
   }
@@ -526,7 +625,8 @@ port.onMessage.addListener((data) => {
   raw.textContent = data.text;
   status.textContent = "";
   try {
-    render(article, parser.lexer(data.text));
+    renderNotes(parser.lexer(data.text));
+    get("find").hidden = get("print").hidden = false;
   } catch {
     article.replaceChildren();
     raw.hidden = false;
