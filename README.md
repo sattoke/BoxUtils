@@ -24,7 +24,7 @@
 | [10. 認証と設定の管理](#guide-settings) | 設定の保存・移行、接続解除、デバッグ |
 | [11. 開発者向け](#guide-dev) | バージョン管理、ビルド、テスト、アイコン |
 
-このガイドはリポジトリの現行コードに対応しています。Chrome ウェブストアの公開版とは、機能や画面が異なる場合があります。
+このガイドは BoxUtils 1.0.0 に対応しています。お使いのバージョンはオプション画面で確認できます。
 
 <a id="guide-start" name="guide-start"></a>
 
@@ -1143,7 +1143,7 @@ Alt+Shift+H でも表示を切り替えられます。もう一度押すと標�
 
 変更後は Node.js と GNU Make を使って `make manifest.json` を実行し、生成物も一緒にコミットします。Chrome の更新判定用の `version` は数値部分のみです。開発版と試験版には表示用の `version_name` が付きます。同じ数値の試験版から正式版には自動更新できないため、同じストア掲載先に両方を提出しないでください。
 
-`make package` で配布用 ZIP（例 `dist/BoxUtils-1.0.0-beta.1.zip`）を作成できます。zip と、README.html の生成に Pandoc が必要です。
+`make package` で配布用 ZIP（例 `dist/BoxUtils-1.0.0.zip`）を作成できます。zip と、README.html の生成に Pandoc が必要です。
 
 ビルド後は `node dev/check-upgrade.cjs` で、Git の `v0.10.0` から ZIP 展開版への移行をテストできます。`node dev/check-upgrade.cjs v0.9.0` では旧版の認証情報の移行も確認できます。Git、tar、unzip、Playwright と Chromium が必要です。専用の一時プロファイルと生成したテスト値を使用します。ZIP を展開したディレクトリを `BOXUTILS_TEST_ROOT` に指定すると、その配布物を対象にブラウザテストを実行できます。
 
