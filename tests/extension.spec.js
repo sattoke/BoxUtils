@@ -3926,6 +3926,7 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
     await worker.evaluate(() => {
       globalThis.getAccessToken = async () => "";
       globalThis.sent = [];
+      globalThis.imageLookups = 0;
       globalThis.fetch = async (input, options) => {
         const path = new URL(input).pathname;
         const parent = { id: "33", name: "Docs" };
@@ -3936,6 +3937,16 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
           sent.push(JSON.parse(options.body).content);
           return Response.json({ id: "22", type: "file" }, { status: 201 });
         }
+        if (path === "/2.0/shared_items") {
+          imageLookups++;
+          if (
+            options.headers.BoxApi !==
+            "shared_link=https://app.box.com/s/example"
+          )
+            throw Error("unexpected lookup");
+          return Response.json({ type: "file", id: "66" });
+        }
+        if (options.headers.BoxApi) throw Error("unexpected link access");
         if (path.endsWith("folders/33/items"))
           return Response.json({
             entries: [
@@ -3952,12 +3963,58 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
           return Response.json({
             doc: {
               content: [
-                { type: "text", text: "🖼 図", marks: [{type:"link", attrs:{href:"https://app.box.com/file/66"}}] },
-                { type: "text", text: "普通", marks: [{type:"link", attrs:{href:"https://app.box.com/file/66"}}] },
-                { type: "text", text: "![図](./demo.png)", marks: [{type:"code"}] },
-                { type: "image", attrs: { alt: "図", src: "https://app.box.com/file/66" } },
-                { type: "image", attrs: { src: "https://app.box.com/s/example" } },
-                { type: "image", attrs: { src: "https://app.box.com/file/66?temp=example" } },
+                {
+                  type: "text",
+                  text: "🖼 図",
+                  marks: [
+                    {
+                      type: "link",
+                      attrs: { href: "https://app.box.com/file/66" },
+                    },
+                  ],
+                },
+                {
+                  type: "text",
+                  text: "普通",
+                  marks: [
+                    { type: "author_id", attrs: { id: "12345" } },
+                    {
+                      type: "link",
+                      attrs: { href: "https://app.box.com/file/66" },
+                    },
+                  ],
+                },
+                {
+                  type: "text",
+                  text: "![図](./demo.png)",
+                  marks: [{ type: "code" }],
+                },
+                {
+                  type: "image",
+                  attrs: { alt: "図", src: "https://app.box.com/file/66" },
+                },
+                {
+                  type: "image",
+                  attrs: {
+                    boxSharedLink: "https://app.box.com/s/example",
+                    alt: "挿入",
+                  },
+                },
+                {
+                  type: "image",
+                  attrs: {
+                    boxFileId: "77",
+                    alt: "制限",
+                    childId: "private.png",
+                  },
+                },
+                {
+                  type: "image",
+                  attrs: {
+                    childId: "private.png",
+                    src: "https://app.box.com/file/66?temp=example",
+                  },
+                },
                 {
                   type: "paragraph",
                   content: [
@@ -3980,7 +4037,14 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
         return Response.json({
           id,
           type: "file",
-          name: id === "22" ? "test.boxnote" : id === "66" ? "demo.png" : "guide.md",
+          name:
+            id === "22"
+              ? "test.boxnote"
+              : id === "55"
+              ? "guide.md"
+              : "demo.png",
+          permissions: { can_download: id !== "77" },
+          file_version: { id: "888" },
           parent,
           path_collection,
         });
@@ -3994,6 +4058,8 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
     await go("folder/33");
     const content = page.locator("#content");
     await page.locator("#name").fill("test");
+    await expect(page.locator("#resolveImages")).toBeChecked();
+    await page.locator("#resolveImages").uncheck();
     const sample =
       '[資料](./guide.md#part "title") [資料](./guide.md#part) [欠落](none.md)\n\n![図](./demo.png) `[資料](./guide.md#part)`\n\n```\n[資料](./guide.md#part)\n```';
     await content.fill(sample);
@@ -4009,18 +4075,188 @@ test("Box Note の相対リンクを双方向に変換し、コードや画像�
     await go("folder/33");
     await page.locator("#name").fill("images");
     await content.fill("![図](./demo.png) `![図](./demo.png)`");
-    await page.locator("#resolveImages").check();
+    await expect(page.locator("#resolveImages")).toBeChecked();
     await page.locator("#start").click();
     await expect(page.locator("#result")).toBeVisible();
     expect(await worker.evaluate(() => sent[1])).toBe(
       "[🖼 図](https://app.box.com/file/66) `![図](./demo.png)`",
     );
+    const note = await page.context().newPage();
+    await note.goto("https://app.box.com/notes/22");
+    await page
+      .context()
+      .route("https://notes.box.com/private.png", (route) =>
+        route.fulfill({
+          path: path.resolve(
+            __dirname,
+            "../dev/markdown/Project/images/architecture.png",
+          ),
+        }),
+      );
+    await page
+      .context()
+      .route("https://notes.box.com/demo", (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: '<img src="/private.png" data-child="private.png">',
+        }),
+      );
+    await note.evaluate(async () => {
+      for (const src of [
+        "https://notes.box.com/demo",
+        "https://app.box.com/empty",
+      ]) {
+        const frame = document.createElement("iframe");
+        const ready = new Promise((resolve) => (frame.onload = resolve));
+        frame.src = src;
+        document.body.append(frame);
+        await ready;
+      }
+    });
+    await page.bringToFront();
     await go("notes/22");
-    await expect(page.locator("#imageStats")).toContainText("画像要素 3 件、通常のファイル URL 1 件、共有リンク 1 件");
+    await expect(page.locator("#manualImages")).toBeHidden();
+    await expect(page.locator("#retryCors")).toHaveCount(0);
+    await page.locator("#report > summary").click();
+    await expect(page.locator("#probeImages, #probeResult, #imageShape")).toHaveCount(0);
+    await expect(page.locator("#stats")).toContainText("画像 4 件");
+    const logs = [];
+    page.on("console", message => {
+      if (message.text().startsWith("[BoxUtils Note]")) logs.push(message.text());
+    });
+    // Chromium may cancel extension downloads in headless persistent contexts.
+    // Verify the download event and inspect the exact blob passed to Chrome.
+    await page.evaluate(() => {
+      const status = document.querySelector("#status");
+      window.imageProgress = [];
+      new MutationObserver(() => window.imageProgress.push(status.textContent))
+        .observe(status, {childList:true});
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => {
+        window.testArchive = blob;
+        return create(blob);
+      };
+    });
+    const download = page.waitForEvent("download", { timeout: 10000 });
+    await page.locator("#exportImages").click();
+    expect((await download).suggestedFilename()).toBe("test.zip");
+    expect(await page.evaluate(() => window.imageProgress)).toContain("画像を処理中（1/1）");
+    await expect(page.locator("#manualImages")).toBeHidden();
+    const archive = test.info().outputPath("note.zip");
+    const fs = require("node:fs");
+    fs.mkdirSync(path.dirname(archive), { recursive: true });
+    fs.writeFileSync(
+      archive,
+      Buffer.from(
+        await page.evaluate(async () =>
+          Array.from(new Uint8Array(await window.testArchive.arrayBuffer())),
+        ),
+      ),
+    );
+    const unzip = (...args) =>
+      require("node:child_process").execFileSync("unzip", args);
+    unzip("-t", archive);
+    expect(unzip("-p", archive, "README.md").toString()).toContain(
+      "![](./images/image-1.png)",
+    );
+    expect(
+      unzip("-p", archive, "images/image-1.png").subarray(1, 4).toString(),
+    ).toBe("PNG");
+    await page
+      .context()
+      .route("https://app.box.com/private.png", (route) =>
+        route.request().resourceType() === "fetch" ? route.fulfill({headers:{"Access-Control-Allow-Origin":"*"},contentType:"text/html",body:"<html></html>"}) : route.fulfill({
+          path: path.resolve(
+            __dirname,
+            "../dev/markdown/Project/images/architecture.png",
+          ),
+        }),
+      );
+    await note
+      .frame({ url: "https://notes.box.com/demo" })
+      .evaluate(async () => {
+        const img = document.images[0];
+        img.src = "https://app.box.com/private.png";
+        await img.decode();
+      });
+    await page.locator("#exportImages").click();
+    await expect(page.locator("#status")).toContainText("画像 1 · Box の応答");
+    const manual = page.locator("#imageInputs input");
+    await expect(manual).toBeVisible();
+    await manual.setInputFiles(path.resolve(__dirname, "../dev/markdown/Project/images/alternate.png"));
+    const localDownload = page.waitForEvent("download", { timeout: 10000 });
+    await page.locator("#exportImages").click();
+    expect((await localDownload).suggestedFilename()).toBe("test.zip");
+    fs.writeFileSync(archive, Buffer.from(await page.evaluate(async () =>
+      Array.from(new Uint8Array(await window.testArchive.arrayBuffer())))));
+    unzip("-t", archive);
+    expect(unzip("-p", archive, "README.md").toString()).toContain("![](./images/image-1.png)");
+    expect(unzip("-p", archive, "images/image-1.png").subarray(1,4).toString()).toBe("PNG");
+    await page.locator("#imageInputs button").click();
+    await expect(page.locator("#imageInputs img")).toBeHidden();
+    await page.locator("#imageInputs [role=group]").evaluate(row => {
+      const data = new DataTransfer();
+      const canvas = document.createElement("canvas");
+      const bytes = Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), c=>c.charCodeAt(0));
+      data.items.add(new File([bytes], "paste.png", {type:"image/png"}));
+      row.dispatchEvent(new ClipboardEvent("paste", {clipboardData:data}));
+    });
+    await expect(page.locator("#imageInputs img")).toBeVisible();
+    await page.locator("#imageInputs button").click();
+    let retries=0;
+    await page.context().route("https://app.box.com/private.png", async route=>{
+      retries++;
+      const headers=await route.request().allHeaders();
+      expect(headers.cookie).toBeUndefined();
+      expect(headers.authorization).toBeUndefined();
+      expect(headers.referer).toBeUndefined();
+      await route.fulfill({
+        headers: {"Access-Control-Allow-Origin":"*"},
+        contentType:"image/png",
+        path:path.resolve(__dirname,"../dev/markdown/Project/images/architecture.png"),
+      });
+    });
+    expect(retries).toBe(0);
+    await expect(page.locator("#exportImages")).toBeEnabled();
+    await page.locator("#exportImages").click();
+    await expect.poll(() => logs.at(-1)).toBe("[BoxUtils Note] cors-ok");
+    expect(retries).toBe(1);
+    const parentSrc = "https://app.box.com/test/path/files/22/notes/private.png/representations/png/content/image";
+    const origins = [];
+    await page.context().route(parentSrc, async route => {
+      origins.push(route.request().frame().url());
+      await route.fulfill({
+        contentType: origins.length === 1 ? "image/png" : "application/octet-stream",
+        path: path.resolve(__dirname,"../dev/markdown/Project/images/architecture.png"),
+      });
+    });
+    await note.frame({ url: "https://notes.box.com/demo" }).evaluate(async src => {
+      document.images[0].src = src;
+      await document.images[0].decode();
+    }, parentSrc);
+    await page.locator("#exportImages").click();
+    await expect.poll(() => logs.at(-1)).toBe("[BoxUtils Note] parent-ok");
+    expect(origins).toEqual(["https://notes.box.com/demo","https://app.box.com/notes/22"]);
+    await page.context().route(parentSrc, route => route.fulfill({
+      contentType: "text/html", body: "<html>private-response</html>",
+    }));
+    await page.locator("#exportImages").click();
+    await expect.poll(() => logs.at(-1)).toBe("[BoxUtils Note] html");
+    await expect(page.locator("#status")).toContainText("Box の応答");
+    expect(logs.join(" ")).not.toMatch(/https:|private|children|notes\//);
     await expect(content).toHaveValue(
       "[🖼 図](https://app.box.com/file/66)\n\n[普通](https://app.box.com/file/66)\n\n`![図](./demo.png)`\n\n![図](https://app.box.com/file/66)\n\n[資料](https://app.box.com/file/55#part)",
     );
+    await expect(page.locator("#warnings")).not.toContainText("author_id");
+    expect(await worker.evaluate(() => imageLookups)).toBe(0);
+    await page.locator("#restoreImages").click();
+    await expect(page.locator("#status")).toContainText(
+      "復元 1 件、未解決 1 件",
+    );
+    expect(await worker.evaluate(() => imageLookups)).toBe(1);
     await page.locator("#relative").click();
-    await expect(content).toHaveValue("![図](./demo.png)\n\n[普通](./demo.png)\n\n`![図](./demo.png)`\n\n![図](./demo.png)\n\n[資料](./guide.md#part)");
+    await expect(content).toHaveValue(
+      "![図](./demo.png)\n\n[普通](./demo.png)\n\n`![図](./demo.png)`\n\n![図](./demo.png)\n\n![挿入](./demo.png)\n\n[資料](./guide.md#part)",
+    );
   });
 });

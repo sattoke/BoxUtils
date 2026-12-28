@@ -24,7 +24,15 @@ function connectNoteConversion(port) {
   const controller = new AbortController();
   const { signal } = controller;
   port.onDisconnect.addListener(() => controller.abort());
-  async function start({ create, name, content, parent, links }) {
+  async function start({
+    create,
+    name,
+    content,
+    parent,
+    links,
+    images,
+    exportVersion,
+  }) {
     port.onMessage.removeListener(start);
     const msg = chrome.i18n.getMessage;
     const fail = (key) => {
@@ -50,6 +58,20 @@ function connectNoteConversion(port) {
       if (!folder && !note && !/\.md$/i.test(info.name)) fail("noteType");
       if (!folder && info.permissions?.can_download === false)
         fail("mdReadDenied");
+      if (exportVersion !== undefined) {
+        if (!note || info.permissions?.can_download !== true)
+          fail("mdReadDenied");
+        if (!exportVersion || info.file_version?.id !== exportVersion)
+          fail("noteImageChanged");
+        port.postMessage({ ok: true });
+        return;
+      }
+      if (images) {
+        if (!note || parent !== destination.id) fail("noteMoved");
+        const restored = await resolveNoteImages(images, info, request, signal);
+        if (!signal.aborted) port.postMessage({ restored });
+        return;
+      }
       if (links) {
         if (destination.id !== parent) fail("noteMoved");
         const targets = await noteLinkTargets(
@@ -134,6 +156,7 @@ function connectNoteConversion(port) {
           parent: destination.id,
           folderName: destination.name,
           origin: new URL(source).origin,
+          version: info.file_version?.id ?? null,
         });
     } catch (error) {
       if (signal.aborted) return;
@@ -281,4 +304,62 @@ async function suggestNoteName(name, parent, request) {
     const candidate = stem + suffix;
     if (!used.has(normalize(candidate))) return candidate;
   }
+}
+
+// Only the Box API receives an existing shared link. Never fetch a URL
+// supplied by a note or use link-based access to read file contents.
+async function resolveNoteImages(images, base, request, signal) {
+  if (!Array.isArray(images) || images.length > 100) throw Error("images");
+  const results = [];
+  for (const ref of images) {
+    signal.throwIfAborted();
+    let path = null;
+    try {
+      if (typeof ref !== "string") throw Error("ref");
+      let id = ref;
+      if (
+        /^https:\/\/(?:[\w-]+\.)*box\.com\/s\/[a-zA-Z0-9_-]{1,256}\/?$/.test(
+          ref,
+        )
+      ) {
+        const token = await getAccessToken(false, null, false);
+        const response = await boxRequest(
+          "https://api.box.com/2.0/shared_items?fields=id,type",
+          {
+            signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+            cache: "no-store",
+            redirect: "error",
+            headers: {
+              Authorization: "Bearer " + token,
+              BoxApi: "shared_link=" + ref,
+            },
+          },
+        );
+        const item = await response.json();
+        if (item.type !== "file") throw Error("type");
+        id = item.id;
+      }
+      if (typeof id !== "string" || !/^\d+$/.test(id)) throw Error("id");
+      // Require independent, ordinary file access and a common ancestor.
+      const file = await (
+        await request(
+          "https://api.box.com/2.0/files/" +
+            id +
+            "?fields=id,type,name,parent,path_collection,permissions",
+        )
+      ).json();
+      if (
+        file.id === id &&
+        file.type === "file" &&
+        file.permissions?.can_download === true &&
+        /\.(png|gif|jpe?g|webp)$/i.test(file.name)
+      )
+        path = markdownCopyText("mdPath", base, file);
+    } catch (error) {
+      if (signal.aborted || error.status === 429 || error.status === 401)
+        throw error;
+    }
+    results.push(path);
+  }
+  return results;
 }

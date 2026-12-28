@@ -159,6 +159,209 @@ function togglePreviewControls() {
   window.addEventListener("pagehide", restorePreviewControls);
 }
 
+// Only relay an editor image for this note to its own top-level Box page.
+// Never put this temporary URL in the DOM, diagnostic report or storage.
+function noteParentImage(src, origin, noteId, child) {
+  try {
+    const url = new URL(src);
+    const parts = url.pathname.split("/");
+    return url.protocol === "https:" && url.origin === origin &&
+      !url.username && !url.password &&
+      parts.length === 11 && parts[3] === "files" &&
+      parts[4] === noteId && parts[5] === "notes" &&
+      decodeURIComponent(parts[6]) === child &&
+      parts[7] === "representations" && parts[9] === "content" &&
+      parts.slice(1).every(part => part && !/%2f|%5c/i.test(part));
+  } catch {
+    return false;
+  }
+}
+
+// Box may serve downloaded images as generic binary data. Never render
+// response text or pass an arbitrary server-provided MIME type to a decoder.
+function noteRasterType(bytes) {
+  const starts = (...expected) => expected.every((v, i) => bytes[i] === v);
+  if (starts(137, 80, 78, 71, 13, 10, 26, 10)) return "image/png";
+  if (starts(255, 216, 255)) return "image/jpeg";
+  const tag = String.fromCharCode(...bytes);
+  if (/^GIF8[79]a/.test(tag)) return "image/gif";
+  if (tag.startsWith("RIFF") && tag.slice(8, 12) === "WEBP") return "image/webp";
+  return "";
+}
+
+async function noteFetchPNG(src, signal, img = null) {
+  const url = new URL(src);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    !/(^|\.)(box\.com|boxcloud\.com|boxcdn\.net)$/.test(url.hostname)
+  )
+    return { error: "noteImageBlocked", delivery: "unsupported-origin" };
+  let stage = "fetch";
+  try {
+    const response = await fetch(src, {
+      mode: img ? "cors" : "same-origin",
+      credentials: img ? "omit" : "same-origin",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    });
+    if (!response.ok)
+      return { error: "noteCorsFailed", delivery: "HTTP " + response.status };
+    const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (!response.body)
+      return { error: "noteImageResponse", delivery: "empty" };
+    if (mime && /^(text\/|application\/(json|xml|[^;]+\+(json|xml))$|image\/svg)/.test(mime)) {
+      await response.body.cancel().catch(() => {});
+      return {
+        error: "noteImageResponse",
+        delivery: mime === "text/html" ? "html" : mime.includes("json") ? "json" : "text-or-markup",
+      };
+    }
+    const reader = response.body.getReader();
+    let size = 0;
+    const chunks = [];
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > 12000000) return { error: "noteImageLarge" };
+        chunks.push(value);
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    if (img && src !== (img.currentSrc || img.src))
+      return { error: "noteImageMissing" };
+    const data = new Blob(chunks);
+    const type = noteRasterType(new Uint8Array(await data.slice(0, 12).arrayBuffer()));
+    if (!type) {
+      const category = !size ? "empty" : !mime ? "no-type" :
+        mime === "application/octet-stream" ? "binary" :
+        mime.startsWith("image/") ? "image" : "other";
+      return { error: "noteImageResponse", delivery: "unsupported-" + category };
+    }
+    stage = "decode";
+    const bitmap = await createImageBitmap(data.slice(0, size, type));
+    try {
+      return {
+        ...noteCanvasPNG(bitmap, bitmap.width, bitmap.height),
+        delivery: img ? "cors-ok" : "parent-ok",
+      };
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return { error: "noteCorsFailed", delivery: stage + "-failed" };
+  }
+}
+
+function noteImageMatches(raw, id) {
+  try {
+    const url = new URL(raw);
+    return (
+      url.pathname.split("/").some((p) => decodeURIComponent(p) === id) ||
+      [...url.searchParams.values()].includes(id)
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Use only origin-clean pixels already loaded by the editor. Do not retry
+// through the service worker when canvas access is denied.
+function displayedNoteImage(id, retry, signal, source, noteId) {
+  const matches = Array.from(document.images).filter((img) =>
+    noteImageMatches(img.currentSrc || img.src, id),
+  );
+  if (matches.length !== 1) return { error: "noteImageMissing" };
+  const [img] = matches;
+  const { naturalWidth: w, naturalHeight: h } = img;
+  if (!img.complete || !w || !h) return { error: "noteImageMissing" };
+  const result = noteCanvasPNG(img, w, h);
+  if (!retry || result.error !== "noteImageBlocked") return result;
+  const src = img.currentSrc || img.src;
+  if (noteParentImage(src, source.origin, noteId, id)) return { parentSrc: src };
+  return noteFetchPNG(src, signal, img);
+}
+function noteCanvasPNG(img, w, h) {
+  if (w * h > 12000000 || w > 8192 || h > 8192)
+    return { error: "noteImageLarge" };
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  try {
+    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+    const png = canvas.toDataURL("image/png");
+    if (!png.startsWith("data:image/png;base64,") || png.length > 16000000)
+      return { error: "noteImageLarge" };
+    return { png: png.slice(22) };
+  } catch (error) {
+    return {
+      error:
+        error.name === "SecurityError" ? "noteImageBlocked" : "noteImageDecode",
+    };
+  } finally {
+    canvas.width = 0;
+  }
+}
+
+// A tab port can receive one response per matching Box frame.
+chrome.runtime.onConnect.addListener((port) => {
+  if (
+    port.name !== "noteImageExport" ||
+    !port.sender.url?.startsWith(chrome.runtime.getURL("src/note.html?"))
+  )
+    return;
+  const source = new URL(new URL(port.sender.url).searchParams.get("source"));
+  const match = source.pathname.match(/^\/(?:file|notes)\/(\d+)$/);
+  if (!match) return;
+  const frameKey = crypto.randomUUID();
+  let checked;
+  const controller = new AbortController();
+  port.onDisconnect.addListener(() => controller.abort());
+  port.onMessage.addListener(async ({ ids, frame, index, retry, parentSrc }) => {
+    if (window === top) {
+      if (
+        location.origin !== source.origin ||
+        location.pathname.replace(/\/$/, "") !== "/notes/" + match[1]
+      )
+        return;
+    } else {
+      const ancestors = location.ancestorOrigins;
+      if (ancestors[ancestors.length - 1] !== source.origin) return;
+    }
+    if (
+      frame === frameKey &&
+      checked &&
+      Number.isInteger(index) &&
+      checked[index]
+    ) {
+      let result;
+      if (parentSrc) {
+        if (window !== top || !retry ||
+          !noteParentImage(parentSrc, location.origin, match[1], checked[index])) return;
+        result = await noteFetchPNG(parentSrc, controller.signal);
+      } else {
+        result = await displayedNoteImage(checked[index], retry === true,
+          controller.signal, source, match[1]);
+      }
+      if (!controller.signal.aborted) port.postMessage({ index, ...result });
+      return;
+    }
+    if (!Array.isArray(ids) || ids.length > 25) return;
+    checked = ids;
+    const sources = Array.from(document.images, img => img.currentSrc || img.src);
+    port.postMessage({
+      frameKey,
+      top: window === top,
+      counts: ids.map(id => sources.filter(src => noteImageMatches(src, id)).length),
+    });
+  });
+});
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.method === "previewControls" || request.method === "togglePreviewControls") {
     if (!previewSheet && !document.querySelector(".bp-ControlsLayer")) return;

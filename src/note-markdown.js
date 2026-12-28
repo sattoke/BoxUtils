@@ -1,7 +1,7 @@
 "use strict";
 
 // Recognize only known document structures. Never evaluate or embed note HTML.
-function noteMarkdown(data, origin) {
+function noteMarkdown(data, origin, resolveImage, inspectChild) {
   const omitted = new Set();
   const escape = (s) =>
     s
@@ -14,43 +14,58 @@ function noteMarkdown(data, origin) {
   if (typeof data?.atext?.text === "string")
     return { text: escape(data.atext.text), legacy: true, omitted: [] };
   if (!Array.isArray(data?.doc?.content)) throw Error("format");
-  // Keep only counts for the optional report, never link targets or text.
-  const images = { total: 0, file: 0, shared: 0, id: 0 };
+  const stats = { links: 0, tables: 0, images: 0 };
   // Never export shared links, signed URLs, data URLs or arbitrary image hosts.
   function imageReference(node) {
-    images.total++;
+    stats.images++;
     const a = node.attrs ?? {};
-    const id = a.file_id ?? a.fileId;
-    if (typeof id === "string" && /^\d+$/.test(id)) images.id++;
-    const urls = [a.src, a.url, a.href, a.shared_link, a.sharedLink].filter(
-      (value) => typeof value === "string",
-    );
+    let local;
     if (
-      urls.some((value) =>
-        /^https:\/\/(?:[\w-]+\.)*box\.com\/(?:s|shared)\//i.test(value),
-      )
+      !a.boxFileId &&
+      !a.fileId &&
+      !a.file_id &&
+      !a.boxSharedLink &&
+      typeof a.childId === "string" &&
+      a.childId.length <= 512 &&
+      a.childId
     )
-      images.shared++;
+      local = inspectChild?.(a.childId);
+    const raw = [a.boxFileId, a.file_id, a.fileId].find(
+      (value) =>
+        Number.isSafeInteger(value) ||
+        (typeof value === "string" && /^\d+$/.test(value)),
+    );
+    const id = Number.isSafeInteger(raw) ? String(raw) : raw;
+    const hasId = typeof id === "string" && /^\d+$/.test(id);
+    const urls = [
+      a.src,
+      a.url,
+      a.href,
+      a.shared_link,
+      a.sharedLink,
+      a.boxSharedLink,
+    ].filter((value) => typeof value === "string");
+    const shared = urls.find((value) =>
+      /^https:\/\/(?:[\w-]+\.)*box\.com\/(?:s|shared)\//i.test(value),
+    );
     const direct = urls.find(
       (url) =>
         origin &&
         url.startsWith(origin + "/file/") &&
         /^\/file\/\d+\/?$/.test(url.slice(origin.length)),
     );
-    if (direct) {
-      images.file++;
+    const url =
+      local ||
+      direct ||
+      ((hasId || shared) && resolveImage?.(hasId ? id : shared));
+    if (url) {
       return (
-        "![" +
-        escape(typeof a.alt === "string" ? a.alt : "") +
-        "](" +
-        direct +
-        ")"
+        "![" + escape(typeof a.alt === "string" ? a.alt : "") + "](" + url + ")"
       );
     }
     omitted.add("image");
     return "";
   }
-  const stats = { links: 0, relative: 0, skipped: 0, right: 0 };
   function separator(cells) {
     const values = new Set();
     // The first row becomes the Markdown header. Its styling can differ
@@ -64,7 +79,6 @@ function noteMarkdown(data, origin) {
         }
       }
     }
-    if (values.has("right")) stats.right++;
     if (values.size > 1) omitted.add("mixed_alignment");
     if (values.size !== 1) return "---";
     if (values.has("right")) return "---:";
@@ -81,6 +95,7 @@ function noteMarkdown(data, origin) {
       )
       .join("");
     for (const { type, attrs } of node.marks ?? []) {
+      if (type === "author_id") continue;
       if (type === "link") stats.links++;
       if (type === "code" || type === "inline_code") {
         let width = 1;
@@ -100,7 +115,6 @@ function noteMarkdown(data, origin) {
           if (!absolute && !markdownPath(href)) {
             throw Error("link");
           }
-          if (!absolute) stats.relative++;
           text =
             "[" +
             text +
@@ -113,7 +127,6 @@ function noteMarkdown(data, origin) {
               .replaceAll(")", "%29") +
             ")";
         } catch {
-          stats.skipped++;
           omitted.add(type);
         }
       } else omitted.add(type);
@@ -207,6 +220,7 @@ function noteMarkdown(data, origin) {
       case "table_row":
         return "| " + parts.join(" | ") + " |";
       case "table":
+        stats.tables++;
         if (!parts.length) return "";
         omitted.add("table_header");
         const columns = content[0].content.map((_, i) =>
@@ -226,7 +240,6 @@ function noteMarkdown(data, origin) {
   return {
     text,
     stats,
-    images,
     omitted: [...omitted].map((t) => (/^[a-z_]{1,40}$/i.test(t) ? t : "?")),
   };
 }

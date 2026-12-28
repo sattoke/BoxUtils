@@ -445,7 +445,7 @@ test("Box Note の右寄せと相対リンクを保持し、診断には件数�
     { type: "text", text: "資料", marks: [{ type: "link", attrs: { url: "./guide.md" } }] },
   ] } });
   assert.equal(result.text, "| 件数 |\n| ---: |\n| 2 |\n\n[資料](./guide.md)");
-  assert.deepEqual({ ...result.stats }, { links: 1, relative: 1, skipped: 0, right: 1 });
+  assert.deepEqual({ ...result.stats }, { links: 1, tables: 1, images: 0 });
   const headerOnly = noteMarkdown({ doc: { content: [
     { type: "table", content: [row("項目", "center"), row("確認済み")] },
   ] } });
@@ -462,4 +462,22 @@ test("Box Note 名の連番は既存の番号を進め、長い名前でも絵�
   assert.equal(await bg.suggestNoteName("議事録 (9)", "33", empty), "議事録 (10)");
   const stem = "あ".repeat(242);
   assert.equal(await bg.suggestNoteName(stem + "📁資料", "33", empty), stem + " (2)");
+});
+
+test("直接挿入画像の空の Box 属性を参照先とせず、属性値を出力しない", () => {
+  const { noteMarkdown } = vm.runInNewContext(
+    fs.readFileSync("src/note-markdown.js", "utf8") + ";({noteMarkdown})",
+    { URL },
+  );
+  const ref = "12345678-abcd-abcd-abcd-123456789abc";
+  const data = {
+    assets: { [ref]: {} },
+    doc: { content: [{ type: "image", attrs: {
+      boxFileId: "", boxSharedLink: "", fileName: "private-photo.png",
+      embeddedResourceUuid: ref,
+    } }] },
+  };
+  const result = noteMarkdown(data, "https://app.box.com", () => assert.fail());
+  assert.equal(result.stats.images, 1);
+  assert.doesNotMatch(JSON.stringify(result), /private|12345678|embeddedResourceUuid/);
 });

@@ -32,20 +32,27 @@
       ></span
     ></label>
     <label id="imageOption" hidden>
-      <input type="checkbox" id="resolveImages" /><span
+      <input type="checkbox" id="resolveImages" checked /><span
         data-i18n="noteImages"
       ></span>
     </label>
+    <button id="restoreImages" hidden data-i18n="noteRestore"></button>
     <button id="relative" hidden data-i18n="noteRelative"></button>
     <small id="relativeHint" hidden data-i18n="noteRelativeHint"></small>
     <p id="hint"></p>
     <div id="warnings"></div>
     <details id="report" hidden>
       <summary data-i18n="noteReport"></summary>
-      <small id="stats"></small><br /><small id="imageStats"></small>
+      <small id="stats"></small>
+    </details>
+    <details id="manualImages" hidden>
+      <summary data-i18n="noteManual"></summary>
+      <small data-i18n="noteManualHelp"></small>
+      <div id="imageInputs"></div>
     </details>
     <footer>
       <button id="copy" data-i18n="noteCopy"></button>
+      <button id="exportImages" hidden data-i18n="noteImageZip"></button>
       <button id="download" data-i18n="noteDownload"></button>
       <button id="start" data-i18n="noteCreate"></button>
     </footer>

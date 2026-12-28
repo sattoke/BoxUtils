@@ -35,3 +35,34 @@ footer {
 #status:empty {
   display: none;
 }
+
+#manualImages {
+  margin: 12px 0;
+}
+#manualImages summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+#imageInputs [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+#imageInputs [role="group"]:focus-within {
+  outline: 2px solid var(--accent);
+}
+#imageInputs img {
+  width: 72px;
+  height: 52px;
+  object-fit: contain;
+}
+#imageInputs input {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
