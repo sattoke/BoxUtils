@@ -74,7 +74,7 @@ Preview と Split で B を右クリックし、元のパスと 2 つの操作�
 2. 結果行を押すと該当箇所に移動する。本文が書き換わらないことを確認する。再チェック、Esc、表示モード切り替えも試す。
 3. 画像だけを無効にするとリンクだけが対象になる。両方を無効にした場合や Code View ではボタンが出ない。最後に元の設定に戻す。
 
-模擬画面の撮影には BoxUtils 直下で `MARKDOWN_REPORT_SHOT=docs/markdown-link-check.png npm run test:markdown` を使う。日本語の画像を更新する際は Chrome の表示言語を確認する。
+模擬画面の撮影には BoxUtils 直下で `MARKDOWN_REPORT_SHOT=docs/ja/markdown-link-check.png npm run test:markdown` を使う。日本語の画像を更新する際は Chrome の表示言語を確認する。
 
 利用者から Project/README.md を使ったリンク切れチェックの実機確認で問題はなかったとの報告を受けた。
 
@@ -86,7 +86,7 @@ Preview と Split で B を右クリックし、元のパスと 2 つの操作�
 2. 「認証」を検索し、H4 からは「1 件目」、H3 からは「2 件目」の本文に移動することを確認する。「ａｐｉ」から Enter で「API 仕様」へ移動する。最後の H6 も確認する。
 3. Code のみの画面ではボタンが出ないこと、閲覧だけで原文や版番号が変わらないことを確認する。
 
-模擬画面の撮影は BoxUtils 直下の `MARKDOWN_OUTLINE_SHOT=docs/markdown-outline.png npm run test:markdown` で行う。ダークテーマ用の保存先は `MARKDOWN_DARK_SHOT`、ポップアップは `MARKDOWN_POPUP_SHOT` で指定できる。
+模擬画面の撮影は BoxUtils 直下の `MARKDOWN_OUTLINE_SHOT=docs/ja/markdown-outline.png npm run test:markdown` で行う。ダークテーマ用の保存先は `MARKDOWN_DARK_SHOT`、ポップアップは `MARKDOWN_POPUP_SHOT` で指定できる。
 
 ### Chrome 標準のサイドパネル
 

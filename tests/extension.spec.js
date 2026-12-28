@@ -572,7 +572,39 @@ for (const lang of ["ja", "en", "fr"]) {
       await expect(options.locator("#version")).toHaveText(
         "v" + require("node:fs").readFileSync("VERSION", "utf8").trim(),
       );
+      const guide = new URL(ja ? "/README.ja.html" : "/README.html", worker.url()).href;
+      await expect(options.locator('[data-i18n="mdGuide"]')).toHaveAttribute(
+        "href", guide + "#guide-reader",
+      );
+      const opened = options.waitForEvent("popup");
+      await options.locator('[data-i18n="guideLink"]').click();
+      const manual = await opened;
+      await expect(manual).toHaveURL(guide);
+      await expect(manual.locator("html")).toHaveAttribute("lang", ja ? "ja" : "en");
+      // ZIP には docs/ を含めないため、同梱ガイド単体で全画像が読めることを確認する。
+      const screenshots = manual.locator("img");
+      expect(await screenshots.count()).toBeGreaterThan(0);
+      await screenshots.evaluateAll(async (images) => {
+        await Promise.all(images.map((image) => image.decode()));
+      });
+      await manual.locator('a[href="#guide-reader"]').first().click();
+      await expect(manual.locator("#guide-reader + h2, p:has(#guide-reader) + h2")).toContainText("Markdown");
+      await manual.locator(ja ? 'a[href="README.html"]' : 'a[href="README.ja.html"]').click();
+      await expect(manual.locator("html")).toHaveAttribute("lang", ja ? "en" : "ja");
+      await manual.close();
       await expect(options.locator("#save")).toHaveText(ja ? "保存" : "Save");
+      await options.locator('.tab[data-i18n="conversion"]').click();
+      const remove = options.locator(".path-conversion-remove").first();
+      await expect(remove).toHaveText(ja ? "削除" : "Remove");
+      for (const width of [1180, 480]) {
+        await options.setViewportSize({ width, height: 820 });
+        expect(await remove.evaluate((button) => {
+          const row = button.parentElement;
+          return button.scrollWidth <= button.clientWidth &&
+            row.scrollWidth <= row.clientWidth;
+        })).toBe(true);
+      }
+      await options.setViewportSize(page.viewportSize());
       await options
         .getByText(ja ? "パスのコピー" : "Path Copy", { exact: true })
         .click();
@@ -3097,9 +3129,9 @@ test("Markdown の基準を選び別フォルダからコピーし、解除す�
         { menuItemId, id },
       );
     await chromeMenu("mdPath", "102");
-    expect(await page.evaluate(() => window.copied)).toBe(
-      "../images/図%201.png",
-    );
+    await expect
+      .poll(() => page.evaluate(() => window.copied))
+      .toBe("../images/図%201.png");
     await chromeMenu("mdBase", "102");
     await expect(page.locator('[role="alert"]')).toContainText(".md");
     await row("12", "folder");

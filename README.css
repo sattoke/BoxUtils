@@ -36,6 +36,3 @@ blockquote p { margin: 0; }
   table { display: block; overflow-x: auto; }
   th, td { padding: 6px; min-width: 68px; font-size: 14px; }
 }
-details { margin: 1em 0; border: 1px solid var(--border); border-radius: 10px; }
-summary { cursor: pointer; padding: 8px 14px; color: var(--accent); background: var(--soft); border-radius: 10px; }
-details > figure { margin: 12px; }

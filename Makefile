@@ -9,19 +9,25 @@ VERSION_FILE = VERSION
 MANIFEST_SRC = manifest.json.tmpl
 MANIFEST_DST = manifest.json
 
-README_MD = README.md
+README_MD = README.md README.ja.md
 README_CSS = README.css
-README_SRCS = $(README_MD) $(README_CSS) $(wildcard docs/*.png docs/*.svg)
-README_DST = README.html
-PRIVACY_POLICY = PrivacyPolicy.md
+README_DST = README.html README.ja.html
+PRIVACY_POLICY = PrivacyPolicy.md PrivacyPolicy.ja.md
 
 FILES_TO_FORMAT = $(README_MD) $(README_CSS) $(PRIVACY_POLICY) src
 
 .PHONY: all package format
 all: $(MANIFEST_DST) $(README_DST) format
 
-$(README_DST): $(README_SRCS)
-	$(PANDOC) $(PANDOC_OPTIONS) --css $(README_CSS) --output $@ $(README_MD)
+README.ja.html: README.ja.md $(wildcard docs/ja/*.png docs/ja/*.svg)
+README.ja.html: GUIDE_LANG = ja
+README.html: README.md $(wildcard docs/en/*.png docs/en/*.svg)
+README.html: GUIDE_LANG = en
+
+# GitHub links use Markdown. The packaged guides link to local HTML files.
+$(README_DST): $(README_CSS) Makefile $(wildcard docs/common/*.png docs/common/*.svg)
+	sed -e 's|(README[.]ja[.]md)|(README.ja.html)|g' -e 's|(README[.]md)|(README.html)|g' $(@:.html=.md) | \
+	  $(PANDOC) $(PANDOC_OPTIONS) --variable=lang:$(GUIDE_LANG) --css $(README_CSS) --output $@
 
 define render_manifest
 const fs = require("node:fs");

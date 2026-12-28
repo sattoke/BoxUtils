@@ -1,75 +1,69 @@
-# BoxUtils プライバシーポリシー
+# BoxUtils Privacy Policy
 
-この拡張機能は、ユーザーのプライバシーを尊重し、慎重に取り扱います。このポリシーには、拡張機能がどのような情報を収集し、その情報をどのように使用するかについての詳細が記載されています。
+**English** · [日本語](PrivacyPolicy.ja.md)
 
-1. **Box APIクライアント情報の収集と使用**
+This policy describes the information BoxUtils obtains, how it uses that information, and where it is stored.
 
-   1.1 **収集される情報**
+## 1. Box API credentials
 
-   当拡張機能は、Box APIを使用するためにユーザーから提供されたAPIクライアントのIDとシークレットを収集します。これらの情報はユーザーが入力したものであり、認証トークンとともに端末内の Chrome プロファイルに保存されます。Chrome 同期や設定のエクスポートには含めません。
+BoxUtils stores the Box API client ID and secret you enter, along with authentication tokens, in your Chrome profile on this device. It excludes them from Chrome Sync and settings exports.
 
-   1.2 **情報の使用**
+BoxUtils sends credentials to Box to authorize access to your files or disconnect your account. For file comparisons, it passes the access token and URL needed to retrieve the selected files to BoxUtilsHelper on your device.
 
-   ユーザーが提供したBox APIクライアント情報は、Box上のファイルにアクセスするために使用されます。認証や接続解除のために Box に送信します。差分表示時には、対象ファイルの取得に必要なアクセストークンと URL を端末上の BoxUtilsHelper に渡します。
+## 2. Box files and metadata
 
-2. **Box上のファイル情報とメタデータの取得**
+BoxUtils uses the Box API to obtain item identifiers and metadata such as modification times. It keeps a persistent cache of badge information in extension storage.
 
-   2.1 **収集される情報**
+### Paths, lists and navigation
 
-   当拡張機能はBox APIを使用して、Box上に格納されたファイルの識別子やメタデータ（例: 更新日時）を取得します。このうちバッジ表示用の情報はChromeの拡張機能用ストレージにキャッシュとして永続化されます。
+- **Copy formats.** Depending on the format, BoxUtils retrieves names, sizes, creation and modification dates, creator and editor display names and version information. It writes the selected fields to the clipboard.
+- **Folder tree.** The panel processes the current path and listings of expanded folders in memory. To separate favorites by account, it retrieves your Box user ID and stores favorite folder IDs and names under that user ID in your local Chrome profile. You can remove favorites from the tree’s context menu.
+- **Folder lists.** BoxUtils retrieves folder information and listings down to the depth you select. It prepares the rows in memory in a dedicated tab and does not save them in extension storage.
+- **Markdown links.** BoxUtils temporarily stores the reference file ID, name and Box origin in Chrome session storage and displays the name in the context menu. Clearing the reference, disconnecting Box or restarting the browser clears this selection. When copying, it retrieves names and folder paths for the reference and target from Box and writes the relative path or Markdown to the clipboard.
 
-   2.2 **情報の使用**
+### Box Note and Markdown conversion
 
-   コピー書式に応じて、ファイル名、サイズ、作成・更新日時、作成者・更新者の表示名、バージョンなどを取得し、指定された項目をクリップボードに書き込みます。
+BoxUtils retrieves the source and destination information from Box. To convert links it may retrieve folder listings and target paths before you confirm creation. When you request relative paths for inserted images, BoxUtils sends file IDs or existing shared links from the note to Box to check file information and access. It does not create shared links or change sharing settings.
 
-   フォルダツリーでは Box API から現在の階層や展開するフォルダの一覧を取得し、パネルのメモリで処理します。お気に入りをアカウントごとに区別するために Box ユーザー ID を取得し、登録したフォルダの ID・名前をユーザー ID ごとに端末内の Chrome プロファイルに保存します。お気に入りはツリーの右クリックメニューから削除できます。
+When you confirm creation, BoxUtils sends the converted text, name and destination folder ID to Box to create a new note. If the name is taken, it retrieves the folder listing to suggest another name.
 
-   「フォルダ内の一覧をコピー」では、対象フォルダの情報と指定した階層までの一覧を Box API から取得します。コピー用の行は専用タブのメモリで処理し、一覧を拡張機能のストレージには保存しません。
+For ZIP export, BoxUtils checks the version and download permission with Box and matches image identifiers to displayed images locally. It converts displayed images or images you supply to PNG on your device and downloads them with the Markdown.
 
-   Markdown 用のコピーでは、基準に指定したファイルの ID、名前、Box の接続先オリジンを Chrome のセッションストレージに一時保存し、名前を右クリックメニューに表示します。基準の解除、Box の接続解除、ブラウザの再起動で消去します。コピー時は基準と参照先の名前やフォルダ階層を Box API から取得し、相対パスや Markdown 記法をクリップボードに書き込みます。
+If the browser blocks reading a displayed image, ZIP export retries the same image URL, which may contain a signature. The browser may send Box cookies for a URL on the note page’s origin when both the note and image identifiers match. Retries to other supported Box hosts omit cookies. Neither method adds a Box API authorization header or follows redirects.
 
-   「Box Note ⇄ Markdown 変換」では、Box API で対象ファイルの本文や保存先の情報を取得します。リンク変換時は、作成の確認前も含め、Box API からフォルダ一覧やリンク先の階層情報を取得します。「挿入画像の相対パスを取得」を押すと、ノート内の画像のファイル ID または既存の共有リンクを Box API に送信し、ファイル情報とアクセス権を確認します。共有リンクを新規作成したり、共有設定を変更したりすることはありません。Box Note の作成を確認した場合に、リンク変換を反映した本文、名前、保存先のフォルダ ID を Box に送信して新しいノートを作成します。作成時に同名のファイルがあると、別名の提案のため保存先の一覧を Box API で取得します。
+Markdown export is processed locally. The result goes to the clipboard or download location you choose. BoxUtils does not save the conversion text in extension storage.
 
-   ZIP 保存時はノート内の画像識別子と表示中の画像を端末内で照合します。「画像付きで ZIP 保存」では、Box API で版と権限を確認し、表示済み画像や手元で指定した画像を端末内で PNG に変換して Markdown とともに端末にダウンロードします。
+### Markdown viewing
 
-   ZIP 保存時に表示済み画像の読み出しが拒否された場合のみ、同じ画像の表示用 URL（署名などを含む場合があります）に再度アクセスします。ノート画面と同一オリジンでノート ID と画像識別子が一致する画像配信 URL には、ブラウザが Box の Cookie を送信する場合があります。その他の Box 配信元への再取得には Cookie を付けません。いずれも Box API の認証ヘッダーは付けず、リダイレクトを追跡しません。Markdown への書き出しは端末内で処理し、操作に応じてクリップボードやダウンロード先に保存します。変換用の本文を拡張機能のストレージには保存しません。
+- Clicking a Markdown filename in a Box folder with the default settings, or choosing read-only viewing from the context menu, retrieves file information and source text from Box. The viewer displays the file in an extension tab. The tab URL includes the Box origin and file ID, and its title includes the filename. BoxUtils does not save the source in extension storage or send it to an external conversion service.
+- When you reload using the viewer’s controls, it temporarily records the heading identifier, scroll position and display mode in that tab’s history state and removes them on restoration.
+- With automatic update checks enabled by default, the viewer checks the version ID every 60 seconds while visible. It does not request the body or editor information for this check. You can turn it off in Markdown settings.
+- Relative references use parent folder information and listings from Box. When image display is enabled, BoxUtils also retrieves referenced images for display in the browser. It does not save these listings or images in extension storage. You can disable images and links separately in Markdown settings.
 
-   Box のフォルダ一覧で Markdown ファイル名をクリックしたとき（初期設定）や、右クリックで「Markdown を閲覧専用で開く」を選択したときは、Box API からファイルの情報と原文を取得し、拡張機能のタブで表示します。原文を拡張機能のストレージに保存したり、外部の変換サービスに送信したりしません。タブの URL に Box の接続先とファイル ID、タイトルにファイル名が含まれます。
+### Windows paths
 
-   閲覧専用ビューアの再読み込みボタンを使ったときは、表示位置を戻すために見出しの識別子、スクロール位置、表示モードを現在のタブの履歴状態に一時記録し、復元時に取り除きます。
+When you open a Windows path in Box or copy its Box URL, BoxUtils matches the clipboard path locally against item names returned by Box. It requests listings by folder ID, then opens the item or writes its URL to the clipboard. This feature does not save the path or listings in extension storage.
 
-   閲覧専用ビューアの自動更新確認が有効な場合（初期値）、表示中のファイルの版 ID を 60 秒ごとに Box API で確認します。確認のために本文や更新者の情報を取得することはありません。自動確認は「外観・Web 表示」で停止できます。
+BoxUtils uses creator and editor display names and the Box user ID for the functions above. It does not send them to the developer or use them for advertising or marketing.
 
-   Markdown の相対パス参照を有効にすると、プレビュー時に Box API から親フォルダの情報と参照先を探すための一覧を取得します。画像表示が有効な場合は参照画像も取得し、ブラウザ内で表示します。この機能では一覧や画像を拡張機能のストレージに保存しません。画像とリンクは「外観・Web 表示」で個別に無効化できます。
+## 3. Content badges
 
-   「Box Web で開く」または Windows パスから Box URL をコピーする操作を選ぶと、クリップボードから読み取ったパスと、Box API から取得したフォルダ内の項目名を端末上で照合します。この機能では、パスや取得した一覧を拡張機能のストレージに保存しません。Box API にはフォルダ ID を指定して一覧を要求し、該当する項目を Box Web で開くか、URL をクリップボードに書き込みます。
+BoxUtils retrieves parts of files, match positions, file URLs and version numbers to display badges. It caches results, URLs, version numbers, matching rules and display information locally. It does not save the files or byte sequences used for matching in extension storage. The badge feature uses the retrieved content only within the extension and does not share it externally.
 
-   作成者・更新者の表示名や Box ユーザー ID は上記の機能に使用します。BoxUtils の開発者に送信したり、広告やマーケティングに利用したりすることはありません。
+## 4. Desktop integration
 
-3. **ファイルのコンテンツ取得とバッジ表示に関する情報**
+BoxUtils temporarily keeps the comparison source URL, ID, name, parent path and comparison direction in Chrome session storage. It displays the source name in the context menu. Clearing the source, disconnecting Box or restarting the browser clears this selection.
 
-   3.1 **収集される情報**
+BoxUtilsHelper reports its version, possible Box Drive locations and comparison tools. It receives paths to open and commands to run for comparisons. Diagnostics check installed programs and cache usage. Checking an executable passes the command being edited to the local helper. Paths and commands are excluded from the diagnostic report you can copy.
 
-   当拡張機能は、ファイルのコンテンツの一部を取得してバッジを表示するために、ファイルのコンテンツの一部、バッジ表示に必要なコンテンツ内の検索条件マッチ位置、ファイルURL、およびバージョン番号を取得します。バッジ判定に使用したファイル本体やバイト列は拡張機能のストレージに保存しません。判定結果、対象 URL、バージョン番号、一致した検索条件や表示情報は端末内にキャッシュします。
+The helper downloads comparison files to the BoxUtilsHelper directory in your user cache. Disconnecting the extension does not remove them. Automatic cleanup is off by default. The retention interval is stored locally.
 
-   3.2 **情報の使用**
+Depending on preprocessing, the comparisons subdirectory can also contain extracted text, images, per-sheet TSV files and HTML reports with filenames and changed cell values or formulas. Image conversion uses local LibreOffice and Windows PowerShell and removes the temporary PDF after processing.
 
-   取得したファイルコンテンツおよび関連情報は、バッジの表示に利用されます。これらの情報は拡張機能内でのみ使用され、外部に共有されることはありません。
+## 5. Settings and clipboard
 
-4. **端末との連携**
+Copy formats, conversion rules, badge settings, comparison commands and display preferences use Chrome sync storage and may sync across devices if enabled. Box Drive roots are local to each device. Upgrading from older versions moves API credentials from sync storage to the device and removes the synced entries.
 
-   ファイル間の比較元に指定した Box のファイル URL、ID、名前、親フォルダのパス、比較方向を Chrome のセッションストレージに一時保存します。比較元の名前は右クリックメニューにも表示します。比較元の解除、Box の接続解除、ブラウザの再起動で消去されます。
+Clipboard path operations read the path and apply your configured conversions. Copying paths and lists writes text or HTML according to the selected format.
 
-   比較環境の診断時は Helper が端末内のプログラムの有無や比較用キャッシュの使用量を調べます。実行ファイルの確認時は入力中のコマンドを端末内の Helper に渡します。これらのパスやコマンドは共有用診断レポートに含めません。比較用キャッシュの自動削除日数は端末内に保存し、初期状態では自動削除しません。
-
-   差分比較では、BoxUtilsHelper が比較対象のファイルをダウンロードし、端末のユーザーキャッシュ内の BoxUtilsHelper フォルダに保存します。拡張機能の接続解除では、このファイルは削除されません。前処理を選ぶと、抽出したテキスト、画像、シート別 TSV、ファイル名と変更したセルの値や数式を含む HTML レポートも同じキャッシュの comparisons に保存されます。画像変換では端末上の LibreOffice と Windows PowerShell を使用し、変換用の一時 PDF は処理終了時に削除します。
-
-   Windows との連携時に BoxUtilsHelper からバージョン、Box Drive フォルダと比較ツールの候補を取得します。ファイルやフォルダを開く際は対象のパスを、差分表示時には比較コマンドを Helper に渡します。
-
-5. **設定とクリップボード**
-
-   コピー形式、パス変換ルール、バッジ設定、比較コマンド、表示設定などは Chrome の同期ストレージに保存します。同期が有効な場合は他の端末と共有されることがあります。端末ごとの Box Drive ルートはローカルに保存します。旧版の同期領域にある API クライアント情報は更新時に端末へ移し、同期領域から削除します。
-
-   クリップボードから開く操作では、パスを読み取り、設定した変換規則を適用します。一覧やパスのコピー操作では、選択した形式に応じてテキストや HTML をクリップボードに書き込みます。
-
-このプライバシーポリシーは変更されることがあり、変更がある場合は新しいバージョンが提供されます。ユーザーは定期的に最新のプライバシーポリシーを確認することをお勧めします。
+This policy may change. Please review the latest version periodically.

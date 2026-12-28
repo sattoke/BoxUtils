@@ -2,6 +2,11 @@
 
 const STORAGE_VERSION = 2;
 
+const guide = document.documentElement.lang === "ja" ? "README.ja.html" : "README.html";
+for (const link of document.querySelectorAll("a[data-guide]")) {
+  link.href = chrome.runtime.getURL(guide) + link.dataset.guide;
+}
+
 // Compare editable fields in display order, including dynamically added rows.
 // Keep the baseline in this page only. Never persist it in exported settings.
 const savedPanels = new Map();

@@ -1,1188 +1,797 @@
 # BoxUtils
 
-[Box](https://www.box.com/) のファイルやフォルダの閲覧、パスやリンクのコピー、Markdown の表示・変換、ファイル比較などを支援する Chrome 拡張機能です。
+**English** · [日本語](README.ja.md)
 
-サイドパネルでフォルダの階層をたどり、Box Drive のパスをリンクとしてコピーできます。Windows ではエクスプローラーや比較ツールも呼び出せます。
+Browse Box folders, copy paths and links, read Markdown, convert Box Notes and compare files. On Windows, open the same items in File Explorer or your desktop applications.
 
-**[Chrome ウェブストアから追加](https://chromewebstore.google.com/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm)** · [Windows 用 Helper](https://github.com/sattoke/BoxUtilsHelper) · [プライバシーポリシー](https://github.com/sattoke/BoxUtils/blob/master/PrivacyPolicy.md) · [変更履歴](https://github.com/sattoke/BoxUtils/blob/master/CHANGELOG.md)
+**[Add to Chrome](https://chromewebstore.google.com/detail/boxutils/gagpkhipmdbjnflmcfjjchoielldogmm)** · [Windows helper](https://github.com/sattoke/BoxUtilsHelper) · [Privacy policy](https://github.com/sattoke/BoxUtils/blob/master/PrivacyPolicy.md) · [Change log in Japanese](https://github.com/sattoke/BoxUtils/blob/master/CHANGELOG.md)
+
+This guide covers the current source tree. The store version may differ.
 
 <a id="guide-top" name="guide-top"></a>
 
-## 目次
+## Contents
 
-| 章 | 主な内容 |
-| --- | --- |
-| [1. はじめに](#guide-start) | 最初のコピー、必要な環境、更新時の変更点 |
-| [2. 初期設定](#guide-setup) | Box API、Windows 用 Helper、接続の確認 |
-| [3. コピーと一覧出力](#guide-copy) | コピー形式、フォルダ一覧、複数選択、Excel、履歴 |
-| [4. フォルダツリー](#folder-tree) | サイドパネル、階層の移動、お気に入り |
-| [5. Markdown の閲覧・操作](#guide-reader) | 閲覧専用ビューア、記法、目次、相対画像、リンクの検査と作成 |
-| [6. Box Note と Markdown の変換](#note-convert) | ノートの新規作成、Markdown への書き出し、画像付き ZIP |
-| [7. Windows と Box Drive の連携](#guide-drive) | PC で開く操作、Windows パスからの逆引き、パス変換 |
-| [8. ファイルの比較](#guide-compare) | 版間・ファイル間比較、Office、Excel、キャッシュ |
-| [9. Box 画面のカスタマイズ](#guide-web) | 右クリック、ショートカット、更新日時、バッジ、プレゼン |
-| [10. 認証と設定の管理](#guide-settings) | 設定の保存・移行、接続解除、デバッグ |
-| [11. 開発者向け](#guide-dev) | バージョン管理、ビルド、テスト、アイコン |
-
-このガイドは BoxUtils 1.0.0 に対応しています。お使いのバージョンはオプション画面で確認できます。
+1. [Getting started](#guide-start)
+2. [Setup](#guide-setup)
+3. [Copy paths and lists](#guide-copy)
+4. [Browse the folder tree](#folder-tree)
+5. [Read and use Markdown](#guide-reader)
+6. [Convert Box Notes and Markdown](#note-convert)
+7. [Windows and Box Drive](#guide-drive)
+8. [Compare files](#guide-compare)
+9. [Customize Box](#guide-web)
+10. [Account and settings](#guide-settings)
+11. [Development](#guide-dev)
 
 <a id="guide-start" name="guide-start"></a>
 
-## 1. はじめに
+## 1. Getting started
 
-[1.1 目的別の早見表](#guide-requirements) · [1.2 旧版からの更新](#guide-upgrade)
+[1.1 What you need](#guide-requirements) · [1.2 Upgrading from 0.10.0](#guide-upgrade)
 
-**BoxUtils の主な機能を使うには、最初に Box API への接続が必要です。** ここでは、Box Drive のパスをクリックすると Box のページが開くリンクを作ってみます。Windows 用 Helper は不要です。
+To paste a clickable Box Drive path into an email, [connect to Box](#guide-api), open the file or folder in Box, click the blue BoxUtils folder in Chrome, then choose **Web link with Windows path**. Paste into an app that accepts rich text. Clicking the path opens the Box page. Copying a path or URL does not create a shared link, grant access or change permissions.
 
-1. Chrome に BoxUtils を追加し、「セットアップ」で [Box への接続](#guide-api) を済ませます。
-2. Box でファイルやフォルダを開き、Chrome の拡張機能一覧で青いフォルダの **BoxUtils** を押します。
-3. **「Windows パス付き Web リンク」** を押し、書式に対応したメール本文などに貼り付けます。
+![File actions, copy formats and clipboard controls in the popup](docs/en/popup.png)
 
 <a id="guide-popup" name="guide-popup"></a>
 
-![接続前のポップアップ。右上にオプション、最下段に Windows パス付き Web リンクがあります。](docs/popup.png)
-
-パスやリンクをコピーしても、Box の共有リンクは作成されず、アクセス権限や共有設定も変わりません。
-
-上のようにクライアント ID の設定を求められたら、右上の「オプション」から「セットアップ」を開いてください。
-
-> 画面例にはサンプルデータを使用しています。Box の一覧・履歴や API 応答を模擬した環境で拡張機能を撮影しています。拡張機能 ID や登録用の値は、お使いの「セットアップ」からコピーしてください。
+Screenshots use sample files and simulated Box responses. Use the values from your own Setup page when registering an app.
 
 <a id="guide-requirements" name="guide-requirements"></a>
 
-### 1.1 目的別の早見表
+### 1.1 What you need
 
-| やりたいこと | Box API 接続 | Windows 用 Helper | 追加の準備 |
-| --- | --- | --- | --- |
-| パスやファイル名をコピー | 必要 | 不要 | コピー形式を選択 |
-| [フォルダツリー](#folder-tree)を開く | 必要 | 不要 | Alt+Shift+M |
-| Markdown を閲覧専用で読む | 必要 | 不要 | ファイルのダウンロード権限 |
-| [Box Note と Markdown を変換](#note-convert) | 必要 | 不要 | 元ファイルのダウンロード、新規作成時は保存先への書き込み |
-| 更新日時やバッジを表示 | 必要 | 不要 | 表示条件を設定 |
-| コピーした Windows パスから Box Web を開く | 必要 | ルートの自動検出時のみ | Box Drive のルートを確認 |
-| コピー済みのローカルパスを開く | 不要 | 必要 | 対象が PC から開けること |
-| Box のファイルを PC で開く | 必要 | 必要 | [Box Drive](https://www.box.com/ja-jp/drive) |
-| ファイル間・バージョン間の比較 | 必要 | 必要 | 比較ツール |
-| URL をコピー | 不要 | 不要 | なし |
+| Task | Requirements |
+| --- | --- |
+| Copy the current Box URL | No additional sign-in |
+| Copy names, paths or lists, browse folders | Box API connection |
+| Read Markdown, display relative images, convert files or inspect bytes for badges | Box API connection and download permission |
+| Create a Box Note | Box API connection and write access to the folder |
+| Find a Box page from a Windows path | Box API connection and a known Box Drive root |
+| Open a local clipboard path | BoxUtilsHelper for Windows and an accessible path |
+| Open the current Box item locally | Box API connection, Box Drive and BoxUtilsHelper |
+| Compare files | Box API connection, download permission, a compatible helper and any tools required by the selected mode |
 
 <a id="guide-upgrade" name="guide-upgrade"></a>
 
-### 1.2 0.10.0 から更新する方へ
+### 1.2 Upgrading from 0.10.0
 
-更新後は開いていた Box のタブを再読み込みしてください。コピー形式や Box 接続の設定をやり直す必要はありません。
+Reload open Box tabs. Keep your existing copy formats and connection. Clicking a Markdown filename now opens a read-only tab by default. Choose **Edit in Box** to edit or change the default under **Options → Markdown**.
 
-| 変わること | 操作方法 |
-| --- | --- |
-| フォルダ一覧で `.md` をクリックすると、保存済みの本文を閲覧専用で開きます | 編集は「Box で編集」。以前の開き方に戻すには「オプション」→「Markdown」→「Markdown の開き方」でクリック時の閲覧専用表示をオフにして保存します |
-| Chrome のサイドパネルにフォルダツリーと Markdown 目次を表示できます | 新しい `sidePanel` 権限を使います。ポップアップまたは Alt+Shift+M で開きます |
-| ショートカットの初期割り当てが変わります | Alt+Shift+H でプレビュー下部の操作パネルを切り替えます。以前の Alt+Shift+F、Alt+Shift+V は `chrome://extensions/shortcuts` で再設定できます |
+The side panel permission enables the folder tree and outline. Alt+Shift+M opens the panel and Alt+Shift+H toggles preview controls. Reassign Alt+Shift+F and Alt+Shift+V at `chrome://extensions/shortcuts` if needed. If upgrading from 0.9.0 or earlier, also see the [change log](https://github.com/sattoke/BoxUtils/blob/master/CHANGELOG.md#0100).
 
-パスのコピーだけに使っていた場合は、Markdown や Box Note の読み込みに必要な [Box アプリの権限](#guide-api) を確認してください。0.9.0 以前から更新する場合は [0.10.0 の変更履歴](https://github.com/sattoke/BoxUtils/blob/master/CHANGELOG.md#0100) もご覧ください。
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-setup" name="guide-setup"></a>
 
-## 2. 初期設定
+## 2. Setup
 
-[2.1 Box 接続](#guide-api) · [2.2 Windows 連携](#setup-helper) · [2.3 環境診断](#setup-check) · [2.4 トラブル対処](#setup-errors)
+[2.1 Connect to Box](#guide-api) · [2.2 Connect to Windows](#setup-helper) · [2.3 Run diagnostics](#setup-check) · [2.4 Troubleshoot an operation](#setup-errors)
 
-初回は「セットアップ」が開きます。「使いたい機能」を選ぶと、必要な手順に絞り込めます。
+Open **Options** in the upper right of the popup. Choose your goal to see the relevant steps. Most features use the Box API. Desktop integration is optional.
 
-![セットアップの「使いたい機能」と Box API・Helper の接続状況](docs/setup-start.png)
+![Setup goals and separate connection indicators for Box and Windows](docs/en/setup-start.png)
 
 <a id="guide-api" name="guide-api"></a>
 
-### 2.1 Box への接続
+### 2.1 Connect to Box
 
-「セットアップ」と [Box 開発者コンソール](https://app.box.com/developers/console) を別々のタブで開きます。下図の矢印は、値をコピーする向きです。
+1. In **Setup**, expand the Box app registration instructions. Open the [Box Developer Console](https://app.box.com/developers/console). Choose an existing user authentication app or create an OAuth 2.0 user app and enter its name and purpose. Your organization may require approval.
+2. In **Configuration**, paste the complete redirect URI from Setup, including the trailing slash. Register each extension ID you use. Copy the extension origin into CORS Domains as well.
+3. Under Application Scopes, allow reading files and folders. For downloads, including Markdown, images, note conversion, badges and comparisons, enable the [read and write scope](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes). Your own access to each item still applies.
+4. **Save changes in Box.** Copy the Client ID and Client Secret into Setup, save the credentials and test the connection. Approve access in Box.
+5. If you see `redirect_uri_mismatch`, verify the app, URI and saved configuration. Reauthorize after changing scopes. See [Box OAuth setup](https://developer.box.com/guides/authentication/oauth2/oauth2-setup).
 
-![BoxUtils から Box へリダイレクト URI と CORS ドメインを登録して保存し、Box から認証情報を戻して接続テストします。](docs/box-setup.svg)
+![Copy the redirect URI and origin to Box, save the scopes, then copy credentials back](docs/en/box-setup.svg)
 
-1. **アプリを選ぶ**　既存のユーザー認証アプリを開きます。新しく作る場合は「新規アプリ」→「ユーザー（OAuth 2.0）」を選び、名前と必要な利用目的を入力して「作成」を押します。
-2. **「構成」に登録する**　「セットアップ」からリダイレクト URI を末尾の `/` までコピーします。拡張機能 ID が異なる場合は環境ごとに追加します。CORS ドメインも同時に登録しておくことをおすすめします。
-3. **権限を設定する**　「アプリケーションスコープ」→「コンテンツ操作」でファイルとフォルダの読み取りを許可します。Markdown の閲覧や相対画像の表示、Box Note 変換、内容に応じたバッジ、差分比較を使う場合は、[ファイルのダウンロードに必要な書き込み権限](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes)も許可します。
-4. **Box 側で「変更を保存」を押します。**
-5. **接続を確認する**　Client ID と Client Secret を「セットアップ」に貼り付け、「認証情報を保存して接続テスト」を押し、Box でアクセスを許可します。
-
-<details>
-<summary>Box API の登録手順と接続テストの画面を見る</summary>
-
-![リダイレクト URI と CORS ドメインのコピー欄、Client ID と Client Secret の入力欄](docs/setup.png)
-
-</details>
-
-> **接続できないとき**　`redirect_uri_mismatch` が出たら、対象アプリの URI と保存状態を確認します。スコープ変更後は「再認証」を押します。アプリの作成や利用が制限される場合は Box 管理者に相談してください。[Box 公式の設定手順](https://developer.box.com/guides/authentication/oauth2/oauth2-setup)
+![Redirect URI, CORS origin and credentials in Setup](docs/en/setup.png)
 
 <a id="setup-helper" name="setup-helper"></a>
 
-### 2.2 Windows との連携
+### 2.2 Connect to Windows
 
-1. [BoxUtilsHelper のリリース](https://github.com/sattoke/BoxUtilsHelper/releases) からインストーラーを入手します。ストア版は初期選択のまま進めます。展開した拡張機能を使う場合は [Helper のインストール手順](https://github.com/sattoke/BoxUtilsHelper#インストール方法) を参照してください。
-2. 「セットアップ」→「BoxUtilsHelper」で **「接続を確認」** を押します。Helper 0.5.0 以降ではバージョンと検出候補を確認できます。
-3. 差分表示を使う場合は、検出した比較ツールを設定に反映して「保存」を押します。
+Install [BoxUtilsHelper](https://github.com/sattoke/BoxUtilsHelper/releases) on Windows. The installer defaults to the Chrome Web Store extension ID. For an unpacked build, use the developer option and match the ID in Setup. Check the connection in Setup. With Helper 0.5.0 or later, review detected paths and tools. Install Box Drive to open Box items locally.
 
-<details>
-<summary>Windows での接続確認と検出結果を見る</summary>
+Check that the extension ID matches on both sides before troubleshooting local commands. Review any detected Box Drive or comparison tool path before applying and saving it.
 
-![Helper の接続確認後に表示されるバージョン、拡張機能 ID、Box Drive と比較ツールの候補](docs/helper.png)
-
-</details>
+![Helper version, extension ID and detected Windows tools](docs/en/helper.png)
 
 <a id="setup-check" name="setup-check"></a>
 
-### 2.3 環境診断
+### 2.3 Run diagnostics
 
-「セットアップ」→「環境診断」→「診断を実行」で保存済みの設定を確認できます。結果のボタンを押すと該当の設定に移動します。
+Expand diagnostics in Setup and run the checks. Review the Box API and helper status separately. Copy the report if you need support. It omits credentials, paths and filenames. Check what you are sending before sharing it.
 
-<details>
-<summary>環境診断の結果を見る</summary>
+Hover over API or Helper in the popup for the most recent check and its time. Results are shown for 15 minutes. Select an indicator to open its settings. A detected folder alone does not confirm that Box Drive has finished syncing.
 
-![環境診断で Box API が未設定、Helper が接続済みの例](docs/diagnostics.png)
-
-</details>
-
-- **Box API**　保存済みのアクセストークンでルートフォルダへのアクセスを確認します。ログイン画面は開きません。「接続テストが必要」と表示されたら、Box API の接続テストを実行してください。
-- **BoxUtilsHelper**　接続、バージョン、対応機能を確認します。機能一覧を返さない版は対応状況を「未確認」と表示します。
-- **Box Drive と差分比較ツール**　Helper が見つけた候補と手動設定を区別します。検出結果は同期の稼働を保証しません。設定済みのパスやコマンドの実行テストは行いません。
-
-ポップアップの「API」「Helper」は、直近 15 分以内の確認結果を表示します。マウスを合わせると状態と確認時刻が分かります。押すと該当する設定が開きます。ポップアップを開くだけで再診断は行いません。
-
-「診断結果をコピー」でバージョン、確認日時、OS、表示言語、各項目の状態を共有できます。認証情報、ファイル名、実際のパス、比較コマンドは含めません。
+![Diagnostics with the helper connected and Box credentials not set](docs/en/diagnostics.png)
 
 <a id="setup-errors" name="setup-errors"></a>
 
-### 2.4 操作が途中で止まったとき
+### 2.4 Troubleshoot an operation
 
-ポップアップの「処理履歴」で、どの段階で止まったかを確認します。「設定を確認」からセットアップを開けます。Windows パスを認識できない場合は、[パス変換とルートの設定](#guide-drive)も確認してください。
+Check the progress and error in the popup. Reconnect after a token failure, confirm permissions on the item and check the helper when a desktop operation fails. Reload existing Box tabs after updating the extension. Do not repeatedly authorize an app when the account lacks download permission.
 
-<details>
-<summary>Box Drive のルートに一致しないパスを指定したときの案内</summary>
+Expand the operation history to see which step failed. For a path outside Box Drive, check the [root and conversion rules](#drive-web) before trying again.
 
-![Box Drive のルートに一致しないパスを指定したときの案内](docs/progress.png)
+![Failed lookup and link to the relevant settings](docs/en/progress.png)
 
-</details>
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-copy" name="guide-copy"></a>
 
-## 3. コピーと一覧出力
+## 3. Copy paths and lists
 
-[3.1 コピー形式](#copy-format) · [3.2 フォルダ一覧](#copy-list) · [3.3 複数選択](#copy-batch) · [3.4 Excel 出力](#copy-excel) · [3.5 バージョン履歴](#copy-history) · [3.6 ボタンの編集](#guide-preset) · [3.7 変数一覧](#copy-vars)
+[3.1 Choose a copy format](#copy-format) · [3.2 List a folder](#copy-list) · [3.3 Copy a selection](#copy-batch) · [3.4 Paste a table into Excel](#copy-excel) · [3.5 Copy version history](#copy-history) · [3.6 Customize buttons](#guide-preset) · [3.7 File and folder variables](#copy-vars)
 
 <a id="copy-format" name="copy-format"></a>
 
-### 3.1 コピー形式を選ぶ
+### 3.1 Choose a copy format
 
-[ポップアップの画面例](#guide-popup) の下段で、貼り付け先に合わせた形式を選びます。例として、Box の「資料」にある `設計仕様書.xlsx` を共有してみます。
+Use the popup or a BoxUtils context menu. Choose a simple URL for the Box page, Box Drive for a Windows path, both for separate lines, Markdown for a document link or a web link labeled with the Windows path. A plain-text destination gets the path for the last option. Alt+Shift+Y copies the default format.
 
-| 貼り付け先・目的 | ポップアップで選ぶ形式 | 貼り付け結果の例 |
-| --- | --- | --- |
-| クエリや # 以降を除いた URL を送る | シンプル URL | `https://app.box.com/file/123` |
-| エクスプローラーで使う | Box Drive（Windows） | `%USERPROFILE%\Box\資料\設計仕様書.xlsx` |
-| 両方をテキストで渡す | Box Drive と URL | パスと URL を 2 行で表示 |
-| Markdown 文書に貼る | Markdown | `[パス](URL)` |
-| メールでリンクを渡す | Windows パス付き Web リンク | パスを押すと Box が開くリンク |
-
-「Windows パス付き Web リンク」は、書式に対応しない貼り付け先ではパスだけを貼り付けます。
+For example, if the file is `Quote.xlsx` and its Box URL is `https://app.box.com/file/123`, the Windows format can produce `%USERPROFILE%\Box\Sales\Quote.xlsx`. The Markdown format wraps the path in square brackets followed by the URL in parentheses. A recipient still needs permission to open the file.
 
 <a id="copy-list" name="copy-list"></a>
 
-### 3.2 フォルダ内の一覧をコピーする
+### 3.2 List a folder
 
-フォルダ全体を一覧にするときは、全選択やスクロールは不要です。Box API への接続が必要です。
+Open a folder and choose **Copy folder contents as a list**. Check the folder and ID in the new tab. Include files, folders or both. To include subfolders, select a depth. Depth 1 means direct children, depth 2 also includes their children. Choose the format and copy.
 
-1. Box でフォルダを開き、ポップアップの **「フォルダ内の一覧をコピー」** を押します。フォルダの右クリックメニューや「その他の操作」からも開けます。
-2. 新しいタブで対象フォルダの名前と ID を確認し、ファイルとフォルダの両方、ファイルのみ、フォルダのみから選びます。
-3. 初期設定では直下の項目だけを取得します。「サブフォルダも含める」を選ぶと、直下を 1 階層目として最大階層を指定できます。例えば 2 なら、直下とその 1 つ下までです。
-4. コピー形式を選び、**「一覧をコピー」** を押します。標準の「Excel 用一覧（階層パス・種類付き）」は追加設定なしで使えます。ほかにポップアップに表示しているコピー形式も選べます。
+No scrolling or manual selection is needed. Children follow their parent. The list excludes the starting folder and web links, and does not follow on-screen filters or sorting. The built-in Excel list includes the parent path and item type. Cancellation or failure leaves the clipboard unchanged. If the tab lost focus, return and copy again.
 
-![フォルダ一覧の取得条件とコピー形式](docs/folder-list.png)
+The built-in Excel format works without creating a preset. Its first three columns show the parent path, type and name. Starting in `Sales`, a file in the Quotes subfolder has parent path `Sales\Quotes`. In a custom template, `${parent_name}` still returns only `Quotes`. Watch the folder and item counts while the list is being built.
 
-- サブフォルダの行の直後に、その中身をまとめて出力します。対象フォルダ自体と Web リンクは含みません。画面上の並べ替えや絞り込みは反映されません。
-- 処理中は確認済みのフォルダ数と出力件数が表示されます。途中のエラーやキャンセル時はコピーしません。他のタブを見ている間に完了した場合は、戻って「一覧をコピー」をもう一度押してください。
-- 標準の Excel 用一覧は「親フォルダのパス」「種類」「名前」の順に始まります。例えば「営業部」を起点にすると、見積フォルダ内のファイルには `営業部\見積` と表示されます。独自書式の `${parent_name}` は従来どおり直近の親フォルダ名です。
+![Folder list with a depth limit and Excel format](docs/en/folder-list.png)
 
 <a id="copy-batch" name="copy-batch"></a>
 
-### 3.3 複数の項目をまとめてコピーする
+### 3.3 Copy a selection
 
-Box のフォルダ一覧でファイルやフォルダを 2 件以上選ぶと、画面下部に一括コピー用のバーが表示されます。
+Select items using Box’s own controls. Check the count in the batch bar because rows not loaded by Box may be missing. Select a format and separate items with newlines or tabs. Items follow list order. Changing the selection or encountering a retrieval error stops the copy. Row action visibility is controlled under Appearance & Web.
 
-![フォルダとファイルを選択し、画面下部のバーでコピー形式と区切りを指定する例](docs/box-batch-copy.png)
+Select at least two items to reveal the bar at the bottom of the folder. Newlines put one item on each line. Tabs put values side by side in a spreadsheet.
 
-1. **件数を確認します。** Box が画面外の行を読み込んでいない場合は、選択した総数と異なることがあります。バーに表示された件数だけが一覧順にコピーされます。
-2. ポップアップに表示するコピー形式から 1 つ選びます。初期値はポップアップの既定の形式です。
-3. **改行**（縦に並べる）または **タブ**（Excel などで横に並べる）を選び、「一括コピー」を押します。形式自体に含まれる改行やタブもそのまま出力されます。
-
-処理中は完了件数を表示します。選択が変わった場合や情報の取得に失敗した場合は、途中までの結果をコピーしません。「外観・Web 表示」で一覧の操作ボタンを非表示にするか「既定の形式でコピー」をオフにすると、一括コピーも非表示になります。
+![Two selected rows and the batch copy bar](docs/en/box-batch-copy.png)
 
 <a id="copy-excel" name="copy-excel"></a>
 
-### 3.4 Excel 用の一覧を作る
+### 3.4 Paste a table into Excel
 
-1. オプションの「パスのコピー」で **Excel 用ファイル一覧** を選び、プリセットを追加して保存します。既存のボタンに自動で追加されることはありません。
-2. Box のフォルダ一覧で複数の項目を選び、画面下部で「Excel 用ファイル一覧」を選んで一括コピーします。1 件だけならポップアップや右クリックからコピーできます。
-3. Excel で貼り付け先の左上のセルを選んで貼り付けます。名前、サイズ、更新日時、更新者、URL が 1 項目 1 行で並びます。
+Choose an Excel list format and paste into the top-left cell of the destination range. Customize columns by separating variables with literal `\t` in the text template. For example, use bytes to sum sizes.
 
-![Excel 用ファイル一覧のプレビュー。名前、サイズ、更新日時、更新者、URL が別々の列に並びます。](docs/excel.png)
-
-**列を変更する**　プレーンテキスト出力の変数を `\t` で区切ります。例えば次の書式では、サイズを数値で集計できるようにバイト数を出力します。
-
-```text
+~~~text
 ${file_name}\t${file_size_bytes}\t${modified_at}\t${url_simple}
-```
+~~~
 
-「Excel 用の表としてコピー」は独自のコピー設定でも使えます。表形式では、タブ区切りテキストと HTML 表を同時に生成します。HTML 表では HTTPS の URL がリンクになります。「見出し行を含める」をオフにすると既存の表に追記できます。
+Check the output for personal information such as editor names before sending a list to others.
 
-- 検索・置換はセルごとに適用します。値に含まれるタブや改行は空白に変え、数式と解釈されやすい先頭記号には `'` を付けます。
-- 作成者や更新者などの個人情報を含む場合があります。共有前に出力項目を確認してください。
+To create the preset, open Path Copy, add **Excel item list**, and save. Use the batch bar for multiple rows or a popup button for one item. Search and replace runs per cell. Embedded tabs and line breaks become spaces. A leading apostrophe protects values that might otherwise be interpreted as formulas.
+
+![Preview with separate columns for name, size, modification time, editor and URL](docs/en/excel.png)
 
 <a id="copy-history" name="copy-history"></a>
 
-### 3.5 バージョン履歴をコピーする
+### 3.5 Copy version history
 
-Box でファイルを開き、ポップアップの「バージョン履歴をコピー」を押して Excel などに貼り付けます。最新のファイルと Box API で取得できる過去版を、状態・バージョン ID・名前・サイズ（バイト）・更新日時・更新者の順でタブ区切りにします。日時はタイムゾーン付きの API 値です。バージョン ID は Box の画面で表示される V1、V2 などの連番とは異なります。コメントは含みません。
+Open a file and choose **Copy version history**. Paste the current and accessible previous versions into a spreadsheet to see status, version ID, name, byte size, time and editor.
 
-![ファイルを開いたときのバージョン履歴のコピーボタン](docs/version-list.png)
+Columns are tab-separated. Timestamps retain the API time zone. The version ID differs from the V1 and V2 labels in Box. Comments are omitted.
+
+![Copy version history in the file popup](docs/en/version-list.png)
 
 <a id="guide-preset" name="guide-preset"></a>
 
-### 3.6 コピーボタンを編集する
+### 3.6 Customize buttons
 
-「パスのコピー」でボタン名を押すと編集欄が開きます。ポップアップには設定順に左から右へ 2 列で並びます。
+In **Options → Path Copy**, add a preset or expand an existing entry. Set the label, choose an icon or no icon, and edit plain text and optional HTML. Preview the output. Set visibility, width and the default format. Use the drag handle or arrows to reorder. Save at the bottom. Buttons appear in two columns in the popup.
 
-<details>
-<summary>コピーボタンの編集画面を見る</summary>
+- Duplicate a similar preset to start. Insert variables and check the sample output. Leave HTML empty for plain text only.
+- Hide a popup button without deleting its format. The context menu follows the popup by default, or you can explicitly include or exclude a button.
+- The outlined button is the default. Hiding it makes the first visible button the default. Hiding every button disables the copy shortcut.
+- Automatic width fills the row when a button is alone. Choose one or two columns to fix its width.
+- The selected icon appears in the editor heading and travels with exported settings. Older formats get icons automatically only when they match a built-in format.
+- Undo an accidental deletion before saving.
 
-![Windows パス付き Web リンクの名前、表示方法、アイコン、出力書式とプレビュー](docs/editor.png)
-
-</details>
-
-- **ポップアップに表示**　チェックを外すと設定を残したままボタンを隠せます。すべて隠すとショートカットでのコピーも停止します。
-- **右クリックメニュー**　初期値は「ポップアップと同じ」です。「常に表示」「表示しない」で個別に切り替えられます。保存するとメニューの順序と表示が更新されます。
-- **既定のコピー**　よく使うボタンを1つ指定し、保存します。ポップアップでは枠線で示します。指定がない場合や既定のボタンを隠した場合は、表示中の先頭が既定になります。
-- **ボタン幅**　「自動」では通常は半幅で、その行に1つだけなら全幅になります。「1列分」で半幅、「2列分」で全幅に固定できます。
-- **アイコン**　絵柄を選ぶと見出しにも反映されます。「なし」で文字だけにできます。旧設定では標準書式と一致するものにだけ自動で絵柄が付きます。選択内容も設定と一緒に書き出せます。
-- **追加・複製**　プリセットを追加するか、似た設定の「複製」を押します。
-- **書式を試す**　「変数を挿入」で値を選び、サンプルで確認します。テキストだけを使う場合は HTML 出力を空欄にします。
-- **並べ替え**　左端のハンドルをドラッグするか、上下ボタンで移動します。削除した設定は保存前なら取り消せます。
-
-最後に画面下の **「保存」** を押します。未保存の項目にはサイドバーに黄色い印が付きます。
+![Web link with Windows path, visibility, icon and preview](docs/en/editor.png)
 
 <a id="copy-vars" name="copy-vars"></a>
 
-### 3.7 ファイル・フォルダ情報の変数
+### 3.7 File and folder variables
 
-[コピーボタンの編集例](#guide-preset) の出力書式に変数を入力すると、コピー時に対象の値に置き換わります。
+Use these placeholders in text, HTML and table formats. Missing values are blank.
 
-通常のテキスト、HTML、表で利用できます。Box から取得できない値は空欄です。
-
-| 変数 | 内容 |
+| Placeholder | Result |
 | --- | --- |
-| `${file_id}`・`${item_type}` | URL 上の ID と種類（`file` または `folder`）。Box Notes は `file` |
-| `${file_size}`・`${file_size_bytes}` | 読みやすいサイズ（1 KB = 1,024 バイト）とバイト数 |
-| `${file_ext}`・`${file_stem}` | 最後のドット以降の拡張子と、それを除いた名前。フォルダは拡張子なし |
-| `${parent_name}` | 親フォルダ名 |
-| `${created_at}`・`${modified_at}` | 作成日時と更新日時。端末の現地時刻で `YYYY/MM/DD HH:mm` |
-| `${created_by}`・`${modified_by}` | 作成者と更新者の表示名 |
-| `${version}` | ファイルの現在のバージョン（例 `V3`）。フォルダは空欄 |
+| `${file_name}`, `${url_simple}` | Item name and Box page URL |
+| `${file_id}`, `${item_type}` | ID and type. Notes count as files |
+| `${file_size}`, `${file_size_bytes}` | Formatted size and bytes |
+| `${file_ext}`, `${file_stem}` | Extension and name without the last extension |
+| `${parent_name}` | Parent folder name |
+| `${created_at}`, `${modified_at}` | Local times in YYYY/MM/DD HH:mm format |
+| `${created_by}`, `${modified_by}` | Creator and last editor display names |
+| `${version}` | Current version such as V3, blank for folders |
 
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="folder-tree" name="folder-tree"></a>
 
-## 4. フォルダツリー
+## 4. Browse the folder tree
 
-[4.1 開き方](#tree-open) · [4.2 移動と操作](#tree-move) · [4.3 起点とお気に入り](#tree-favorites)
+[4.1 Open the side panel](#tree-open) · [4.2 Navigate and copy](#tree-move) · [4.3 Set a root or favorite](#tree-favorites)
 
 <a id="tree-open" name="tree-open"></a>
 
-### 4.1 サイドパネルでフォルダツリーを開く
+### 4.1 Open the side panel
 
-Box で **Alt+Shift+M** を押すか、ポップアップの「サイドパネルを開く（フォルダ・目次）」を選びます。Box API への接続が必要です。ファイルを開くと親フォルダが強調されます。Markdown の目次が表示された場合は上部の「フォルダ」で切り替えます。手動で選んだ表示はパネルを閉じるまで優先されます。
+Connect to Box and press Alt+Shift+M or open the side panel from the popup. Choose **Folders** if you see a Markdown outline. The tree follows the active page and highlights the parent when you open a file. Your manual choice of view lasts until the panel closes.
 
-![フォルダツリーとお気に入り](docs/folder-tree.png)
+![Folder tree alongside a Markdown document](docs/en/folder-tree.png)
 
 <a id="tree-move" name="tree-move"></a>
 
-### 4.2 フォルダを移動する・パスをコピーする
+### 4.2 Navigate and copy
 
-- 三角で展開し、名前をクリックすると現在のタブで移動します。Ctrl＋クリックまたは中クリックで別タブに開けます。
-- ↑ ↓ で移動、→ で展開、← で折りたたみ、Home・End で先頭・末尾、Enter で開きます。
-- 右クリックでパスのコピー、フォルダ内の一覧出力、Box Drive で開く操作を選べます。Box Drive 連携には Windows 用 Helper が必要です。
+Expand a folder with its triangle. Click the name to navigate, or Ctrl+click or middle-click to open a tab. Use Up and Down to move, Right and Left to expand or collapse, Home and End to jump, and Enter to open. Right-click to copy a path, list contents or open in Box Drive.
 
 <a id="tree-favorites" name="tree-favorites"></a>
 
-### 4.3 起点とお気に入りを設定する
+### 4.3 Set a root or favorite
 
-- 「このフォルダを起点にする」でプロジェクト内に絞り、「現在位置」で全体表示に戻って現在の場所をたどれます。変更が反映されない場合は「更新」を押してください。
-- 「お気に入りに追加」で上部に固定します。解除するには右クリックで「お気に入りから削除」を選びます。お気に入りはこの端末の BoxUtils 専用です。
+Right-click a project folder to make it the root. Use the current-location control to return to the full tree or refresh to reload changes. Add or remove favorites from the context menu. Favorites belong to your Box account on this device.
 
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-reader" name="guide-reader"></a>
 
-## 5. Markdown の閲覧・操作
+## 5. Read and use Markdown
 
-[5.1 閲覧と編集](#md-viewer) · [5.2 記法と表示例](#md-syntax) · [5.3 検索・コピー・印刷](#md-tools) · [5.4 目次と見出し](#md-outline) · [5.5 相対パス](#guide-links) · [5.6 リンク検査](#md-check) · [5.7 相対リンクの作成](#md-link-copy) · [5.8 更新の確認](#md-update) · [5.9 設定と制限](#md-limits)
+[5.1 Switch between viewing and editing](#md-viewer) · [5.2 Syntax and examples](#md-syntax) · [5.3 Find, copy and print](#md-tools) · [5.4 Outline and headings](#md-outline) · [5.5 Relative images and links](#guide-links) · [5.6 Check for broken links](#md-check) · [5.7 Create relative links](#md-link-copy) · [5.8 Detect new versions](#md-update) · [5.9 Viewer settings and limits](#md-limits)
 
-**Box のフォルダ一覧で `.md` のファイル名をクリック**すると、初期設定では閲覧専用のタブが開きます。Box のエディタを起動しないので、読んでいる間も他の人が編集できます。Box API への接続とファイルのダウンロード権限が必要です。Windows 用 Helper は不要です。
+Open a saved document without starting the Box editor or taking an editing lock. This works without the Windows helper.
 
-![レビュー手順の表示例。IMPORTANT、修正と承認の流れを示す Mermaid 図、標本標準偏差の数式、コピーできる JavaScript コード](docs/markdown-rendering.png)
-
-- **読む**　サイドパネルに目次を表示し、文書内検索で目的の箇所へ移動できます。図はクリックで拡大できます。
-- **保存・コピーする**　「印刷・PDF」で図や数式を含めて PDF に保存できます。コードだけを使うときは「コードをコピー」を押します。
-- **編集する**　「Box で編集」で標準エディタに移ります。相対パスの画像やリンクは、閲覧専用ビューアとエディタのプレビューの両方で使えます。
-
-開き方や更新の確認は **オプション → Markdown** で変更できます。画像やリンクの書き方は [相対パスによる画像・リンクの表示](#guide-links) をご覧ください。
+![Read-only viewer showing an alert, a review flowchart, math and highlighted code](docs/en/markdown-rendering.png)
 
 <a id="md-viewer" name="md-viewer"></a>
 
-### 5.1 閲覧専用と編集の切り替え
+### 5.1 Switch between viewing and editing
 
-通常のクリックで Box 標準エディタを開く設定にしていても、右クリックで閲覧専用ビューアを選べます。
+Connect to Box and click an .md filename in a Box folder. The viewer opens the saved version in a separate tab. Select **Edit in Box** to edit. To restore Box’s default behavior, turn off read-only opening in Markdown options. You can still right-click the file and choose read-only viewing. Search results and direct URLs can open differently.
 
-1. BoxUtils で Box API に接続します。
-2. フォルダ一覧の `.md` ファイルを右クリックし、「BoxUtils」→「Markdown を閲覧専用で開く」を選びます。Chrome の右クリックメニューからも選択できます。
-3. 別タブの「閲覧専用」表示を確認します。目次から見出しへ移動でき、「原文」で Markdown の記述を確認できます。最新の保存内容を読むには「再読み込み」を押します。
-
-「Box で編集」を押すと Box のエディタが開き、編集ロックがかかる場合があります。閲覧専用ビューアは既存のロックを解除しません。
-
-初期設定では、フォルダ一覧で `.md` のファイル名をクリックすると BoxUtils の閲覧専用ビューアが開きます。編集するときは「Box で編集」を押します。常に Box 標準エディタで開くには、オプションの「Markdown」→「Markdown の開き方」で「フォルダ一覧で .md のファイル名をクリックしたときに閲覧専用で開く」をオフにして保存します。保存済みの設定は維持されます。
-
-Box のフォルダ一覧でファイル名を認識できた場合に限り、通常の左クリックで別タブに開きます。検索結果や URL の直接入力、修飾キーを押しながらのクリックには適用されません。確実に閲覧専用で開きたい場合は右クリックメニューを使用してください。
-
-<details>
-<summary>Markdown の開き方、更新確認、相対画像とリンクの設定</summary>
-
-![Markdown の開き方、更新確認、相対画像とリンクの設定](docs/markdown-options.png)
-
-</details>
+![Markdown opening, version checks, images and links](docs/en/markdown-options.png)
 
 <a id="md-syntax" name="md-syntax"></a>
 
-### 5.2 Markdown の記述例と表示結果
+### 5.2 Syntax and examples
 
-[レビュー手順の原文](https://github.com/sattoke/BoxUtils/blob/master/dev/markdown/Project/guide.md) と [各機能のサンプル](https://github.com/sattoke/BoxUtils/blob/master/dev/markdown/Project/rendering.md) を Box に置いて閲覧専用で開くと、同じ表示を試せます。「原文」を押すと記述を確認できます。
+**GitHub alerts.** Start a block quote with a marker such as `[!TIP]`. Each type has a label and a distinct appearance.
 
-#### GitHub Alerts と脚注
-
-引用の先頭に `[!TIP]` などを置くと、見出しと色で補足や警告を区別できます。
-
-![GitHub Alerts の 5 種類。NOTE は青、TIP は緑、IMPORTANT は紫、WARNING は黄土色、CAUTION は赤](docs/markdown-alerts.png)
-
-<details>
-<summary>5 種類の GitHub Alerts の書き方</summary>
-
-````markdown
+~~~markdown
 > [!NOTE]
-> レビューの結果を記録します。
+> Record the review outcome.
 
 > [!TIP]
-> コードの右上からコピーできます。
+> Copy code using the button at the top right.
 
 > [!IMPORTANT]
-> 公開前に **承認** が必要です。
+> Obtain **approval** before publishing.
 
 > [!WARNING]
-> 変更後は再度レビューしてください。
+> Review the document again after making changes.
 
 > [!CAUTION]
-> 機密情報を含めないでください。
-````
+> Do not include confidential information.
+~~~
 
-</details>
+![Note, Tip, Important, Warning and Caution alerts](docs/en/markdown-alerts.png)
 
-脚注番号を押すと文末の注へ移動し、↩ で本文に戻ります。脚注定義は 1 段落までです。
+**Footnotes.** Match the reference and definition labels. Follow the number to the note and use the return link to resume reading.
 
-```markdown
-変更点は脚注を参照してください。[^change]
+~~~markdown
+See the review notes.[^review]
 
-[^change]: 更新日を追記しました。
-```
+[^review]: Record the reviewer and the review date.
+~~~
 
-<details>
-<summary>注意書きと脚注から本文へ戻るリンク</summary>
+![Numbered footnote with a link back to the text](docs/en/markdown-footnotes.png)
 
-![注意書きと脚注から本文へ戻るリンク](docs/markdown-footnotes.png)
+**Math.** Use `$t_i$` for inline expressions and put `$$` on separate lines for a display equation. Use `\left(` and `\right)` for scalable parentheses and `\$` for a literal dollar sign. For review times of 20, 35, 25 and 40 minutes, the mean is 30 minutes. The sample standard deviation is about 9.1 minutes.
 
-</details>
-
-#### 数式とコード
-
-文中の数式は `$t_i$` のように囲みます。独立した式は前後の行に `$$` を書きます。次の例では、4 件のレビュー時間（20、35、25、40 分）から、平均 30 分に対するばらつきを求めています。
-
-![レビュー時間の標本標準偏差。各時間と平均の差を二乗して合計し、3 で割って平方根を取ると約 9.1 分](docs/markdown-equation.png)
-
-<details>
-<summary>総和・分数・平方根を使った数式の書き方</summary>
-
-````markdown
-原稿 $n$ 件のレビュー時間を $t_i$、平均を $\bar{t}$ とすると、標本標準偏差は次の式で求められます。
-
+~~~markdown
 $$
 s = \sqrt{\frac{1}{n-1} \sum_{i=1}^{n} \left(t_i - \bar{t}\right)^2} = \sqrt{\frac{100+25+25+100}{4-1}} \approx 9.1
 $$
-````
+~~~
 
-</details>
+![Sample standard deviation calculated from four observations](docs/common/markdown-equation.png)
 
-括弧を中身の高さに合わせるには `\left(` と `\right)` を使います。ドル記号そのものは `\$` と書けます。[章の冒頭の表示例](#guide-reader) では、同じ計算を JavaScript でも示しています。コードブロックに `js`、`python`、`json` などの言語を指定すると、キーワードや文字列を色分けします。
+**Code and diagrams.** Give fenced code a language such as `js`, `python` or `json` for highlighting. Use `mermaid` for a diagram. Rendering runs locally. Select a diagram to enlarge it.
 
-#### Mermaid の図
+The review flow uses a `style` directive to highlight the publication step.
 
-コードブロックの言語に `mermaid` を指定します。図はクリックで拡大できます。[レビュー手順のフローチャート](#guide-reader) では、`style` で「公開」を緑色にしています。
-
-<details>
-<summary>フローチャートの書き方と色指定</summary>
-
-````markdown
+~~~markdown
 ```mermaid
 flowchart LR
-  A[原稿] --> B{レビュー}
-  B -->|承認| C[公開]
-  B -->|修正| A
+  A[Draft] --> B{Review}
+  B -->|Approved| C[Publish]
+  B -->|Revise| A
   style C fill:#dcfce7,stroke:#16803c,color:#14532d
 ```
-````
+~~~
 
-</details>
+[See the flowchart in the viewer](#guide-reader)
 
-**円グラフ**　完了 7 件と作業中 3 件の割合を示します。
+**Pie chart**
 
-![完了 70%、作業中 30% の円グラフ](docs/markdown-pie.png)
-
-<details>
-<summary>円グラフの書き方</summary>
-
-````markdown
+~~~markdown
 ```mermaid
 pie
-  "完了" : 7
-  "作業中" : 3
+  "Complete" : 7
+  "In progress" : 3
 ```
-````
+~~~
 
-</details>
+![Seven completed items and three in progress](docs/en/markdown-pie.png)
 
-**ガントチャート**　原稿作成が終わったらレビューを開始する日程です。
+**Gantt chart**
 
-![12 月 1 日から 3 日間の原稿作成と、その後 2 日間のレビュー](docs/markdown-gantt.png)
-
-<details>
-<summary>ガントチャートの書き方</summary>
-
-````markdown
+~~~markdown
 ```mermaid
 gantt
   dateFormat YYYY-MM-DD
   axisFormat %m/%d
   tickInterval 1day
-  section 公開準備
-  原稿作成 :a1, 2026-12-01, 3d
-  レビュー :after a1, 2d
+  section Publication
+  Draft :a1, 2026-12-01, 3d
+  Review :after a1, 2d
 ```
-````
+~~~
 
-</details>
-
-シーケンス図、クラス図、状態遷移図、ER 図などにも対応しています。描画は拡張機能内で行います。図中のリンクや外部画像、設定の上書きには対応していません。大きなブロックや変換できない箇所は原文で確認してください。
+![Three days of drafting from December 1 followed by two days of review](docs/en/markdown-gantt.png)
 
 <a id="md-tools" name="md-tools"></a>
 
-### 5.3 文書内検索・コピー・印刷
+### 5.3 Find, copy and print
 
-- 言語指定の有無にかかわらず、コード右上の「コードをコピー」で本文だけをコピーできます。
-- 「文書内検索」で一致箇所を強調します。Enter で次へ、Shift+Enter で前へ、Esc で閉じます。最大 5,000 件まで表示します。図の中の文字や数式の記法を探すには「原文」に切り替えて検索してください。
-- 「印刷・PDF」で Chrome の印刷画面を開きます。送信先に「PDF に保存」を指定すると、操作ボタンを除いて保存できます。「原文」の表示中は原文が印刷されます。
+Open **Find in document** and press Enter or Shift+Enter to cycle through matches. Esc closes the search. Up to 5,000 matches are highlighted. Use the code block copy button for a snippet or Print / PDF for a formatted copy.
 
-<details>
-<summary>文書内検索で「レビュー」の一致箇所を強調した例</summary>
+Use the viewer’s Copy menu for the original Box URL or a configured path. The extension tab address is local to your browser. Alt+Shift+Y and Alt+Shift+O also target the original file.
 
-![文書内検索で「レビュー」の一致箇所を強調した例](docs/markdown-search.png)
+Switch to **Source** to find text inside Mermaid definitions or math notation.
 
-</details>
+![Search highlighting the word review](docs/en/markdown-search.png)
 
-<details>
-<summary>印刷用レイアウトでの図、コード、数式の表示</summary>
+![Print layout for the review guide](docs/en/markdown-print.png)
 
-![印刷用レイアウトでの図、コード、数式の表示](docs/markdown-print.png)
-
-</details>
-
-#### 元の Box URL やパスをコピーする
-
-ビューア上部の「コピー」から「シンプル URL」を選ぶと元の Box ファイルの URL をコピーできます。アドレスバーの `chrome-extension://` で始まる URL は共有には使えません。新しい共有リンクは作成されず、受け取った人には Box でのアクセス権限が必要です。
-
-![閲覧専用ビューアのコピー形式を選ぶ例（模擬画面）](docs/markdown-reader-copy.png)
-
-- 「コピー」にはポップアップで表示する設定のプリセットが並びます。Box Drive パス、Web リンク、独自のコピー形式も使えます。
-- ポップアップや Alt+Shift+Y（既定の形式でコピー）、Alt+Shift+O（フォルダを開く）も、閲覧中の元ファイルを対象にします。
+![Copying a link to the original Box file from the viewer](docs/en/markdown-reader-copy.png)
 
 <a id="md-outline" name="md-outline"></a>
 
-### 5.4 目次と見出しへの移動
+### 5.4 Outline and headings
 
-#### 閲覧専用ビューアで目次を使う
+Open the Markdown outline in the viewer or from the popup in Box Preview or Split view. Search for a heading and select it to jump. Links such as `[Overview](#overview)` and `[Design](./design.md#architecture)` can also target headings.
 
-「Markdown 目次」で見出しを検索できます。「サイドパネルに目次を表示」または Alt+Shift+M で目次を開いたまま読めます。「原文」に切り替えると目次は一時的に非表示になります。
+Keep the outline visible with Alt+Shift+M. Chrome 116 and later support opening the panel and Chrome 142 and later support closing it with the shortcut. Down moves from search into the list. Use Up and Down to navigate, Left and Right to fold or expand, and Enter to jump. The outline is hidden in source view.
 
-見出しへの移動には `[概要](#概要)` や `[詳細](./design.md#日本語-api)` のようなリンクが使えます。見出し「日本語 API」は `#日本語-api`、同じ見出しの 2 件目は `#日本語-api-1` になります。英字の小文字化、空白のハイフン変換、一般的な記号の除去に対応しています。特殊な記号など、GitHub と異なる場合があります。
+For duplicate headings such as “Design API”, use `#design-api` for the first occurrence and `#design-api-1` for the second. Non-Latin characters are supported, for example `[Details](./design.md#日本語-api)`.
 
-#### Box のエディタで目次を開く
+![Nested headings and outline search](docs/en/markdown-outline.png)
 
-Box の Preview View または Split View で、Chrome の BoxUtils アイコンから「Markdown 目次」を開きます。見出しを選ぶと、その位置に移動して一時的に強調表示します。見出しの左には階層（H1〜H6）が表示されます。
+![Markdown actions available in the Box preview](docs/en/markdown-popup.png)
 
-![目次で見出しを階層表示し、同じ名前の見出しを区別する例（模擬画面）](docs/markdown-outline.png)
-
-- 見出しの一部を入力して絞り込めます。英字の大文字・小文字や全角・半角を区別しません。
-- 検索欄で Enter を押すと先頭の候補に移動します。候補を選ぶときは ↓ と ↑、閉じるときは Esc を使います。
-- プレビューに表示された見出しを使います。目次を開くための追加の Box API 通信はありません。画像とリンクの補正をオフにしていても利用できます。Code View のみの場合は表示されません。
-
-<details>
-<summary>Box の Markdown プレビューで使えるポップアップの操作</summary>
-
-![Box の Markdown プレビューで使えるポップアップの操作](docs/markdown-popup.png)
-
-</details>
-
-#### サイドパネルで目次を開いたまま読む
-
-Chrome 116 以降では、ポップアップから「サイドパネルを開く（フォルダ・目次）」を選べます。Chrome 標準のサイドパネルに目次が表示され、見出しを選んでもパネルは閉じません。幅はパネルの境界をドラッグして調整できます。
-
-開いた直後は現在位置の見出しにフォーカスがあるので、Tab を押さずに ↑ ↓ で移動できます。
-
-Alt+Shift+M でサイドパネルを開閉できます（Chrome 142 以降）。Chrome 116〜141 では開く操作のみ利用できます。
-
-<details>
-<summary>サイドパネルの見出し階層と現在位置</summary>
-
-![サイドパネルの見出し階層と現在位置](docs/markdown-panel.png)
-
-</details>
-
-- 本文をスクロールすると、表示位置に対応する見出しが強調されます。編集した見出しも自動で更新されます。
-- 検索欄で ↓ を押すと先頭の候補に移ります。↑ ↓ で見出しを選び、Enter で本文に移動します。先頭で ↑ を押すと検索欄に戻ります。
-- 検索していないときは、→ で展開し、展開済みなら最初の子見出しに移ります。← で折りたたみ、折りたたみ済みか子がない場合は親見出しに移ります。
-- 見出しの左の三角で子見出しを折りたためます。検索中は折りたたんだ見出しも検索対象になります。
-- 同じウィンドウでタブを切り替えると、選択中のタブの目次に切り替わります。Code View や Markdown 以外の画面では目次を消して案内を表示します。
-- この表示には Chrome の `sidePanel` 権限を使用します。目次のために見出しをストレージに保存したり、外部に送信したりすることはありません。
+![Side panel with the current heading selected](docs/en/markdown-panel.png)
 
 <a id="guide-links" name="guide-links"></a>
 
-### 5.5 相対パスによる画像・リンクの表示
+### 5.5 Relative images and links
 
-Box API への接続後、新しい Box Markdown エディタの Preview View と Split View で、開いている `.md` の親フォルダから Box の階層をたどります。たとえば次の例では、同じ階層にある `images` と `docs` を参照します。
+Paths start at the Markdown file’s parent folder in Box. This also works in the Box editor’s Preview and Split views.
 
-```markdown
-![構成図](./images/architecture.png)
-[詳細設計](./docs/design.md#architecture)
-[資料フォルダ](./docs/)
-[上の階層のノート](../notes.md)
-```
+~~~markdown
+![Architecture](./images/architecture.png)
+[Design](./docs/design.md#architecture)
+[Documents](./docs/)
+[Parent folder notes](../notes.md)
+~~~
 
-「Markdown」→「Markdown 相対パス参照」で画像とリンクを個別に切り替えます。どちらも初期値はオンです。補正はブラウザ内に限り、Code View、Markdown 原文、共有設定に書き込みません。公開共有リンクは不要です。BoxUtils がない環境では Box 標準の表示になります。
+Enable images and links separately in Markdown settings. Paths use real folder entries and respect access permissions. No public shared link is required. Display corrections leave the source and sharing settings unchanged. Without BoxUtils, Box’s usual limitations apply. Shared-link pages, historic previews and the old renderer are outside the supported editor views.
 
-<details>
-<summary>同じフォルダの画像と Markdown ファイルを参照する例</summary>
+Click an image to enlarge, maximize or zoom with the slider or wheel. A linked image opens its destination. Right-click a corrected link for BoxUtils actions.
 
-```markdown
-![構成図](./diagram.png)
+![Relative image and a link to the design notes](docs/en/markdown-relative.png)
 
-[設計メモ](./notes.md) を開く
-```
+**In the Box editor**, the preview must expose an unambiguous relative image path. PNG, JPEG, GIF and WebP images up to 5 MiB each are supported. SVG, raw HTML image tags, query strings and paths starting with `/` are excluded. Ordinary images, reference-style images and linked images have been checked in Preview and Split. Editing refreshes the preview while autosave preserves the relative source. If a target moves, reload the page. See the [editor test procedure](https://github.com/sattoke/BoxUtils/blob/master/dev/markdown/README.md).
 
-![閲覧専用ビューアで相対画像と設計メモへのリンクを表示した例](docs/markdown-relative.png)
+Open a resolved link normally, with Ctrl+click or with the middle button. The copied Box URL includes the fragment. Heading navigation in the Box editor depends on Box. Right-click the **Destination** URL inside the BoxUtils menu for Chrome actions on the resolved URL. Shift+right-click the original link to let Box or Chrome handle it. External URLs, same-page anchors and unresolved links keep their usual menus.
 
-</details>
+![Relative path and destination URL in the BoxUtils link menu](docs/en/markdown-menu.png)
 
-**画像を拡大する**　画像をクリックすると別枠で開きます。リンク付き画像はリンク先に移動します。
+**Zoom.** Maximize fits the image to the browser viewport. Restore returns to the smaller dialog. Choose Fit, 100% or 200%, adjust the slider, or zoom around the pointer with the wheel. Press Esc to close.
 
-- 「最大化」でブラウザの表示領域いっぱいに広げ、画像全体が収まるように拡大・縮小します。「元に戻す」で通常の枠に戻ります。
-- 全体表示・100%・200% を選ぶほか、スライダーで倍率を調整できます。画像の上でホイールを回すとポインターの位置を基準に拡大・縮小します。
-- Esc キーか「閉じる」で本文に戻ります。
-
-本文では、読み込めた画像だけ背景と余白を取り除き、表示幅に合わせて縮小します。代替テキストは原文に残り、画像の下には表示しません。
-
-- 画像は Box の読み込み待ち表示からパスを一意に取得できる PNG、JPEG、GIF、WebP が対象です。1枚 5 MiB までです。SVG、HTML の img 記法、クエリ付きパス、先頭が / のパスは対象外です。
-- 参照先が見つかった相対リンクは、通常クリック、Ctrl＋クリック、中クリックで開けます。右クリックすると、相対パス、リンク先の URL、「新しいタブで開く」「リンク先の URL をコピー」が表示されます。コピーされるのは見出し指定を含む Box URL です。見出しへの移動は Box 側の動作に依存します。
-- Chrome 標準メニューでリンク先を操作するときは、専用メニューの「リンク先」に表示された URL を右クリックします。元の相対リンクを操作するときは本文で Shift＋右クリックします。外部 URL、ページ内リンク、参照先の確認中や解決できないリンクには専用メニューが出ません。
-- 通常のファイル画面を対象とし、共有リンク、過去版、旧プレビューは未対応です。読み込みが失敗した場合は元の表示が残ります。移動・更新後に古い表示が残る場合は再読み込みしてください。
-- Preview と Split で通常の画像、参照形式の画像、リンク内の画像の表示を確認しました。相対リンクからの移動も実機で確認しました。編集中の画像の変更はプレビューに反映され、自動保存後も原文の相対パスが保たれます。開発用リポジトリの `dev/markdown/README.md` にテスト手順があります。
-
-<details>
-<summary>相対パスと Box URL を確認できるリンクメニュー</summary>
-
-![相対パスと Box URL を確認できるリンクメニュー](docs/markdown-menu.png)
-
-</details>
-
-#### 閲覧専用ビューアで画像を拡大する
-
-画像をクリックすると拡大表示します。最大化、倍率スライダー、ホイール操作が使えます。リンク付き画像をクリックするとリンク先に移動します。
-
-<details>
-<summary>図の拡大、倍率スライダー、最大化ボタン</summary>
-
-![図の拡大、倍率スライダー、最大化ボタン](docs/markdown-zoom.png)
-
-</details>
+![Image viewer with zoom controls and maximize](docs/en/markdown-zoom.png)
 
 <a id="md-check" name="md-check"></a>
 
-### 5.6 リンク切れを確認する
+### 5.6 Check for broken links
 
-#### 閲覧専用ビューアで確認する
+In the viewer choose the link checker. In the Box editor open Preview or Split and run the Markdown link check from the popup. Select a result to locate it in the document. Repeated references are grouped. A permission or network failure does not prove the target is missing. The viewer checks enabled reference types in rendered mode.
 
-「リンク検査」を押すと、表示中の文書から有効な設定の相対画像と相対リンクを調べます。結果を選ぶと本文の該当箇所へ移動します。原文表示中や相対参照の設定を両方オフにした場合はボタンを表示しません。外部 URL と見出しの存在は検査対象外です。
-
-#### Box のエディタで確認する
-
-1. Box の Preview View または Split View で Markdown ファイルを開きます。
-2. Chrome の BoxUtils アイコンをクリックし、ポップアップの「Markdown リンク切れチェック」を押します。
-3. 一覧で確認したい行を選ぶと、本文の該当箇所に移動します。同じ種類・同じパスの参照は件数付きでまとめてあり、最初の箇所に移動します。
-
-![リンク切れチェックで要確認の画像とリンクを先頭にまとめた例（模擬画面）](docs/markdown-link-check.png)
-
-| 結果 | 意味 |
-| --- | --- |
-| 参照先あり | Box の階層から参照先を特定できました。 |
-| 見つからない | 取得した一覧にファイルまたは途中のフォルダがありません。名前、移動先、閲覧権限を確認してください。 |
-| アクセス拒否 | Box API がアクセスを拒否しました。 |
-| 確認できず | 認証や通信の問題、同名候補、階層の不一致などで判定できません。「再チェック」で情報を取り直せます。 |
-
-「Markdown」で有効にした相対画像と相対リンクのうち、現在のプレビューから取得できるものが対象です。両方オフの場合や Code View ではボタンは表示されません。外部 URL、ページ内リンク、見出しの有無、画像のダウンロードや表示の可否は検査しません。結果は保存されず、プレビューの再描画で一覧が閉じた場合はポップアップからもう一度実行できます。
+![Link checker showing items that need attention first](docs/en/markdown-link-check.png)
 
 <a id="md-link-copy" name="md-link-copy"></a>
 
-### 5.7 Markdown に貼る相対リンクを作る
+### 5.7 Create relative links
 
-たとえば `Project/docs/design.md` に `Project/images/図 1.png` を貼るときは、先に貼り付け先を指定します。
+Right-click the destination Markdown file in Box and set it as the reference. Navigate to the target image, file or folder and use the BoxUtils context menu to copy Markdown or the relative path. Paste into the reference document. One reference is shared across tabs in the same Chrome profile. Clear it when finished.
 
-1. Box の一覧で `design.md` を右クリックし、「BoxUtils」→「Markdown の基準ファイルに設定」を選びます。
-2. `images` フォルダへ移動し、`図 1.png` を右クリックします。「BoxUtils」から用途に合わせて選びます。
-3. `design.md` の Code View または Split View のソース欄に貼り付けます。
+For example, set `Project/docs/design.md` as the base and right-click `Project/images/Figure 1.png`. Paste the result into Code or the source pane of Split.
 
-<details>
-<summary>基準ファイルを選んだ後の画像・リンク・相対パスのコピー項目</summary>
-
-![基準ファイルを選んだ後の画像・リンク・相対パスのコピー項目](docs/markdown-base.png)
-
-</details>
-
-| 操作 | クリップボードの内容 |
+| Action | Clipboard text |
 | --- | --- |
-| Markdown 画像をコピー | `![図 1.png](../images/図%201.png)` |
-| Markdown リンクをコピー | `[図 1.png](../images/図%201.png)` |
-| 相対パスをコピー | `../images/図%201.png` |
+| Copy Markdown image | `![Figure 1.png](../images/Figure%201.png)` |
+| Copy Markdown link | `[Figure 1.png](../images/Figure%201.png)` |
+| Copy relative path | `../images/Figure%201.png` |
 
-同じフォルダでは `./` から始まり、フォルダへのリンクは末尾に `/` が付きます。空白や `#` は URL 用に変換します。画像記法は PNG、JPEG、GIF、WebP 用です。パスやリンクにはファイルとフォルダの両方を指定できます。
+![Image, link and path actions with a Markdown base selected](docs/en/markdown-base.png)
 
-基準は同じ Chrome プロファイルのタブ間で 1 件だけ共有します。別の `.md` を指定すると切り替わります。「Markdown の基準を解除」の横に基準ファイル名が表示されます。解除、Box の接続解除、Chrome の再起動でコピー用の項目が消えます。
-
-基準と参照先は同じ Box ドメインで開いてください。コピーのたびに Box API で現在の階層を確認します。コピー後にファイルを移動した場合は、もう一度コピーしてください。ポップアップの既存の「Markdown」は引き続き Box の URL を使います。
+Both items must be on the same Box domain. Each copy checks the current folder hierarchy. Copy again after moving an item. Choosing another base replaces the old one. Disconnecting or restarting Chrome clears it. The ordinary Markdown popup preset continues to use a Box URL.
 
 <a id="md-update" name="md-update"></a>
 
-### 5.8 閲覧中に新しい版が保存されたとき
+### 5.8 Detect new versions
 
-閲覧専用ビューアでは、表示中の Markdown に新しい版があると、画面上部に「Box に新しい版があります」と表示されます。読んでいる本文はそのままです。「最新版を読み込む」を押すとページを再読み込みします。
+The viewer checks the document version every 60 seconds while visible. When a change is detected, it offers to reload without replacing the text you are reading. Reloading tries to return to the same heading. Failed checks retry after five minutes. Unsaved edits and changes to referenced images alone are not detected.
 
-![表示中の本文を維持したまま新しい版を知らせるボタン](docs/markdown-update.png)
+Returning to a tab triggers an overdue check. If the heading has disappeared or you are reading the source, the viewer uses the prior scroll position. Use Reload when no version ID is available. To stop automatic checks, turn off version checks in Markdown options and save.
 
-- ビューアの「再読み込み」「最新版を読み込む」では、直前の見出しを基準に閲覧位置を復元します。見出しがなくなった場合や原文表示中はスクロール量を使うため、本文の変更によって位置がずれることがあります。
-- 表示中は 60 秒ごとに Box API で版 ID を確認します。別タブを選択している間は停止し、確認時刻を過ぎていれば戻ったときに確認します。通信に失敗した場合は 5 分後に再試行します。
-- 対象は Markdown 本体です。参照先の画像だけの変更や、まだ保存されていない編集は検知しません。版 ID を取得できない場合は「再読み込み」を使ってください。
-- 自動確認を止めるには、オプションの「Markdown」→「Markdown の開き方」で「閲覧専用ビューアの表示中に新しい版を確認する」をオフにして保存します。
+![New version notice and Load latest version button](docs/en/markdown-update.png)
 
 <a id="md-limits" name="md-limits"></a>
 
-### 5.9 閲覧専用ビューアの設定と制限事項
+### 5.9 Viewer settings and limits
 
-「オプション」→「Markdown」で、ファイルの開き方、新しい版の確認、相対画像やリンクの表示を設定できます。
+Use Markdown options to control opening, version checks and relative references. The viewer supports downloadable UTF-8 .md files up to 2 MiB. External images are not fetched automatically. Raw HTML is shown as text. Links to other relative Markdown files stay in the viewer.
 
-- ダウンロード可能な UTF-8 の `.md` ファイル（2 MiB 以下）が対象です。非 Markdown ファイルにもメニューが出ることがありますが、本文をダウンロードする前に形式を確認します。
-- 相対画像・リンクは「Markdown」の設定に従います。相対リンクで別の `.md` へ移動しても閲覧専用のままです。通常の HTTPS リンクはリンク先のサイトで開きます。
-- 外部画像は自動取得せず、HTML は文字として表示します。Box 標準の表示と異なる場合があります。
-- 表示には同梱の [Marked](https://github.com/markedjs/marked) を使用します（[ライセンス](src/vendor/marked.LICENSE)）。図には [Mermaid](https://mermaid.js.org/)、色分けには highlight.js、数式には Temml を使用します（[ライセンス一覧](src/vendor/reader-worker.LICENSE)）。数式用フォントは [STIX Two Math](src/vendor/stix-two-math.LICENSE) です。
+Rendering uses [Marked](src/vendor/marked.LICENSE), [Mermaid, highlight.js and Temml](src/vendor/reader-worker.LICENSE) and [STIX Two Math](src/vendor/stix-two-math.LICENSE).
 
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="note-convert" name="note-convert"></a>
 
-## 6. Box Note と Markdown の変換
+## 6. Convert Box Notes and Markdown
 
-[6.1 ノートの作成](#note-create) · [6.2 Markdown 出力](#note-export) · [6.3 リンクと画像](#note-links) · [6.4 画像付き ZIP](#note-zip) · [6.5 制限事項](#note-limits)
+[6.1 Create a Box Note](#note-create) · [6.2 Export Markdown](#note-export) · [6.3 Preserve links and images](#note-links) · [6.4 Save an image ZIP](#note-zip) · [6.5 Conversion limits](#note-limits)
 
-Box API に接続し、ポップアップで「Box Note ⇄ Markdown 変換」を選びます。変換元のファイルは変更しません。書式や画像は完全には再現できないため、確定前にプレビューと省略された要素を確認してください。
+Open **Box Note ⇄ Markdown** from the popup. Review the preview and any warnings. Conversion leaves the source unchanged.
 
 <a id="note-create" name="note-create"></a>
 
-### 6.1 Markdown から Box Note を作成する
+### 6.1 Create a Box Note
 
-- **ファイルから作成**　Box 上の `.md` を開きます。変換画面で保存先、名前、本文を確認し、「Box Note を新規作成」を押して確定すると、同じフォルダに新しいノートを作成します。保存先への書き込み権限が必要です。同名のファイルがある場合は、保存先の一覧から「議事録 (2)」のような空き番号を提案します。名前を確認・編集して再度作成してください。候補を取得できない場合は別名を入力します。既存ファイルは上書きしません。
-- **貼り付けて作成**　保存先の Box フォルダを開いて変換画面に進み、ファイル名を入力して Markdown を貼り付けます。
+Open a Markdown file in Box and review the destination, name and content. Alternatively, open a folder and paste Markdown. Confirm creation to create a new note in that folder. Write permission is required. If a name is taken, review the suggested numbered name and confirm again. Existing files are not overwritten.
 
-![Markdown から Box Note を作成する画面。保存先、名前、本文、相対リンクと画像の扱いを確認できます。](docs/note-create.png)
+![Preview the destination, filename and Markdown before creating a Box Note](docs/en/note-create.png)
 
 <a id="note-export" name="note-export"></a>
 
-### 6.2 Box Note を Markdown に書き出す
+### 6.2 Export Markdown
 
-Box Note を開いて変換画面に進み、変換結果を確認してコピーするか、端末に `.md` としてダウンロードします。Box 上には保存しません。
+Open an existing note in Box. Review the conversion, then copy or download the .md file locally. This action does not save it to Box. For [ZIP export](#note-zip), start before editing the preview.
 
-画像も保存したい場合は、本文を編集する前に [画像付き ZIP の保存](#note-zip) を確認してください。
-
-![Box Note からの書き出し画面。Markdown のプレビューと「画像付きで ZIP 保存」ボタン](docs/note-export.png)
+![Preview Markdown and save an image ZIP or a standalone Markdown file](docs/en/note-export.png)
 
 <a id="note-links" name="note-links"></a>
 
-### 6.3 リンクと画像の取り扱い
+### 6.3 Preserve links and images
 
-#### リンク先を維持する
+By default, creation resolves inline relative links from the destination folder and sends ordinary Box URLs in the converted text. Check the resolved and unresolved counts before confirming. It does not create shared links. Up to 100 distinct destinations are checked. Code and reference-style links are excluded.
 
-- 作成時は既定で、`[資料](./guide.md)` のような相対リンクを保存先フォルダからたどり、送信用の本文だけを通常の Box URL に変換します。確認画面で変換件数と未解決件数を確認してください。共有リンクは作成しません。
-- ノートの隣に Markdown を保存する場合は、書き出し前に「Box URL を相対リンクに変換」を押します。同じ Box ドメインのファイル・フォルダ URL を現在の階層から計算した相対パスに置き換えます。すでにリンク先が失われた文字列は復元できません。
-- 対象は通常のインラインリンクで、異なるリンク先を最大 100 件まで調べます。コード、参照形式のリンクは対象外です。未解決のリンクは書き換えませんが、Box Note 作成時にリンク先が失われることがあります。
+A relative image can be kept as a clickable link labeled with 🖼. When exporting, convert Box URLs to relative paths to restore marked image links for PNG, JPEG, GIF and WebP. Save the Markdown next to the original note to keep these references valid. A destination lost during earlier conversion cannot be recovered from the label alone.
 
-#### 画像をクリックできるリンクとして残す
+If the option to resolve inserted images appears, use it before editing or converting URLs. BoxUtils checks up to 100 existing file IDs or shared links and restores paths for supported files that can be downloaded without the shared link. This does not copy the image files.
 
-「作成時に相対リンクを Box URL に変換する」と「相対画像を『🖼』付きのリンクとして残す」は既定でオンです。例えば `![構成図](./images/architecture.png)` は、Box Note で「🖼 構成図」というリンクになります。クリックすると Box で画像を開けます。ノート内への画像の埋め込み、画像の再アップロード、共有リンクの作成は行いません。
-
-Markdown に戻す際は「Box URL を相対リンクに変換」を押します。リンク名の先頭が「🖼 」で、参照先が PNG・JPEG・GIF・WebP の場合は画像記法に戻します。通常の画像ファイルへのリンクは通常のリンクのままです。元のフォルダ構成を保って保存してください。
-
-書き出し時は、画像要素に同じ Box ドメインの通常のファイル URL があれば画像記法に残し、「Box URL を相対リンクに変換」で相対パスに戻せます。共有リンクや署名付き URL を画像の参照先には使いません。「変換元のリンク・表・画像を確認」で認識できた画像の件数を確認できます。
-
-#### 挿入画像の相対パスを取得する
-
-画像付きのノートを開き、変換画面の「変換元のリンク・表・画像を確認」で画像要素の件数を確認します。直接挿入された画像はノートの保存方式によって扱いが異なります。
-
-「挿入画像の相対パスを取得」が表示された場合は、本文の編集や「Box URL を相対リンクに変換」の前に押してください。検出したファイル ID または既存の Box 共有リンクから最大 100 件の参照先を調べます。共有リンクなしでもダウンロード権限を確認でき、ノートからの相対パスを計算できる PNG・JPEG・GIF・WebP が対象です。画像自体はコピーしません。復元した相対パスを使うには Markdown をノートと同じフォルダに保存してください。
+For example, `[Guide](./guide.md)` becomes a link to the corresponding Box file. A reference such as `![Diagram](./images/architecture.png)` can survive a round trip through the marked link. The resulting note opens the target on click. It does not embed a copy of the original image. Review any unresolved items before creating the note.
 
 <a id="note-zip" name="note-zip"></a>
 
-### 6.4 画像付き ZIP の保存
+### 6.4 Save an image ZIP
 
-「画像付きで ZIP 保存」が表示された場合は、元のノートで画像を読み込んだまま、変換画面で本文を編集する前に押してください。展開したフォルダの `README.md` から `images/image-1.png` などを相対参照します。画像は静止 PNG に変換します。元の形式、画質、アニメーションは保持されないことがあります。
+Keep the original note open in the same window with images loaded. Before editing the preview, choose ZIP export if available. Extract the entire archive and keep README.md together with the images directory.
 
-- 対象はノート内部の画像識別子と表示中の画像が一意に一致するものです。共有リンク方式の画像や通常のリンク先は ZIP に含まれません。
-- 上限は 25 枚、1 枚 1,200 万画素・各辺 8,192 px・PNG 約 12 MB、合計 48 MB です。
-- 保存時にノートの版とダウンロード権限を再確認し、処理中の画像番号と総数を表示します。表示済み画像の読み出しが拒否された場合は、同じ画像 URL で自動的に再取得します。
-- ノート画面と同じ配信元でノート ID・画像識別子が一致する画像には、現在の Box ログイン状態を使用します。その他の Box 配信元では Cookie なしで CORS が許可される場合のみ取得できます。リダイレクトには対応していません。
-- 自動取得に失敗すると ZIP 作成を中止し、「手元の画像を指定する」を表示します。取得できなかった画像だけを補えます。登場順にファイルを選ぶか、画像番号をクリックして Ctrl+V で画像を貼り付けます。プレビューを確認して「画像付きで ZIP 保存」を押します。手元の画像は 1 枚 12 MB 以下の PNG・JPEG・GIF・WebP が対象です。指定した画像は Box へ送信しません。
+- The extension checks the note version and download permission. It matches directly inserted images to the displayed note. Ordinary links and shared-link images are excluded.
+- Limits are 25 images, 12 million pixels and 8,192 pixels per side per image, about 12 MB per PNG and 48 MB total. Static PNG conversion can lose animation or quality.
+- If the browser blocks reading a displayed image, BoxUtils retries its Box URL. Matching same-origin note images can use your Box session. Other supported hosts must permit requests without cookies. Redirects are not followed.
+- If retrieval fails, provide the missing image by number using a file or Ctrl+V. Check the preview and retry. Local PNG, JPEG, GIF and WebP files up to 12 MB each stay on your device.
 
 <a id="note-limits" name="note-limits"></a>
 
-### 6.5 変換の制限事項
+### 6.5 Conversion limits
 
-ファイルの読み込みにはダウンロード権限が必要で、上限は 8 MiB です。Box Note 作成時の本文は最大 1,048,576 文字です。コメント・履歴の移行には対応していません。数式、図、表の配置などの再現には制限があります。旧形式は本文のみを抽出し、未対応の内部形式は読み込めない場合があります。
+Source files must be downloadable and at most 8 MiB. A new note can contain up to 1,048,576 input characters. Comments and version history are not transferred. Equations, diagrams, tables and images can change. Older notes may yield plain text only. Unknown formats may fail.
 
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-drive" name="guide-drive"></a>
 
-## 7. Windows と Box Drive の連携
+## 7. Windows and Box Drive
 
-[7.1 PC で開く](#drive-open) · [7.2 Box で開く](#drive-web) · [7.3 リンクの使い分け](#drive-links)
+[7.1 Open files and folders](#drive-open) · [7.2 Find the Box page for a Windows path](#drive-web) · [7.3 Choose web or desktop links](#drive-links)
 
 <a id="drive-open" name="drive-open"></a>
 
-### 7.1 現在の場所やコピーしたパスを開く
+### 7.1 Open files and folders
 
-[ポップアップの画面例](#guide-popup) の上段と中段を使い分けます。ローカルで開くには BoxUtilsHelper が必要です。
+Install the Windows helper and check your Box Drive root. Open the current folder in File Explorer or the file in its associated app. The clipboard controls accept a path copied from another application. Check the target before opening it.
 
-| 操作 | ポップアップで使う場所 |
-| --- | --- |
-| Box で表示中のファイルの親フォルダを開く | 現在の場所 → フォルダを開く |
-| 関連付けられたアプリでファイルを開く | 現在の場所 → ファイルを開く |
-| メールなどからコピーしたパスを開く | クリップボードのパス → フォルダを開く／ファイルを開く |
-
-フォルダのページではどちらのボタンでも対象フォルダが開きます。旧ファイルサーバーのパスを使う場合は「パス変換」で変換規則を設定します。例えば `\\some-server\foo\bar` を `%USERPROFILE%\Box\foo\bar` に変換できます。
+On a file page, Open folder opens its parent. On a folder page, either action opens that folder. For an old file server, set a conversion rule mapping a path such as `\\some-server\foo\bar` to `%USERPROFILE%\Box\foo\bar`.
 
 <a id="drive-web" name="drive-web"></a>
 
-### 7.2 Windows パスから Box Web を開く
+### 7.2 Find the Box page for a Windows path
 
-1. エクスプローラーの「パスのコピー」やメールから、ファイルまたはフォルダのパスを 1 件コピーします。前後の二重引用符はそのままで構いません。
-2. BoxUtils の「クリップボードのパスを開く」から **Box Web で開く** を選ぶと、新しいタブで対象を開きます。タブを開かずに URL だけ取得するには、隣の **Box URL をコピー** を選びます。Box 以外のページでも使えます。
+Copy a Windows path, then open it on Box Web or copy the corresponding URL from the popup. BoxUtils applies your conversion rules and matches names locally using folder listings from the Box root. Matching ignores case and stops on missing or ambiguous entries. Large folders may take longer.
 
-![クリップボードのパスを開くボタン群。下段で「Box Web で開く」と「Box URL をコピー」を選べます。](docs/clipboard.png)
+![Clipboard buttons for opening local files or locating the item on Box](docs/en/clipboard.png)
 
-例えば、この端末のルートが `D:\Box` の場合、`D:\Box\営業部\見積書.xlsx` と `%USERPROFILE%\Box\営業部\見積書.xlsx` は同じファイルを指します。
+For example, copy `"D:\Box\Sales\Quote.xlsx"` including or omitting the quotes. The root must match your configuration. To accept a path from another user, try the following rule.
 
-- 「パス変換」を適用してから、「パスのコピー」で設定した Windows 用ルートと照合します。絶対ルートが未設定で一致しない場合は、Helper でこの端末のルートを検出します。
-- 他の人のパスを使う場合は、同じ共有フォルダが自分の Box にも同じ階層であることを確認してください。例えば `C:\Users\example\Box` を読み替えるには、変換ルールの検索に `^C:\\Users\\example\\Box(?=\\|$)`、置換に `%USERPROFILE%\Box` を指定します。
-- [Box API のフォルダ一覧](https://developer.box.com/reference/get-folders-id-items)をルートから順に取得し、名前を端末内で照合します。大文字と小文字は区別しません。候補が複数ある場合や、途中の階層が一致しない場合は開きません。項目が多いフォルダでは時間がかかることがあります。
+- Search for `^C:\\Users\\example\\Box(?=\\|$)`.
+- Replace with `%USERPROFILE%\Box`.
 
-<details>
-<summary>パス変換ルールの入力例を見る</summary>
-
-![他のユーザーの Box フォルダを自分のルートに読み替える検索・置換ルール](docs/conversion.png)
-
-</details>
+![Convert a colleague’s path to the current user’s Box root](docs/en/conversion.png)
 
 <a id="drive-links" name="drive-links"></a>
 
-### 7.3 Box の Web リンクと自分の PC 用のリンクを使い分ける
+### 7.3 Choose web or desktop links
 
-| 設定欄 | Box の Web リンクをコピー | この PC のファイルを開く |
-| --- | --- | --- |
-| プレーンテキスト出力 | `${boxdrive_win}` | `${boxdrive_win_absolute}` |
-| HTML 出力 | `<a href="${url_simple}">${boxdrive_win}</a>` | `<a href="${boxdrive_win_file_url}">${file_name}</a>` |
+For a web link, use `${boxdrive_win}` as the label and `${url_simple}` as the destination. For local use, set the absolute Windows root under Path Copy, for example `D:\Box`. Use `${boxdrive_win_absolute}` for text and `${boxdrive_win_file_url}` for a local link. Absolute paths can expose usernames and some applications block file links. Device-specific roots are excluded from sync and export.
 
-- **Web リンク用**　「Box Drive リンクを挿入」で Web リンクの書式を入力できます。「Windows」の既定値は `%USERPROFILE%\Box` です。
-- **この PC 用**　「パスのコピー」→「Box Drive のルートフォルダ」で「Windows の絶対パス」に `D:\Box` などを指定します。「Windows」に絶対パスがあれば流用できます。手動設定がない場合は Helper で検出を試みます。
-- **端末ごとの設定**　Windows、macOS、旧 macOS のルートはこの端末だけに保存され、同期・エクスポートの対象外です。
+Use one of these HTML templates in the preset editor.
 
-<details>
-<summary>端末ごとのルートフォルダ設定を見る</summary>
+~~~html
+<a href="${url_simple}">${boxdrive_win}</a>
+~~~
 
-![Windows の絶対パスに D:\Box を指定したルートフォルダ設定](docs/roots.png)
+The first template opens the Box page. The second links to a local file and is intended for your own computer.
 
-</details>
+~~~html
+<a href="${boxdrive_win_file_url}">${file_name}</a>
+~~~
 
-絶対パスにはユーザー名が含まれる場合があります。HTML のリンク先には HTTPS と `file://` が使えますが、貼り付け先によってはローカルリンクを開けません。検索・置換はタグごとの表示文字列に適用され、リンク先は変わりません。
+![Device-specific absolute Windows root set to D:\Box](docs/en/roots.png)
 
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-compare" name="guide-compare"></a>
 
-## 8. ファイルの比較
+## 8. Compare files
 
-[8.1 比較対象とツール](#diff-start) · [8.2 Office 文書](#diff-office) · [8.3 Excel のセル](#diff-excel) · [8.4 環境診断とキャッシュ](#diff-cache)
+[8.1 Select files and tools](#diff-start) · [8.2 Compare without Microsoft Office](#diff-office) · [8.3 Compare Excel cells](#diff-excel) · [8.4 Diagnostics and cache](#diff-cache)
 
 <a id="diff-start" name="diff-start"></a>
 
-### 8.1 比較するファイルとツールを選ぶ
+### 8.1 Select files and tools
 
-「オプション」→「差分」で既定の比較コマンドを保存します。既定欄と拡張子別の各行で「設定例」から WinMerge、Beyond Compare 5・4、KDiff3 を選ぶと、その欄にコマンドが入ります。実際のインストール先に合わせて編集してください。比較ファイルのパスは Helper が追加します。
+Under **Options → Diff**, choose a command example or enter your comparison program and options. Quote executable paths containing spaces. The helper appends the two paths. Extension rules let you set preprocessing and an optional command. A blank command inherits the default. Leave preprocessing off to pass the originals to the tool.
 
-| 比較対象 | 操作 | ツールに渡す順序 |
-| --- | --- | --- |
-| 同じフォルダのファイル | ファイルだけを 2 件選択し、画面下部の一括コピーバーで「差分を表示」 | 一覧の上から順 |
-| 別のフォルダやタブのファイル | 1 件目を右クリック → BoxUtils →「比較元に設定」。移動後、2 件目を右クリック → BoxUtils →「比較元と比較」 | 比較元、比較先 |
-| 同じファイルの過去の版 | バージョン履歴で番号を 2 つ押し、[1] と [2] が付いたら「差分を表示」 | 番号を押した順 |
+- **Same folder.** Select two files and use the comparison action on the batch bar. List order determines left and right.
+- **Different folders.** Set the first file as the comparison source from its context menu. Navigate to the other file and compare with the source. Reverse or clear the selection from the popup.
+- **Versions.** Select two version numbers in the file history, then compare. The numbers indicate selection order.
 
-<details>
-<summary>同じファイルのバージョンを選んだ例を見る</summary>
+![Select V3 first and V1 second in version history](docs/en/versions.png)
 
-![バージョン履歴で V3、V1 の順に選ぶと番号と「差分を表示」が出ます。](docs/versions.png)
+File comparisons use the latest versions at the time of the comparison. One source is retained per Chrome profile. Reuse it across folders and tabs, or clear it from the menu. Disconnecting Box or restarting Chrome also clears the source.
 
-</details>
+![Comparison source with controls to reverse, compare and clear](docs/en/compare-source.png)
 
-比較元を設定すると、一覧の該当行に青い点線が付きます。ポップアップにはファイル名と親フォルダが表示されます。名前をクリックすると Box で開きます。別のファイルを表示中は「比較元と比較」を押せます。「比較元を右側にする」は右クリックからの比較にも反映されます。名前を取得できないときはファイル ID を表示します。
+**Extension rules.** Examples are available for WinMerge, Beyond Compare 5 and 4, and KDiff3. Adjust the executable path to match your installation. A WinMerge command might be
 
-![ポップアップで比較元の予算計画.xlsx を確認して、左右の変更、比較、解除ができます。](docs/compare-source.png)
+~~~text
+"C:\Program Files\WinMerge\WinMergeU.exe" /e /maximize
+~~~
 
-ファイル間では比較実行時の最新版を使います。比較元は同じ Chrome プロファイル内で 1 件だけ保持し、続けて別のファイルとも比較できます。右クリックの「比較元を解除」、Box の接続解除、ブラウザの再起動で消えます。一括コピーバーを非表示にしている場合も右クリックから比較できます。
+A rule for `doc, docx` matches `A.DOC` and `B.docx` together. Comparing `A.doc` with `C.txt` uses the default instead. Version comparisons use the current filename. If neither a rule nor a default command applies, the tool will not start.
 
-**拡張子別のツール**　「ルールを追加」で「拡張子」に `doc, docx` のように入力し、「前処理」を選びます。「コマンドとオプション」が空欄なら既定のコマンドを使います。大文字と小文字は区別しません。例えば `A.DOC` と `B.docx` はこのルール、`A.doc` と `C.txt` は既定のツールを使います。版の比較では現在のファイル名で判定します。既定のコマンドが空で該当ルールもないときは起動しません。
-
-![既定の WinMerge と、拡張子ごとの前処理・比較コマンドの設定例](docs/diff-rules.png)
+![Default tool and rules for PowerPoint and Word files](docs/en/diff-rules.png)
 
 <a id="diff-office" name="diff-office"></a>
 
-### 8.2 Microsoft Office を使わずに比較する
+### 8.2 Compare without Microsoft Office
 
-![PowerPoint はテキスト抽出、Word はテキストと画像を比較する設定例](docs/office.png)
+Update the helper and reload Box tabs. For a presentation, add a pptx rule and choose text extraction. Choose image conversion when layout matters. Image conversion uses LibreOffice and Windows PowerShell. A tool’s own Office plugin may have different dependencies. Empty, encrypted or damaged documents may fail preprocessing.
 
-1. Office 前処理に対応した BoxUtilsHelper に上書き更新し、BoxUtils と開いていた Box タブを再読み込みします。
-2. 「オプション」→「差分」で、既定のコマンドに WinMerge などの比較ツールを指定します。
-3. 「ルールを追加」で拡張子に `pptx`、前処理に「テキスト抽出」を選びます。右のコマンドを空欄にすると既定を使います。保存後、通常どおり 2 版または 2 ファイルを比較してください。
-4. レイアウトも確認する場合は LibreOffice を標準の場所にインストールし、「テキスト＋画像」を選びます。WinMerge のフォルダ比較で `content.txt` や `page-0001.png` を開いてください。
+| Preprocessing | Input to the comparison tool |
+| --- | --- |
+| None (original) | Two original files, handled by the tool and its plugins |
+| Text | Two UTF-8 files extracted by the helper |
+| Images | Two folders of page images such as `page-0001.png` |
+| Text + images | Two folders containing `content.txt` and page images |
 
-| 前処理 | 比較ツールに渡すもの | 必要なもの |
-| --- | --- | --- |
-| なし（原本） | 元ファイル 2 件 | その形式に対応したツール |
-| テキスト抽出 | UTF-8 テキスト 2 件 | 対応版 Helper |
-| 画像変換 | ページごとの PNG が入ったフォルダ 2 件 | 対応版 Helper、LibreOffice、Windows PowerShell、フォルダ比較ツール |
-| テキスト＋画像 | テキストと PNG が入ったフォルダ 2 件 | 画像変換と同じ |
+Image modes need a tool that compares folders. Choose Text for a quick content check or Text + images to review layout as well.
 
-対象は `pptx`（スライドとノート）、`docx`（本文と表内の文字）、`xlsx`（シート名・セル番地・保存値・数式）です。書式、画像内の文字、グラフなどはテキストに反映されない場合があります。Excel の日付は数値で表示されることがあります。LibreOffice の画像は印刷レイアウトに基づき、フォントや改ページが Microsoft Office と異なる場合があります。
+![PowerPoint text extraction and Word text plus images](docs/en/office.png)
 
 <a id="diff-excel" name="diff-excel"></a>
 
-### 8.3 Excel のセルを比較する
+### 8.3 Compare Excel cells
 
-「差分」の「ルールを追加」で拡張子に `xlsx` だけを入力し、次のいずれかを選びます。既存のルールに `xlsx` があれば、その行を編集してください。表形式の TSV に対応した Helper に更新してください。Excel や LibreOffice は不要です。
+For xlsx, select the cell difference report to see changes to values and formulas. Matching uses sheet names and cell addresses, so moving rows can produce many changes. For a grid comparison, choose per-sheet TSV and a folder comparison tool such as WinMerge. Open a sheet pair in table mode with a tab delimiter. Use originals to retain the comparison tool’s native handling.
 
-- **Excel：セル差分レポート**　コマンド欄は不要です。保存後に 2 つの版またはファイルを比較すると、ブラウザに変更箇所だけが表示されます。シートと変更の種類で絞り込めます。検索欄には `B2` のようなセル番地や、値、数式を入力します。
-- **Excel：シート別比較（値）**　各セルの保存値を元の行と列に配置した TSV をシートごとに比較します。従来のシート別比較設定はこのモードで引き継ぎます。
-- **Excel：シート別比較（数式）**　数式があるセルは保存された式を、ほかのセルは値を表示します。式として実行されないよう、数式の先頭にアポストロフィを付けます。
+Use a rule containing only `xlsx`. These modes require a compatible helper. They work without Excel or LibreOffice.
 
-![Excel セル差分レポートでシート、セル番地、変更前後の値を確認する例](docs/excel-report.png)
+- **Cell report** opens a local browser report without a comparison command. Filter by sheet or change type and search for an address such as `B2`, a value or a formula.
+- **Sheets (values)** compares saved values in their original row and column positions. This is the mode used for older per-sheet settings.
+- **Sheets (formulas)** shows stored formulas where present and values elsewhere. An apostrophe prevents the formulas from executing.
 
-シート別比較では、既定またはこの行に WinMerge などのフォルダ比較ツールを設定します。比較画面で対象の TSV を開きます。テキスト表示になる場合は、[WinMerge の表形式比較](https://manual.winmerge.org/en/Compare_table.html)で「ファイル」→「形式を指定して再比較」から表形式とタブ区切りを選びます。TSV は A1 から始まり、見出し行は追加しません。途中の空行や空の列は残し、最後のデータより後の空行は省きます。
+![Excel cell report with source and target values](docs/en/excel-report.png)
 
-比較元と比較先は選択した順（一覧の 2 件選択では上から順）です。同じシート名とセル番地で照合するため、シートの並べ替えは無視されます。シート名の変更は削除と追加になり、行や列の挿入後は番地がずれたセルも差分になります。保存値を使い、数式の再計算や共有数式の展開はしません。日付が数値で表示される場合があります。書式やグラフの変化は「画像変換」で確認してください。
+Each TSV starts at A1 without added headers. Empty rows and columns inside the data are preserved. For [WinMerge table comparison](https://manual.winmerge.org/en/Compare_table.html), reopen the pair as a table with a tab delimiter if it opens as text.
 
-WinMerge の設定例
-
-```text
-"C:\Program Files\WinMerge\WinMergeU.exe" /e /maximize
-```
+Reordering sheets does not affect address matching. Renaming a sheet appears as a deletion and an addition. Formulas are not recalculated or expanded from shared formulas. Dates may appear as numbers. Use image conversion to check charts and formatting.
 
 <a id="diff-cache" name="diff-cache"></a>
 
-### 8.4 比較環境の確認とキャッシュ管理
+### 8.4 Diagnostics and cache
 
-オプションの「差分」で「Helper とツールを検出」を押します。対応版 Helper では、検出した比較ツールを起動したり、既定のコマンドに反映して保存したりできます。コマンドの確認はローカルの実行ファイルの存在だけを調べます。引数やプラグインは実際に比較して確認してください。サンプル文書でのテストは Box にアクセスせずにテキスト抽出と画像変換を試します。
+Use the Diff settings to detect tools, verify the command and test preprocessing. Review disk usage and close viewers before clearing the cache. Automatic cleanup is off initially. Disconnecting Box leaves comparison files on disk.
 
-原本のコピーと変換結果の使用量は別々に表示されます。手動削除の前に比較ツールとレポートを閉じてください。自動削除は初期状態ではオフです。7・30・90 日から選んで「この端末に適用」を押すと、以降の比較開始時に最終更新から指定日数を過ぎたファイルを整理します。設定は Chrome プロファイルごとに保存され、対象のキャッシュは同じ Windows ユーザーの各プロファイルで共有されます。
+Command verification checks that the executable exists. Test arguments and plugins with a real comparison. The sample preprocessing tests run locally without accessing Box.
 
-<details>
-<summary>比較環境の診断とキャッシュ管理の画面を見る</summary>
+Originals and converted output are counted separately. Select 7, 30 or 90 days and apply the setting on this device to remove older files at the start of subsequent comparisons. Age uses the last modification time. The preference belongs to a Chrome profile, while the cache is shared by profiles under the same Windows user.
 
-![比較ツールの検出、起動と前処理のテスト、キャッシュの容量と自動削除の設定](docs/compare-health.png)
+![Tool detection, preprocessing tests and comparison cache controls](docs/en/compare-health.png)
 
-</details>
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-web" name="guide-web"></a>
 
-## 9. Box 画面のカスタマイズ
+## 9. Customize Box
 
-[9.1 右クリック](#web-menu) · [9.2 ショートカット](#web-keys) · [9.3 操作ボタン](#web-actions) · [9.4 外観とバッジ](#web-theme) · [9.5 プレゼン](#web-preview)
+[9.1 Context menus](#web-menu) · [9.2 Keyboard shortcuts](#web-keys) · [9.3 Row and breadcrumb buttons](#web-actions) · [9.4 Themes, timestamps and badges](#web-theme) · [9.5 Hide preview controls](#web-preview)
 
 <a id="web-menu" name="web-menu"></a>
 
-### 9.1 右クリックメニューの使い分け
+### 9.1 Context menus
 
-右クリックメニューは、表示するアプリと操作対象で見分けられます。
+Right-click a Box row for Box’s menu with BoxUtils actions. A second right-click on the menu can open Chrome’s menu. On empty space the current folder is used, and in a preview the current file is used. On a corrected Markdown link the BoxUtils menu offers actions for the resolved item. Follow the menu hint to access Chrome’s native commands.
 
-| 操作 | メニューを表示するアプリ | 操作対象 |
-| --- | --- | --- |
-| Box のフォルダ一覧でファイルやフォルダの行を右クリック | Box。BoxUtils が「BoxUtils」項目を追加します | 選択した項目 |
-| Box のメニュー上でもう一度右クリック | Chrome。対象によって「BoxUtils」項目も表示されます | 右クリックした場所や元の行 |
-| Markdown 本文で解決済みの相対リンクを右クリック | BoxUtils。「BoxUtils のリンクメニュー」が開きます | 参照先の Box URL |
-| 本文のリンクを Shift＋右クリック | BoxUtils は介入しません。Box が独自メニューを出さない場合は Chrome | 本文の元のリンク |
-| BoxUtils のリンクメニュー内の「リンク先」に表示された URL を右クリック | Chrome | 解決済みの Box URL |
+![BoxUtils submenu for a file in a Box folder](docs/en/link-menu.png)
 
-「リーディング モードで開く」などは Chrome の機能です。Chrome の項目はリンク、選択したテキスト、余白など、右クリックする場所によって異なります。
-
-Box で右クリックすると、ページを離れずに URL やパスをコピーできます。Chrome の「BoxUtils」が操作する対象は、右クリックした場所で決まります。
-
-| 右クリックする場所 | 操作対象 |
-| --- | --- |
-| フォルダ一覧のファイル・フォルダの行 | その行の項目 |
-| フォルダ一覧の余白（空のフォルダを含む） | 表示中のフォルダ |
-| ファイルのプレビューや Box Notes のページ内 | 表示中のファイル |
-| ファイル・フォルダ・Box Notes への通常のリンク | そのリンク先 |
-
-処理に時間がかかる場合は、画面下部に現在の処理と経過秒数が表示されます。終了すると完了メッセージまたはエラーに切り替わります。
-
-- **Box のメニュー**　メニューの末尾にある「BoxUtils」にカーソルを合わせると、サブメニューが開きます。クリックでも開けます。Box の画面構成によっては追加できない場合があります。
-- **Chrome のメニュー**　対象行または開いた Box メニューの上でもう一度右クリックし、Chrome の「BoxUtils」から選びます。通常のリンクでは最初の右クリックで表示される場合もあります。
-
-![ファイルのリンクから BoxUtils のメニューを開いた例](docs/link-menu.png)
-
-- **フォルダを開く**　フォルダならその場所を、ファイルならその親フォルダを Box Drive で開きます。「ファイルを開く」はファイルと Box Notes のリンクに表示されます。
-- **コピー**　「既定の形式でコピー」または個別の形式を選びます。既定の形式を右クリックメニューで非表示にした場合、既定コピーの項目も非表示になります。
-
-対象は Box Web アプリ（`app.box.com` とそのサブドメイン）の `/folder/`、`/file/`、`/notes/` のページと、それらへのリンクです。共有リンク（`/s/…`）は対象外です。Chrome のメニューは余白やフォルダ上でも同じ項目が出ることがあります。フォルダが対象のときは「ファイルを開く」を選んでも、そのフォルダを開きます。行を判別できない場合は実行しません。行の記録は最長 60 秒で破棄します。
+Use ordinary item links such as `/file/`, `/folder/` or `/notes/`. A shared link such as `/s/…` may not identify a supported item. Open folder targets the file’s parent or the selected folder. For Markdown, [choose which URL to act on](#guide-links).
 
 <a id="web-keys" name="web-keys"></a>
 
-### 9.2 ショートカットで操作する
+### 9.2 Keyboard shortcuts
 
-Chrome 127 以降で、対象のタブを開いたまま操作できます。コピーや Box Drive で開く操作の進捗はポップアップに表示されます。
-
-| 初期キー（Windows） | 操作 |
+| Default on Windows | Action |
 | --- | --- |
-| Alt + Shift + Y | 既定の形式でコピー |
-| Alt + Shift + O | 現在のフォルダを Box Drive で開く |
-| Alt + Shift + M | フォルダツリー・Markdown 目次のサイドパネルを開く／閉じる（Chrome 142 以降） |
-| Alt + Shift + H | Box プレビューの下部操作パネルを隠す／標準表示に戻す |
-| 未割り当て | 現在のファイルを開く |
-| 未割り当て | クリップボードのパスからフォルダを開く |
+| Alt+Shift+Y | Copy in the default format |
+| Alt+Shift+O | Open the current folder in Box Drive |
+| Alt+Shift+M | Open the side panel or toggle it in Chrome 142 and later |
+| Alt+Shift+H | Toggle bottom preview controls |
 
-更新後の割り当ては `chrome://extensions/shortcuts` で確認できます。以前の Alt+Shift+F と Alt+Shift+V も手動で設定できます。
+Assign shortcuts for opening the current file or a clipboard folder at `chrome://extensions/shortcuts`. Chrome manages these bindings separately from exported settings.
 
-「パスのコピー」→「ショートカット」で、このブラウザの割り当てを確認できます。キーが競合して「未割り当て」になった場合は「ショートカットを変更」から選び直してください。キー割り当ては Chrome 側で管理され、BoxUtils の設定ファイルには含まれません。
-
-<details>
-<summary>ショートカットの設定画面を見る</summary>
-
-![現在のキー割り当てと「ショートカットを変更」ボタン](docs/keys.png)
-
-</details>
+![Current Chrome shortcuts and the button for changing them](docs/en/keys.png)
 
 <a id="web-actions" name="web-actions"></a>
 
-### 9.3 一覧とパンくずの操作ボタン
+### 9.3 Row and breadcrumb buttons
 
-Box のフォルダ一覧で行にカーソルを合わせると、ファイルを関連付けアプリで開いたり、フォルダを Box Drive で開いたりできます。コピーにはポップアップと同じ既定の形式を使います。別の形式を使うときは「その他の操作」から右クリックメニューと同じ項目を選べます。
+Hover over a row or a linked parent folder in the breadcrumb to open, copy or access more actions without navigating. With the link focused, press Alt+Down to reach the buttons and Esc to return. Control row and breadcrumb visibility separately in Appearance & Web.
 
-![見積書.xlsx の行にカーソルを合わせると、開く、コピー、その他の操作が表示されます。](docs/box-row-actions.png)
+![Quick actions on a file row](docs/en/box-row-actions.png)
 
-**上位フォルダを操作する**　Box 画面上部のパンくずリストでフォルダのリンクにカーソルを合わせると、一覧と同じボタンが表示されます。ページを移動せずに、そのフォルダを Box Drive で開いたり、パスや URL をコピーしたりできます。リンク自体をクリックすると通常どおり移動します。
+Choose hover, always visible or hidden for row buttons. Open, default copy and more actions can be toggled separately. Breadcrumb actions appear on hover or keyboard focus even when rows are set to always visible. They require a folder link or ID from Box.
 
-![パンくずの営業部にカーソルを合わせると、上位フォルダの操作ボタンが表示されます。](docs/box-breadcrumb.png)
-
-- キーボードではリンクにフォーカスして `Alt + ↓` でボタンへ移り、`Esc` で戻ります。
-- 「外観・Web 表示」→「Box の一覧の操作ボタン」でパンくずリストだけをオフにできます。一覧を「常に表示」にしても、パンくずではホバー時とキーボード操作時だけ表示します。
-- Box がリンク先やフォルダ ID を示していない階層には表示しません。
-
-空き幅が少ない行では「その他の操作」だけを表示します。このボタンが無効か、さらに幅が狭い場合は右クリックをご利用ください。
+![Actions for the Sales folder in the breadcrumb](docs/en/box-breadcrumb.png)
 
 <a id="web-theme" name="web-theme"></a>
 
-### 9.4 テーマ・詳細日時・バッジ
+### 9.4 Themes, timestamps and badges
 
-| 設定 | できること |
-| --- | --- |
-| 外観・Web 表示 → テーマ | ライト、ダーク、システム連動を選択。保存後はポップアップにも反映 |
-| 外観・Web 表示 → Box の一覧の操作ボタン | ホバー時のみ（初期設定）、常に表示、表示しないを選択。開く・既定コピー・その他の操作を個別に切り替え可能 |
-| 外観・Web 表示 → 詳細日時 | 秒単位の更新日時と経過時間に応じた色を表示。初期状態では無効 |
-| バッジ | ファイルの指定範囲に検索対象のバイト列があれば、指定した文字と色のバッジを表示 |
+Choose a theme, show seconds in modification times and color entries by elapsed time. Configure content badges with a byte range and a matching rule. Download permission is required. If you change Box scopes, save and reauthorize.
 
-<details>
-<summary>外観・Web 表示の設定画面を見る</summary>
+Choose light, dark or system colors. Detailed timestamps are off by default. The popup follows your saved theme.
 
-![テーマ、一覧とパンくずの操作ボタン、秒単位の更新日時の設定](docs/appearance.png)
+![Appearance, row actions and timestamp settings](docs/en/appearance.png)
 
-</details>
+For a PDF badge, start at byte 0, read four bytes and look for `%PDF`. Specify the badge text and color. If upgrading from 0.4.0 or earlier, enable file and folder write access in the Developer Console, save the change and reauthorize once.
 
-<details>
-<summary>ファイルバッジの設定例を見る</summary>
+![Badge rule matching the PDF signature](docs/en/badge.png)
 
-![先頭の4バイトが %PDF のファイルに PDF バッジを付ける設定例](docs/badge.png)
-
-</details>
-
-**v0.4.0 以前から更新してバッジを使う方へ**　Box 開発者コンソールでファイルとフォルダの書き込みを許可し、「変更を保存」→ BoxUtils の「再認証」を一度実行してください。
-
-画面は Chrome の表示言語に応じて日本語または英語になります。未対応の言語では英語を使用し、自分で設定したボタン名や書式は維持されます。
+BoxUtils uses English for unsupported Chrome languages. Your custom button labels and formats are preserved.
 
 <a id="web-preview" name="web-preview"></a>
 
-### 9.5 プレゼン中に下部の操作パネルを隠す
+### 9.5 Hide preview controls
 
-PDF や PowerPoint などを Box でプレビューし、拡大率などを調整してから BoxUtils のポップアップで「下部の操作パネルを隠す」を選びます。マウスを動かしてもパネルは隠れたままです。「下部の操作パネルを標準表示に戻す」で Box の自動表示に戻ります。
+During a PDF or presentation preview, use the popup or Alt+Shift+H to hide the bottom controls. Repeat to restore them. The change is temporary.
 
-Alt+Shift+H でも表示を切り替えられます。もう一度押すと標準表示に戻ります。
+The command appears when Box exposes its common `.bp-ControlsLayer`. It hides the whole panel. Reloading the page or navigating to another file path restores the normal display.
 
-- Box の共通操作パネル（`.bp-ControlsLayer`）を検出したときだけボタンが表示されます。ファイル形式にかかわらず、このパネル全体が対象です。
-- 設定は保存しません。ページを再読み込みするか、別のファイルに移動して URL のパスが変わると解除されます。
+![Hide bottom controls in the popup during a preview](docs/en/preview-controls.png)
 
-<details>
-<summary>PDF などのプレビューで「下部の操作パネルを隠す」が表示された例</summary>
-
-![PDF などのプレビューで「下部の操作パネルを隠す」が表示された例](docs/preview-controls.png)
-
-</details>
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-settings" name="guide-settings"></a>
 
-## 10. 認証と設定の管理
+## 10. Account and settings
 
-[10.1 保存](#settings-save) · [10.2 設定の移行](#settings-transfer) · [10.3 トークン削除](#settings-debug)
+[10.1 Save changes](#settings-save) · [10.2 Move settings between devices](#settings-transfer) · [10.3 Remove tokens for debugging](#settings-debug)
 
 <a id="settings-save" name="settings-save"></a>
 
-### 10.1 設定の保存と未保存の確認
+### 10.1 Save changes
 
-ポップアップ右上の「オプション」を開きます。変更したタブには黄色い点が付きます。別のタブに移っても編集内容は残ります。画面下の「保存」でまとめて反映します。未保存のまま閉じようとすると Chrome が確認を求めます。
+Open Options from the popup. A yellow dot marks each modified tab. Switching tabs keeps edits. Save at the bottom before closing. Chrome may warn you if you leave with unsaved changes.
 
-<details>
-<summary>変更したタブの黄色い点と、画面下の保存ボタン</summary>
-
-![変更したタブの黄色い点と、画面下の保存ボタン](docs/unsaved.png)
-
-</details>
+![Unsaved changes marker and Save button](docs/en/unsaved.png)
 
 <a id="settings-transfer" name="settings-transfer"></a>
 
-### 10.2 認証情報と設定の移行
+### 10.2 Move settings between devices
 
-- 認証情報は Chrome プロファイルごとに保存します。旧版で同期していた認証情報は更新時に端末に移し、同期領域から削除します。他の端末では必要に応じて再入力してください。
-- トークン失効時には再度ログインを求められることがあります。[Box のトークンについて](https://ja.developer.box.com/guides/authentication/tokens/)
-- 「接続解除」は端末の認証情報を削除します。Box 側での失効を確認できなかった場合は Box のアカウント設定でも連携を確認してください。
-- **シークレットは共有しないでください。** 現行のエクスポートには認証情報を含めません。旧版の設定ファイルには含まれる場合があります。比較コマンドなどを含む設定は信頼できるものだけを取り込んでください。
+Export options, review the file, then import it on the other device. Configure Box and absolute roots separately. Check comparison commands before using imported settings.
 
-![インポート・エクスポート画面の「設定をエクスポート」と「設定をインポート」](docs/transfer.png)
+Credentials are local to each Chrome profile. Upgrades move older synced credentials to local storage. Current exports exclude credentials, but old exports may contain secrets. Do not distribute those files. If a token expires, sign in again. Disconnect removes local credentials. If revocation fails, review connected apps in Box.
+
+Import only settings you trust. Comparison commands can launch local programs. You may need to reconnect on other devices after upgrading.
+
+![Export and import settings](docs/en/transfer.png)
 
 <a id="settings-debug" name="settings-debug"></a>
 
-### 10.3 デバッグ用のトークン削除
+### 10.3 Remove tokens for debugging
 
-「デバッグ」では、この端末に保存されたアクセストークンとリフレッシュトークンを個別に削除できます。削除後は再認証が必要になることがあります。通常の利用では操作不要です。Box との連携を終了するときは「セットアップ」の「接続解除」を使います。
+The Debug tab can clear the local access or refresh token separately. Reauthorization may be required. Use Disconnect to remove the connection.
 
-<details>
-<summary>デバッグ画面のトークン削除ボタン</summary>
+![Separate buttons for clearing access and refresh tokens](docs/en/debug.png)
 
-![デバッグ画面のトークン削除ボタン](docs/debug.png)
-
-</details>
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)
 
 <a id="guide-dev" name="guide-dev"></a>
 
-## 11. 開発者向け
+## 11. Development
 
-[11.1 バージョン](#dev-version) · [11.2 ソースから読み込む](#dev-load) · [11.3 テスト](#dev-test) · [11.4 アイコン](#dev-icons)
+[11.1 Versions and packaging](#dev-version) · [11.2 Load the extension](#dev-load) · [11.3 Run tests](#dev-test) · [11.4 Maintain icons](#dev-icons)
 
 <a id="dev-version" name="dev-version"></a>
 
-### 11.1 バージョン方針
+### 11.1 Versions and packaging
 
-バージョンは開発段階を含めて `VERSION` だけで管理します。機能ごとにコミットし、開発中は同じ番号を使います。通常はマイナーを進め、パッチは 0 に保ちます。正式版に切り替えるときに開発段階の接尾辞を外します。
+Edit VERSION only when changing release stages, for example 1.1.0-dev, 1.1.0-rc.1 and 1.1.0. Run `make manifest.json` and commit the generated manifest with the version. Chrome uses the numeric version for updates. Do not submit a candidate and a release with the same number to the same listing.
 
-| 切り替えのタイミング | VERSION の例 |
-| --- | --- |
-| 開発開始 | `1.0.0-dev` |
-| 試験配布（必要な場合） | `1.0.0-beta.1`、`1.0.0-rc.1` |
-| 正式公開 | `1.0.0` |
-| 次期開発開始 | `1.1.0-dev` |
+With Node.js, GNU Make, Pandoc and zip installed, run `make package`. Both HTML guides are generated from Markdown. Check migration with `node dev/check-upgrade.cjs` for v0.10.0 or add the argument `v0.9.0` for older credentials.
 
-変更後は Node.js と GNU Make を使って `make manifest.json` を実行し、生成物も一緒にコミットします。Chrome の更新判定用の `version` は数値部分のみです。開発版と試験版には表示用の `version_name` が付きます。同じ数値の試験版から正式版には自動更新できないため、同じストア掲載先に両方を提出しないでください。
-
-`make package` で配布用 ZIP（例 `dist/BoxUtils-1.0.0.zip`）を作成できます。zip と、README.html の生成に Pandoc が必要です。
-
-ビルド後は `node dev/check-upgrade.cjs` で、Git の `v0.10.0` から ZIP 展開版への移行をテストできます。`node dev/check-upgrade.cjs v0.9.0` では旧版の認証情報の移行も確認できます。Git、tar、unzip、Playwright と Chromium が必要です。専用の一時プロファイルと生成したテスト値を使用します。ZIP を展開したディレクトリを `BOXUTILS_TEST_ROOT` に指定すると、その配布物を対象にブラウザテストを実行できます。
+Edit `README.md` for English and `README.ja.md` for Japanese. Keep numbered sections and anchors aligned. Use the same filenames in `docs/en/` and `docs/ja/`. Put language-independent figures in `docs/common/`. Run `make README.html README.ja.html` before testing.
 
 <a id="dev-load" name="dev-load"></a>
 
-### 11.2 ソースから読み込む
+### 11.2 Load the extension
 
-1. [GitHub](https://github.com/sattoke/BoxUtils) からクローンするか「Code」→「Download ZIP」で入手して展開します。
-2. Chrome で `chrome://extensions/` を開き、デベロッパー モードを有効にします。
-3. 「パッケージ化されていない拡張機能を読み込む」で `manifest.json` があるフォルダを選び、一覧に BoxUtils が表示されることを確認します。
+Clone [BoxUtils](https://github.com/sattoke/BoxUtils) or extract the source archive. Build the guides if you edited them. Enable Developer mode at `chrome://extensions/` and load the unpacked folder containing manifest.json. Register the matching extension ID for OAuth and the helper.
 
 <a id="dev-test" name="dev-test"></a>
 
-### 11.3 テスト
+### 11.3 Run tests
 
-Node.js 24 と npm を用意し、リポジトリのルートで次を実行する。
+Use Node.js 24 and npm at the repository root.
 
-```
+~~~sh
 npm ci
 npx playwright install chromium
 npm test
-```
+npm run test:markdown
+~~~
 
-Linux でブラウザの依存ライブラリも必要な場合は、インストールに `npx playwright install --with-deps chromium` を使う。個別に実行する場合は `npm run test:unit` または `npm run test:browser` を使う。
-
-- ユニットテストでは API の選択、Windows・macOS のパス、ルートフォルダ、ファイル名、URL と置換処理を検証する。
-- Playwright は専用の Chromium を一時プロファイルで起動し、通常利用の Chrome の設定やログイン状態を使わない。Box のページ、認証処理、API 応答はテストで置き換える。認証情報は不要で、テストコードや Git に保存しないこと。
-- ブラウザでは拡張機能のポップアップを別タブでも開き、Box Notes、通常ファイル、フォルダのコピー操作で API の呼び出し先と copy イベント時の文字列を検証する。コンソールエラーや未処理例外を検出すると失敗する。
-- 実際の Box へのログイン、API 通信、実サイトの画面、OS のクリップボードへの反映、Box Drive とネイティブヘルパーによるファイル・フォルダの起動や差分表示、バッジや更新日時の表示は自動テストの対象外のため、実環境で別途確認する。
+On Linux, install browser dependencies with `npx playwright install --with-deps chromium` if needed. Playwright uses temporary profiles and simulated Box data. Set BOXUTILS_TEST_ROOT to test an extracted build. Verify real authentication, clipboard behavior, Box Drive and desktop comparisons separately.
 
 <a id="dev-icons" name="dev-icons"></a>
 
-### 11.4 アイコンの管理
+### 11.4 Maintain icons
 
-製品アイコンと操作用アイコンは BoxUtils 専用に作成しています。
+Edit the SVG sources under icons and update dev/action-order.json, both locales and the developer gallery when adding an action. Run `npm run icons` to regenerate assets and `npm run check:icons` to check them. Keep published IDs stable. The gallery and source SVGs are excluded from the store package.
 
-- 製品アイコンの原版は `icons/boxutils.svg`、操作用の原版は `icons/actions/<ID>.svg` です。操作用は 24×24、線幅 2、丸い線端と角、`currentColor` を共通とし、単一の `path` の `d` を編集します。個別の履歴は `git log --follow -- icons/actions/folder.svg` などで確認できます。
-- 上記のテスト環境で `npm run icons` を実行し、製品用 PNG と操作用の `src/icons.js` を再生成します。原版と生成物は一緒にコミットします。描画処理は `dev/icons.js.tmpl` で編集します。`npm run check:icons` で JavaScript の更新漏れを確認できます。
-- 操作用を追加するときは `dev/action-order.json` に表示順に ID を追加し、日英のメッセージに `icon_識別子`、`dev/icons.html` に用途を追加します。保存済みの ID は別の意味に転用しません。標準書式への割り当ては `src/presets.js` にあります。
-- リポジトリの `dev/icons.html` をブラウザで開くと、サイズ別に明暗両方の背景で確認できます。旧版の調査記録は `dev/ICON-AUDIT.md` にあります。配布用 ZIP には開発用の `dev/` と SVG 原版を含めず、`icons/` からは PNG だけを収録します。
-
-[↑ 目次へ](#guide-top)
+[↑ Contents](#guide-top)

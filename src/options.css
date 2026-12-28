@@ -312,7 +312,8 @@ ol li::marker {
   align-items: center;
   gap: 8px;
 }
-.setup-row button {
+.setup-row button,
+.path-conversion-remove {
   flex: none;
 }
 .container {

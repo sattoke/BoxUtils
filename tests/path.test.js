@@ -481,3 +481,60 @@ test("直接挿入画像の空の Box 属性を参照先とせず、属性値を
   assert.equal(result.stats.images, 1);
   assert.doesNotMatch(JSON.stringify(result), /private|12345678|embeddedResourceUuid/);
 });
+
+test("日英ガイドの章・節と固定アンカーが一致し、同梱 HTML のリンクが解決できる", () => {
+  function outline(base, other) {
+    const md = fs.readFileSync(base + ".md", "utf8");
+    const html = fs.readFileSync(base + ".html", "utf8");
+    const policy = base.replace("README", "PrivacyPolicy") + ".md";
+    const otherPolicy = other.replace("README", "PrivacyPolicy") + ".md";
+    assert.ok(md.includes("/master/" + policy + ")"));
+    assert.ok(fs.readFileSync(policy, "utf8").includes("](" + otherPolicy + ")"));
+    assert.ok(md.includes("](" + other + ".md)"));
+    assert.ok(html.includes('href="' + other + '.html"'));
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    const targets = new Set(ids);
+    assert.equal(targets.size, ids.length);
+    for (const [, key] of html.matchAll(/href="#([^"]+)"/g))
+      assert.ok(targets.has(decodeURIComponent(key)), base + "#" + key);
+    const sections = [...md.matchAll(
+      /^<a id="([^"]+)" name="\1"><\/a>\s*#{2,3} (\d+\.\d*) /gm,
+    )].map(([, id, number]) => {
+      assert.ok(targets.has(id), id);
+      assert.ok(md.includes("](#" + id + ")"), id);
+      return [id, number];
+    });
+    assert.equal(sections.length, (md.match(/^#{2,3} \d+\./gm) || []).length);
+    assert.ok(sections.length > 0);
+    return sections;
+  }
+  assert.deepEqual(outline("README", "README.ja"), outline("README.ja", "README"));
+});
+
+test("日英ガイドの図が同じ章・節にあり、未参照の画像や HTML への埋め込み漏れがない", () => {
+  function figures(base, lang) {
+    const md = fs.readFileSync(base + ".md", "utf8");
+    const html = fs.readFileSync(base + ".html", "utf8");
+    const files = [lang, "common"].flatMap((dir) =>
+      fs.readdirSync("docs/" + dir)
+        .filter((file) => /\.(png|svg)$/i.test(file))
+        .map((file) => "docs/" + dir + "/" + file),
+    );
+    const used = [];
+    const bySection = {};
+    let section;
+    for (const line of md.split("\n")) {
+      const heading = line.match(/^#{2,3} (\d+\.\d*) /);
+      if (heading) section = heading[1];
+      const image = line.match(/^!\[.+?\]\((docs\/[^)]+)\)/);
+      if (!image) continue;
+      used.push(image[1]);
+      (bySection[section] ??= []).push(image[1].replace("docs/" + lang + "/", ""));
+    }
+    assert.deepEqual([...new Set(used)].sort(), files.sort());
+    assert.equal((html.match(/<img\s+src="data:image\//g) || []).length, used.length);
+    for (const names of Object.values(bySection)) names.sort();
+    return bySection;
+  }
+  assert.deepEqual(figures("README", "en"), figures("README.ja", "ja"));
+});
